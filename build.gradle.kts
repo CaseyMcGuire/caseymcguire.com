@@ -1,7 +1,5 @@
 import com.github.gradle.node.npm.task.NpmTask
-import org.gradle.api.tasks.SourceSetContainer
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.springframework.boot.gradle.tasks.run.BootRun
 
 val springVersion = "4.0.6"
@@ -9,9 +7,6 @@ val kotlinVersion = "2.2.21"
 val jooqVersion = "3.20.8"
 val postgresVersion = "42.7.8"
 val migrationScriptPath = "com.caseymcguiredotcom.scripts.GenerateMigrationScriptKt"
-val clientRoutePath = "com.caseymcguiredotcom.sparoutecontract.codegen.GenerateClientRoutesKt"
-val serverRoutePath = "com.caseymcguiredotcom.sparoutecontract.codegen.GenerateServerRoutesKt"
-val webpackEntryPath = "com.caseymcguiredotcom.sparoutecontract.codegen.GenerateWebpackBundleEntriesKt"
 
 plugins {
   id("org.jetbrains.kotlin.jvm") version "2.2.21"
@@ -28,6 +23,7 @@ plugins {
   id("org.jooq.jooq-codegen-gradle") version "3.20.8"
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
+  id("io.github.caseymcguire.spa-routing") version "0.1.2"
   id("java")
 }
 
@@ -48,7 +44,7 @@ repositories {
 }
 
 dependencies {
-  implementation(project(":spa-routing"))
+  implementation("io.github.caseymcguire:spa-routing-core:0.1.2")
   implementation(project(":spa-route-definitions"))
 
   implementation("org.springframework.boot:spring-boot-starter-web")
@@ -147,10 +143,25 @@ kotlin {
   compilerOptions {
     jvmTarget.set(JvmTarget.JVM_21)
   }
-  sourceSets {
-    main {
-      kotlin.srcDir(layout.buildDirectory.dir("generated/source/spaRoutes/main"))
-    }
+}
+
+spaRouting {
+  routeDefinitions {
+    projectPath = ":spa-route-definitions"
+    sourceDirectory = "src/main/kotlin/com/caseymcguiredotcom/sparoutecontract/applications"
+  }
+
+  clientRoutes {
+    outputDirectory = "src/main/web-frontend/__generated__/routes"
+  }
+
+  serverRoutes {
+    packageName = "com.caseymcguiredotcom.generated.spa.routes"
+    sourceRoot = "build/generated/source/spaRoutes/main"
+  }
+
+  webpackBundleEntries {
+    outputFile = "SinglePageApplicationBundles.ts"
   }
 }
 
@@ -216,53 +227,6 @@ tasks.register<Exec>("generateDbMigration") {
   }
 
   commandLine("bash", "-lc", "./bin/generate_db_migration.sh")
-}
-
-val spaApplicationSourceDir = project(":spa-route-definitions")
-  .layout
-  .projectDirectory
-  .dir("src/main/kotlin/com/caseymcguiredotcom/sparoutecontract/applications")
-  .asFile
-  .absolutePath
-
-fun spaRouteDefinitionsRuntimeClasspath() = project(":spa-route-definitions")
-  .extensions
-  .getByType<SourceSetContainer>()
-  .named("main")
-  .get()
-  .runtimeClasspath
-
-tasks.register<JavaExec>("generateClientRoutes") {
-  description = "Generates React Routes for the client."
-  dependsOn(":spa-route-definitions:classes")
-  classpath = spaRouteDefinitionsRuntimeClasspath()
-  mainClass.set(clientRoutePath)
-  systemProperty("route.output.dir", "src/main/web-frontend/__generated__/routes")
-  systemProperty("spa.application.source.dir", spaApplicationSourceDir)
-}
-
-val generatedServerSpaRoutesDir = layout.buildDirectory.dir("generated/source/spaRoutes/main/com/caseymcguiredotcom/generated/spa/routes")
-
-tasks.register<JavaExec>("generateServerSpaRoutes") {
-  description = "Generates typed Kotlin SPA route objects for the server."
-  dependsOn(":spa-route-definitions:classes")
-  classpath = spaRouteDefinitionsRuntimeClasspath()
-  mainClass.set(serverRoutePath)
-  systemProperty("route.output.dir", generatedServerSpaRoutesDir.get().asFile.absolutePath)
-  systemProperty("spa.application.source.dir", spaApplicationSourceDir)
-}
-
-tasks.withType<KotlinCompile>().configureEach {
-  dependsOn("generateServerSpaRoutes")
-}
-
-tasks.register<JavaExec>("generateWebpackBundleEntries") {
-  description = "Generates a file containing the path to each React app's entry point."
-  dependsOn(":spa-route-definitions:classes")
-  classpath = spaRouteDefinitionsRuntimeClasspath()
-  mainClass.set(webpackEntryPath)
-  systemProperty("route.output.dir", "SinglePageApplicationBundles.ts")
-  systemProperty("spa.application.source.dir", spaApplicationSourceDir)
 }
 
 // For reasons I don't understand, adding this task causes Gradle to bug-out

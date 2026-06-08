@@ -1,11 +1,31 @@
+pluginManagement {
+  val spaRoutingCheckout = file("../spa-routing")
+  if (spaRoutingCheckout.isDirectory) {
+    includeBuild(spaRoutingCheckout)
+  }
+
+  repositories {
+    gradlePluginPortal()
+    mavenCentral()
+  }
+}
+
 rootProject.name = "caseymcguiredotcom"
 include("customgenerator")
 
-fun includeSubmodulesFromDirectory(directoryName: String) {
+val spaRoutingCheckout = file("../spa-routing")
+if (spaRoutingCheckout.isDirectory) {
+  includeBuild(spaRoutingCheckout)
+}
+
+fun includeSubmodulesFromDirectory(
+  directoryName: String,
+  excludedModuleNames: Set<String> = emptySet()
+) {
   val submodulesDir = file(directoryName)
   if (submodulesDir.exists() && submodulesDir.isDirectory) {
     submodulesDir.listFiles()?.forEach { dir ->
-      if (dir.isDirectory && File(dir, "build.gradle.kts").exists()) {
+      if (dir.isDirectory && dir.name !in excludedModuleNames && File(dir, "build.gradle.kts").exists()) {
         val moduleName = dir.name
         include(moduleName)
         project(":$moduleName").projectDir = dir
@@ -16,4 +36,7 @@ fun includeSubmodulesFromDirectory(directoryName: String) {
   }
 }
 
-includeSubmodulesFromDirectory("submodules")
+includeSubmodulesFromDirectory(
+  directoryName = "submodules",
+  excludedModuleNames = setOf("spa-routing")
+)
