@@ -5,11 +5,12 @@ plugins {
 }
 
 repositories {
+  mavenLocal()
   mavenCentral()
 }
 
 dependencies {
-  implementation("io.github.caseymcguire:spa-routing-core:0.1.2")
+  implementation("io.github.caseymcguire:spa-routing-core:0.1.3")
 }
 
 java {

@@ -1,10 +1,6 @@
 pluginManagement {
-  val spaRoutingCheckout = file("../spa-routing")
-  if (spaRoutingCheckout.isDirectory) {
-    includeBuild(spaRoutingCheckout)
-  }
-
   repositories {
+    mavenLocal()
     gradlePluginPortal()
     mavenCentral()
   }
@@ -12,11 +8,6 @@ pluginManagement {
 
 rootProject.name = "caseymcguiredotcom"
 include("customgenerator")
-
-val spaRoutingCheckout = file("../spa-routing")
-if (spaRoutingCheckout.isDirectory) {
-  includeBuild(spaRoutingCheckout)
-}
 
 fun includeSubmodulesFromDirectory(
   directoryName: String,

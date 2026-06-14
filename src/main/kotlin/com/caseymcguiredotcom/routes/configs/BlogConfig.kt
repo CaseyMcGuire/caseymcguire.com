@@ -2,12 +2,12 @@ package com.caseymcguiredotcom.routes.configs
 
 import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRoutes
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.caseymcguiredotcom.routes.SinglePageApplicationConfig
-import com.caseymcguiredotcom.routes.SpaRouteRule
 import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
 import com.caseymcguiredotcom.sparoutecontract.SpaRouteKey
 import com.caseymcguiredotcom.sparoutecontract.applications.BlogSpaApplication
 import com.caseymcguiredotcom.views.BlogPage
+import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
+import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.function.ServerResponse

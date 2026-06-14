@@ -1,8 +1,8 @@
 package com.caseymcguiredotcom.routes.configs
 
-import com.caseymcguiredotcom.routes.SinglePageApplicationConfig
 import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
 import com.caseymcguiredotcom.sparoutecontract.applications.MovieSpaApplication
+import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
 import org.springframework.stereotype.Component
 
 @Component

@@ -1,11 +1,11 @@
 package com.caseymcguiredotcom.routes.configs
 
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.caseymcguiredotcom.routes.SinglePageApplicationConfig
-import com.caseymcguiredotcom.routes.SpaRouteRule
 import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
 import com.caseymcguiredotcom.sparoutecontract.applications.WorkoutTrackerSpaApplication
 import com.caseymcguiredotcom.views.ReactPage
+import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
+import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
 import kotlinx.html.style
 import kotlinx.html.unsafe
 import org.springframework.http.MediaType
