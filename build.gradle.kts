@@ -6,6 +6,7 @@ val springVersion = "4.0.6"
 val kotlinVersion = "2.2.21"
 val jooqVersion = "3.20.8"
 val postgresVersion = "42.7.8"
+val testcontainersVersion = "1.21.4"
 val migrationScriptPath = "com.caseymcguiredotcom.scripts.GenerateMigrationScriptKt"
 
 plugins {
@@ -79,6 +80,12 @@ dependencies {
 
   implementation("io.github.classgraph:classgraph:4.8.184")
   implementation("com.github.vertical-blank:sql-formatter:2.0.5")
+
+  // Spring Boot 4.0's BOM does not manage Testcontainers versions, so pin them
+  // ourselves via the Testcontainers BOM platform (keeps all modules in sync).
+  testImplementation("org.springframework.boot:spring-boot-starter-test")
+  testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
+  testImplementation("org.testcontainers:postgresql")
 }
 
 val herokuEnvironmentMap = mapOf(
@@ -144,6 +151,11 @@ kotlin {
   compilerOptions {
     jvmTarget.set(JvmTarget.JVM_21)
   }
+}
+
+tasks.withType<Test> {
+  // spring-boot-starter-test brings JUnit 5; Gradle needs to be told to use it.
+  useJUnitPlatform()
 }
 
 spaRouting {
