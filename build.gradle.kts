@@ -78,7 +78,6 @@ dependencies {
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
 
-  implementation("io.github.classgraph:classgraph:4.8.184")
   implementation("com.github.vertical-blank:sql-formatter:2.0.5")
 
   // Spring Boot 4.0's BOM does not manage Testcontainers versions, so pin them
