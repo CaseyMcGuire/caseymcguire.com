@@ -1,7 +1,7 @@
 package com.caseymcguiredotcom.routes.configs
 
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.applications.MovieSpaApplication
+import com.sparouting.contract.SpaApplicationDefinition
+import com.caseymcguiredotcom.spa.applications.MovieSpaApplication
 import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
 import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
 import io.github.caseymcguire.sparouting.spring.rules.builtin.AllowAll

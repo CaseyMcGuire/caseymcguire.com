@@ -1,8 +1,8 @@
 package com.caseymcguiredotcom.routes.configs
 
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.applications.AiChatSpaApplication
+import com.sparouting.contract.SpaApplicationDefinition
+import com.caseymcguiredotcom.spa.applications.AiChatSpaApplication
 import com.caseymcguiredotcom.views.AiChatPage
 import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
 import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule

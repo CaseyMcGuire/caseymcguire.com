@@ -1,8 +1,8 @@
-package com.caseymcguiredotcom.sparoutecontract.applications
+package com.caseymcguiredotcom.spa.applications
 
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.route
-import com.caseymcguiredotcom.sparoutecontract.string
+import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.route
+import com.sparouting.contract.string
 
 object WikiSpaApplication : SpaApplicationDefinition {
   override val id = "wiki"

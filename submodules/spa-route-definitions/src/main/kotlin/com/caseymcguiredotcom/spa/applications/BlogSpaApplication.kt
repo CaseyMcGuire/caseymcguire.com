@@ -1,8 +1,8 @@
-package com.caseymcguiredotcom.sparoutecontract.applications
+package com.caseymcguiredotcom.spa.applications
 
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.int
-import com.caseymcguiredotcom.sparoutecontract.route
+import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.int
+import com.sparouting.contract.route
 
 object BlogSpaApplication : SpaApplicationDefinition {
   override val id = "casey_mcguire"

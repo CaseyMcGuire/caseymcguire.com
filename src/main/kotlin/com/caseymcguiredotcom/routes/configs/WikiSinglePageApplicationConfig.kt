@@ -2,9 +2,9 @@ package com.caseymcguiredotcom.routes.configs
 
 import com.caseymcguiredotcom.generated.spa.routes.WikiRoutes
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.SpaRouteKey
-import com.caseymcguiredotcom.sparoutecontract.applications.WikiSpaApplication
+import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.SpaRouteKey
+import com.caseymcguiredotcom.spa.applications.WikiSpaApplication
 import com.caseymcguiredotcom.views.WikiPage
 import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
 import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule

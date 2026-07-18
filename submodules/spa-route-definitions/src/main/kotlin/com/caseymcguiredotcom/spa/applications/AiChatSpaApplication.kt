@@ -1,8 +1,8 @@
-package com.caseymcguiredotcom.sparoutecontract.applications
+package com.caseymcguiredotcom.spa.applications
 
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.route
-import com.caseymcguiredotcom.sparoutecontract.uuid
+import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.route
+import com.sparouting.contract.uuid
 
 object AiChatSpaApplication : SpaApplicationDefinition {
   override val id = "ai_chat"

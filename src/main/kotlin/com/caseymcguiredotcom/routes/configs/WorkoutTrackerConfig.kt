@@ -1,8 +1,8 @@
 package com.caseymcguiredotcom.routes.configs
 
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.applications.WorkoutTrackerSpaApplication
+import com.sparouting.contract.SpaApplicationDefinition
+import com.caseymcguiredotcom.spa.applications.WorkoutTrackerSpaApplication
 import com.caseymcguiredotcom.views.ReactPage
 import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
 import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule

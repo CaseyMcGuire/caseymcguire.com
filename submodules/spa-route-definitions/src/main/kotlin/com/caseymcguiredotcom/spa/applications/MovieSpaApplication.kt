@@ -1,7 +1,7 @@
-package com.caseymcguiredotcom.sparoutecontract.applications
+package com.caseymcguiredotcom.spa.applications
 
-import com.caseymcguiredotcom.sparoutecontract.SpaApplicationDefinition
-import com.caseymcguiredotcom.sparoutecontract.route
+import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.route
 
 object MovieSpaApplication : SpaApplicationDefinition {
   override val id = "movies"
