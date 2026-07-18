@@ -24,7 +24,7 @@ plugins {
   id("org.jooq.jooq-codegen-gradle") version "3.20.8"
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
-  id("io.github.caseymcguire.spa-routing") version "0.1.3"
+  id("io.github.caseymcguire.spa-routing") version "0.2.0"
   id("java")
 }
 
@@ -46,7 +46,7 @@ repositories {
 }
 
 dependencies {
-  implementation("io.github.caseymcguire:spa-routing-spring-boot-starter:0.1.3")
+  implementation("io.github.caseymcguire:spa-routing-spring-boot-starter:0.2.0")
   implementation(project(":spa-route-definitions"))
 
   implementation("org.springframework.boot:spring-boot-starter-web")
@@ -172,7 +172,7 @@ spaRouting {
     sourceRoot = "build/generated/source/spaRoutes/main"
   }
 
-  webpackBundleEntries {
+  bundleEntries {
     outputFile = "SinglePageApplicationBundles.ts"
   }
 }

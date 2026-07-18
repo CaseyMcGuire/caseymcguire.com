@@ -10,7 +10,7 @@ repositories {
 }
 
 dependencies {
-  implementation("io.github.caseymcguire:spa-routing-core:0.1.3")
+  implementation("io.github.caseymcguire:spa-routing-core:0.2.0")
 }
 
 java {

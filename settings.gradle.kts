@@ -28,6 +28,5 @@ fun includeSubmodulesFromDirectory(
 }
 
 includeSubmodulesFromDirectory(
-  directoryName = "submodules",
-  excludedModuleNames = setOf("spa-routing")
+  directoryName = "submodules"
 )

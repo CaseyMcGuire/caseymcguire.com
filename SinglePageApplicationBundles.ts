@@ -1,5 +1,5 @@
 // THIS FILE IS GENERATED. DO NOT EDIT BY HAND.
-// Run './gradlew generateWebpackBundleEntries' to regenerate.
+// Run './gradlew generateBundleEntries' to regenerate.
 export default {
   ai_chat : "./src/main/web-frontend/apps/AiChat/AiChatRoot",
   casey_mcguire : "./src/main/web-frontend/apps/MainApp/MainAppRoot.tsx",
