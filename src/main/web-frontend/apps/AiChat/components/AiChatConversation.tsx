@@ -1,3 +1,4 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import AiChatInput from "apps/AiChat/components/AiChatInput";
 import AiChatMessageList, {AI_CHAT_MESSAGES_CONNECTION_KEY} from "apps/AiChat/components/AiChatMessageList";
@@ -8,7 +9,7 @@ import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList
 import {ConnectionHandler, graphql, requestSubscription, useRelayEnvironment} from "react-relay";
 import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
 import {useState} from "react";
-import {useNavigate} from "react-router";
+
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
 const styles = stylex.create({
@@ -56,7 +57,7 @@ type Props = {
 
 export default function AiChatConversation(props: Props) {
   const environment = useRelayEnvironment()
-  const navigate = useNavigate()
+  const navigate = useSpaNavigate()
   const [isInFlight, setIsInFlight] = useState(false)
   const [streaming, setStreaming] = useState<StreamingState | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)

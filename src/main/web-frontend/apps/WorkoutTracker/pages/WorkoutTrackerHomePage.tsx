@@ -4,7 +4,7 @@ import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {WorkoutTrackerHomePageQuery} from "__generated__/relay/WorkoutTrackerHomePageQuery.graphql";
 import WorkoutTrackerContainer from "../components/WorkoutTrackerContainer";
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import {WorkoutSidebarMenuId} from "../components/WorkoutSidebar";
 import {WorkoutTrackerRoutes} from "__generated__/routes/WorkoutTrackerRoutes";
 
@@ -36,7 +36,7 @@ export function WorkoutTrackerHomePage(props: Props) {
             if (id == null) {
               return null
             }
-            return <div><Link to={WorkoutTrackerRoutes.ViewWorkout({ id: Number(id) })}>{id}</Link></div>
+            return <div><SpaLink to={WorkoutTrackerRoutes.ViewWorkout({ id })}>{id}</SpaLink></div>
         })
       }
     </WorkoutTrackerContainer>

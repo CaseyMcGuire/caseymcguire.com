@@ -1,3 +1,4 @@
+import type {SpaRouterConfig} from "@spa-kit/react-router";
 import HomePage from "apps/MainApp/pages/Home/HomePage";
 import * as React from "react";
 import ResumePage from "apps/MainApp/pages/Resume/Resume";
@@ -13,71 +14,21 @@ import ProjectsPage from "apps/MainApp/pages/Projects/ProjectsPage";
 import NftPreview from "apps/MainApp/pages/Random/NftPreview/NftPreview";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
 
-type AppRoute = {
-  path: string,
-  element: React.JSX.Element  | null
-  isGated?: boolean
-}
-
-const MainAppRoutes: Array<AppRoute> = [
-  {
-    path: CaseyMcGuireRoutes.BlogIndex.path,
-    element: <HomePage />
-  },
-  {
-    path: CaseyMcGuireRoutes.Resume.path,
-    element: <ResumePage />
-  },
-  {
-    path: CaseyMcGuireRoutes.PostsIndex.path,
-    element: <IndexPostPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.ViewPostsPage.path,
-    element: <IndexPostPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.NewPost.path,
-    element: <CreatePostPage />,
-    isGated: true
-  },
-  {
-    path: CaseyMcGuireRoutes.ViewPost.path,
-    element: <SinglePostPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.EditPost.path,
-    element: <EditPostPage />,
-    isGated: true
-  },
-  {
-    path: CaseyMcGuireRoutes.Login.path,
-    element: <LoginPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.Register.path,
-    element: <RegisterPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.Tetris.path,
-    element: <TetrisPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.NotFound.path,
-    element: <Page><div>404</div></Page>
-  },
-  {
-    path: CaseyMcGuireRoutes.InternalServerError.path,
-    element: <Page><div>500: Internal Server Error</div></Page>
-  },
-  {
-    path: CaseyMcGuireRoutes.Projects.path,
-    element: <ProjectsPage />
-  },
-  {
-    path: CaseyMcGuireRoutes.NftPreview.path,
-    element:  <NftPreview />
-  }
-];
+const MainAppRoutes = {
+  BlogIndex: { render: () => <HomePage /> },
+  Resume: { render: () => <ResumePage /> },
+  PostsIndex: { render: context => <IndexPostPage {...context} /> },
+  ViewPostsPage: { render: context => <IndexPostPage {...context} /> },
+  NewPost: { render: () => <CreatePostPage /> },
+  ViewPost: { render: context => <SinglePostPage {...context} /> },
+  EditPost: { render: context => <EditPostPage {...context} /> },
+  Login: { render: () => <LoginPage /> },
+  Register: { render: () => <RegisterPage /> },
+  Tetris: { render: () => <TetrisPage /> },
+  NotFound: { render: () => <Page><div>404</div></Page> },
+  InternalServerError: { render: () => <Page><div>500: Internal Server Error</div></Page> },
+  Projects: { render: () => <ProjectsPage /> },
+  NftPreview: { render: () => <NftPreview /> },
+} satisfies SpaRouterConfig<typeof CaseyMcGuireRoutes>;
 
 export default MainAppRoutes;

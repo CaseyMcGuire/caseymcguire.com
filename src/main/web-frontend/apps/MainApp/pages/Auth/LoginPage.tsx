@@ -87,7 +87,7 @@ async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
     // Anything thrown here is an infrastructure problem (CSRF reject, network, 5xx). Log
     // so it's debuggable, then surface a distinct error to the user.
     console.error('Login request failed:', err);
-    window.location.href = `${CaseyMcGuireRoutes.Login()}?error=unexpected`;
+    window.location.href = `${CaseyMcGuireRoutes.Login().href}?error=unexpected`;
   }
 }
 

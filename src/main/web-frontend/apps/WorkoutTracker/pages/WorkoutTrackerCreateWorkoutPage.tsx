@@ -1,9 +1,10 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as React from "react";
 import { useState } from "react";
 import { graphql, useMutation } from "react-relay";
 import WorkoutPage from "apps/WorkoutTracker/components/WorkoutPage";
 import { WorkoutTrackerCreateWorkoutPageMutation } from "__generated__/relay/WorkoutTrackerCreateWorkoutPageMutation.graphql";
-import { useNavigate } from "react-router";
+
 import WorkoutTrackerContainer from "../components/WorkoutTrackerContainer";
 import WorkoutTrackerButton from "../components/WorkoutTrackerButton";
 import WorkoutTrackerInputField from "../components/WorkoutTrackerInputField";
@@ -64,7 +65,7 @@ export default function WorkoutTrackerCreateWorkoutPage() {
       }
     `);
 
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
   const [state, setState] = useState<State>({
     description: "",
   });
@@ -84,7 +85,7 @@ export default function WorkoutTrackerCreateWorkoutPage() {
           console.log("Request Failed");
           return;
         }
-        navigate(WorkoutTrackerRoutes.ViewWorkout({ id: Number(id) }));
+        navigate(WorkoutTrackerRoutes.ViewWorkout({ id }));
       },
     });
   };

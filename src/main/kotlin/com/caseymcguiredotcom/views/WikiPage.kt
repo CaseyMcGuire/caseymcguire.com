@@ -1,6 +1,6 @@
 package com.caseymcguiredotcom.views
 
-import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
+import com.sparouting.contract.SinglePageApplicationConfig
 import kotlinx.html.link
 import kotlinx.html.style
 import kotlinx.html.unsafe

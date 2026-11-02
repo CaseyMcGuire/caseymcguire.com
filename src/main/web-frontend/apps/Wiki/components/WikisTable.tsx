@@ -1,7 +1,8 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import {graphql, useRefetchableFragment} from "react-relay";
 import {WikisTable_wikis$key} from "__generated__/relay/WikisTable_wikis.graphql";
 import * as stylex from "@stylexjs/stylex";
-import {useNavigate} from "react-router";
+
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
 type Props = {
@@ -60,7 +61,7 @@ export default function WikisTable(props: Props) {
   )
 
 
-  const navigate = useNavigate()
+  const navigate = useSpaNavigate()
 
   return (
     <div sx={styles.tableContainer}>

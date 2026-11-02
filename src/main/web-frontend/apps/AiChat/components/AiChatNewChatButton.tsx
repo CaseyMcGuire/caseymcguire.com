@@ -1,6 +1,7 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import {BotMessageSquare, SquarePen} from "lucide-react";
 import * as stylex from "@stylexjs/stylex";
-import {useNavigate} from "react-router";
+
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
 const styles = stylex.create({
@@ -25,7 +26,7 @@ const styles = stylex.create({
 })
 
 export default function AiChatNewChatButton() {
-  const navigate = useNavigate()
+  const navigate = useSpaNavigate()
   return (
     <div sx={styles.button} onClick={() => navigate(AIChatRoutes.AiChatIndex())}>
       <SquarePen size={24} />

@@ -1,7 +1,8 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as React from "react";
 import {FetchPolicy, graphql} from "react-relay";
 import {ShowPostPageQuery} from "__generated__/relay/ShowPostPageQuery.graphql";
-import {redirect, useNavigate, useParams} from "react-router";
+import {Navigate} from "react-router";
 import Post from "apps/MainApp/pages/Posts/components/Post";
 import LoadingPost from "apps/MainApp/pages/Posts/components/LoadingPost";
 import Page from "apps/MainApp/components/Page";
@@ -9,20 +10,14 @@ import {useLazyLoadQuery} from "react-relay/hooks";
 import {useContext} from "react";
 import UserContext from "components/context/UserContext";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
+import type {ViewPostContext} from "__generated__/routes/CaseyMcGuireRoutes";
 
+type Props = ViewPostContext;
 
-export default function SinglePostPage() {
-  const params = useParams();
-  const navigate = useNavigate();
-  const idStr = params.id;
-  if (idStr == null) {
-    navigate(CaseyMcGuireRoutes.InternalServerError())
-    return null
-  }
-  const id = parseInt(idStr);
-  if (Number.isNaN(id)) {
-    redirect(CaseyMcGuireRoutes.NotFound())
-    return null;
+export default function SinglePostPage(props: Props) {
+  const id = Number(props.params.id);
+  if (!Number.isInteger(id)) {
+    return <Navigate to={CaseyMcGuireRoutes.NotFound().href} replace />;
   }
   const loadingPage = (
     <Page>
@@ -56,7 +51,7 @@ function SinglePostPageImpl(props: {
       fetchPolicy: isAdmin ? 'network-only' : 'store-or-network'
     };
 
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
   const response = useLazyLoadQuery<ShowPostPageQuery>(
     query,
     {id: props.id},

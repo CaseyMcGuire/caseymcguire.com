@@ -1,5 +1,5 @@
 import WikiPageWrapper from "apps/Wiki/components/WikiPageWrapper";
-import {Navigate, useParams} from "react-router";
+import {Navigate} from "react-router";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {WikiIndexPageQuery} from "__generated__/relay/WikiIndexPageQuery.graphql";
@@ -7,6 +7,9 @@ import WikiPageLayout from "apps/Wiki/components/WikiPageLayout";
 import * as stylex from "@stylexjs/stylex";
 import WikiTableOfContents from "apps/Wiki/components/WikiTableOfContents";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
+import type {WikiIndexContext} from "__generated__/routes/WikiRoutes";
+
+type Props = WikiIndexContext;
 
 const styles = stylex.create({
   container: {
@@ -25,7 +28,8 @@ const styles = stylex.create({
   },
 })
 
-export default function WikiIndexPage() {
+export default function WikiIndexPage(props: Props) {
+  const {wikiId} = props.params;
   const query = graphql`
     query WikiIndexPageQuery(
       $wikiId: ID!
@@ -37,10 +41,6 @@ export default function WikiIndexPage() {
       }
     }
   `
-  const {wikiId} = useParams<{ wikiId: string}>();
-  if (!wikiId) {
-    return <Navigate to={WikiRoutes.WikiHome()} replace />
-  }
   const data = useLazyLoadQuery<WikiIndexPageQuery>(
     query,
     {
@@ -51,7 +51,7 @@ export default function WikiIndexPage() {
   const wikiName = data.wiki?.name;
   if (!wikiName) {
     return (
-      <Navigate to={WikiRoutes.WikiHome()} replace />
+      <Navigate to={WikiRoutes.WikiHome().href} replace />
     )
   }
 

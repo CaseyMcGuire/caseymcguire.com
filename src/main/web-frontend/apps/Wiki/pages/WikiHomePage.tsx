@@ -1,3 +1,4 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import WikiPageWrapper from "apps/Wiki/components/WikiPageWrapper";
 import * as stylex from "@stylexjs/stylex";
 import {graphql} from "react-relay";
@@ -5,7 +6,7 @@ import WikisTable from "apps/Wiki/components/WikisTable";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {WikiHomePageQuery} from "__generated__/relay/WikiHomePageQuery.graphql";
 import Button from "components/buttons/Button";
-import {useNavigate} from "react-router";
+
 import AdminComponentGating from "components/gating/AdminComponentGating";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
@@ -35,7 +36,7 @@ export default function WikiHomePage() {
     {}
   );
 
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
 
   return (
     <WikiPageWrapper wikiName={"Home"}>

@@ -1,8 +1,9 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import {WikiSidebarFolder, WikiSidebarItem, WikiSidebarPage} from "apps/Wiki/models/WikiModels";
 import React, {useEffect, useState} from "react";
 import * as stylex from "@stylexjs/stylex";
 import WikiChevronIcon from "apps/Wiki/components/WikiChevronIcon";
-import {useNavigate} from "react-router";
+
 import {CSS} from '@dnd-kit/utilities';
 import {useDraggable, useDroppable} from "@dnd-kit/core";
 import WikiSidebarItemName from "apps/Wiki/components/WikiSidebarItemName";
@@ -141,7 +142,7 @@ export default function WikiSidebarItemComponent(props: WikiSidebarItemProps) {
 function WikiSidebarPageComponent(props: WikiSidebarPageProps) {
   const page = props.page;
   const wikiId = props.page.wikiId;
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
   const onClick = () => {
     navigate(WikiRoutes.WikiPage({ wikiId, pageId: page.id }));
     props.onNavigate?.();

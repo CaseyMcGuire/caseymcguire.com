@@ -1,48 +1,48 @@
 package com.caseymcguiredotcom.routes.configs
 
+import com.caseymcguiredotcom.generated.spa.routes.WorkoutTrackerApplicationAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.WorkoutTrackerApplicationConfig
+import com.caseymcguiredotcom.generated.spa.routes.WorkoutTrackerRouteAccessHandlers
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.sparouting.contract.SpaApplicationDefinition
-import com.caseymcguiredotcom.spa.applications.WorkoutTrackerSpaApplication
 import com.caseymcguiredotcom.views.ReactPage
-import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
-import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
+import com.sparouting.contract.AccessDecision
+import com.sparouting.contract.HtmlRenderer
+import com.sparouting.contract.RouteRequest
 import kotlinx.html.style
 import kotlinx.html.unsafe
-import org.springframework.http.MediaType
-import org.springframework.stereotype.Component
-import org.springframework.web.servlet.function.ServerResponse
-import org.springframework.web.servlet.function.ServerResponse.ok
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 
-@Component
-class WorkoutTrackerConfig(
-  private val requireAdmin: RequireAdmin
-) : SinglePageApplicationConfig {
-  override val application: SpaApplicationDefinition = WorkoutTrackerSpaApplication
-  override val rules: List<SpaRouteRule> = listOf(requireAdmin)
+@Configuration
+class WorkoutTrackerConfig(private val requireAdmin: RequireAdmin) {
+  @Bean
+  fun workoutTrackerApplicationConfig(): WorkoutTrackerApplicationConfig = WorkoutTrackerApplicationConfig(
+    applicationAccessHandler = object : WorkoutTrackerApplicationAccessHandler() {
+      override fun evaluate(request: RouteRequest): AccessDecision = requireAdmin.evaluate()
+    },
+    routeAccessHandlers = WorkoutTrackerRouteAccessHandlers(),
+    htmlRenderer = HtmlRenderer { application ->
+      ReactPage(application.bundleName, application.name)
+        .customHead {
+          style {
+            unsafe {
+              raw(
+                """
+                  body {
+                    font-family: ui-sans-serif, system-ui, sans-serif,
+                                 Apple Color Emoji, Segoe UI Emoji,
+                                 Segoe UI Symbol, Noto Color Emoji;
 
-  override fun renderHtml(): ServerResponse =
-    ok().contentType(MediaType.TEXT_HTML)
-      .body(
-        ReactPage(bundleName, name)
-          .customHead {
-            style {
-              unsafe {
-                raw(
-                  """
-                    body {
-                      font-family: ui-sans-serif, system-ui, sans-serif,
-                                   Apple Color Emoji, Segoe UI Emoji,
-                                   Segoe UI Symbol, Noto Color Emoji;
-
-                    }
-                    a, a:hover, a:visited, a:active {
-                      color: #2f2f2f;
-                    }
-                  """.trimIndent()
-                )
-              }
+                  }
+                  a, a:hover, a:visited, a:active {
+                    color: #2f2f2f;
+                  }
+                """.trimIndent()
+              )
             }
           }
-          .render()
-      )
+        }
+        .render()
+    }
+  )
 }

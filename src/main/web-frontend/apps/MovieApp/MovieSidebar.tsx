@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link } from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import {MoviesRoutes} from "__generated__/routes/MoviesRoutes";
 
@@ -42,22 +42,22 @@ export default function MovieSidebar() {
           sx={styles.logo}
           src={"/assets/images/movies/logo.svg"}
         />
-        <Link to={MoviesRoutes.MoviesIndex()}>
+        <SpaLink to={MoviesRoutes.MoviesIndex()}>
           <img
             sx={styles.navIcon}
             src={"/assets/images/movies/icon-nav-home.svg"}
           />
-        </Link>
+        </SpaLink>
         <img
           sx={styles.navIcon}
           src={"/assets/images/movies/icon-nav-movies.svg"}
         />
-        <Link to={MoviesRoutes.TelevisionIndex()}>
+        <SpaLink to={MoviesRoutes.TelevisionIndex()}>
           <img
             sx={styles.navIcon}
             src={"/assets/images/movies/icon-nav-tv-series.svg"}
           />
-        </Link>
+        </SpaLink>
         <img
           sx={styles.navIcon}
           src={"/assets/images/movies/icon-nav-bookmark.svg"}

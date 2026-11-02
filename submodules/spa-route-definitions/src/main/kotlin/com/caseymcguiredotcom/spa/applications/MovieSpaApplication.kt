@@ -1,9 +1,9 @@
 package com.caseymcguiredotcom.spa.applications
 
-import com.sparouting.contract.SpaApplicationDefinition
+import com.sparouting.contract.SinglePageApplicationDefinition
 import com.sparouting.contract.route
 
-object MovieSpaApplication : SpaApplicationDefinition {
+object MovieSpaApplication : SinglePageApplicationDefinition {
   override val id = "movies"
   override val name = "Movies"
   override val urlPrefix = "movie_app"

@@ -1,7 +1,8 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as React from "react";
 import {useContext, useMemo, useState} from "react";
 import {graphql, useMutation} from "react-relay";
-import {Navigate, useNavigate} from "react-router";
+import {Navigate} from "react-router";
 import * as stylex from "@stylexjs/stylex";
 import {WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
 import UserContext from "components/context/UserContext";
@@ -102,7 +103,7 @@ const styles = stylex.create({
 export default function NewWikiPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
   const context = useContext(UserContext);
   const isAdmin = context.user?.isAdmin === true;
 
@@ -164,7 +165,7 @@ export default function NewWikiPage() {
   const buttonState = isInFlight ? "loading" : trimmedName ? "active" : "disabled";
 
   if (!isAdmin) {
-    return <Navigate to={WikiRoutes.WikiHome()} replace />;
+    return <Navigate to={WikiRoutes.WikiHome().href} replace />;
   }
 
   return (

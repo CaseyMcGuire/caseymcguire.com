@@ -1,3 +1,5 @@
+import type {RouteTarget} from "__generated__/routes/WorkoutTrackerRoutes";
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as React from "react";
 import { Suspense } from "react";
 import * as stylex from "@stylexjs/stylex";
@@ -5,13 +7,13 @@ import WorkoutSidebar, {
   WorkoutSidebarMenuId,
 } from "./WorkoutSidebar";
 import WorkoutTrackerButton from "./WorkoutTrackerButton";
-import { useNavigate } from "react-router";
+
 import { WorkoutStyles } from "./WorkoutStyles.stylex";
 
 type Props = {
   children: React.ReactNode;
   title?: string;
-  titleLink?: string;
+  titleLink?: RouteTarget;
   selectedMenuItemId: WorkoutSidebarMenuId;
 };
 
@@ -69,11 +71,11 @@ export default function WorkoutPage(props: Props) {
 
 type WorkoutPageHeaderProps = {
   title: string;
-  link?: string | null;
+  link?: RouteTarget | null;
 };
 
 function WorkoutTrackerPageHeader(props: WorkoutPageHeaderProps) {
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
   const { link } = props;
 
   return (

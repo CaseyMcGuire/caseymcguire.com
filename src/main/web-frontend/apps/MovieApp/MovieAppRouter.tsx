@@ -2,8 +2,15 @@ import * as React from "react";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {MovieAppRouterQuery} from "__generated__/relay/MovieAppRouterQuery.graphql";
-import {BrowserRouter, Route, Routes} from "react-router";
-import getMovieAppRoutes from "./MovieAppRoutes";
+import {RouterProvider} from "react-router";
+import movieAppRoutes from "./MovieAppRoutes";
+import {createSpaRouter} from "@spa-kit/react-router";
+import {MoviesRoutes} from "__generated__/routes/MoviesRoutes";
+import {spaRouteDecisionMiddleware} from "utils/SpaRouting";
+
+const router = createSpaRouter(MoviesRoutes, movieAppRoutes, {
+  sharedMiddleware: [spaRouteDecisionMiddleware],
+});
 
 export default function MovieAppRouter() {
   const query = graphql`
@@ -17,19 +24,5 @@ export default function MovieAppRouter() {
   `;
 
   const response = useLazyLoadQuery<MovieAppRouterQuery>(query, {})
-  return (
-    <BrowserRouter>
-      <Routes>
-        {
-          getMovieAppRoutes().map(route =>
-            <Route key={route.path}
-                   path={route.path}
-                   element={route.element}
-            />
-          )
-        }
-      </Routes>
-    </BrowserRouter>
-
-  )
+  return <RouterProvider router={router} />;
 }

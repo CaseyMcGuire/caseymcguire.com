@@ -1,7 +1,7 @@
 import * as React from "react";
 import {graphql, QueryRenderer} from "react-relay";
 import {IndexPostPageQuery} from "__generated__/relay/IndexPostPageQuery.graphql";
-import {redirect, useNavigate, useParams} from "react-router";
+import {Navigate, redirect} from "react-router";
 import LoadingPost from "apps/MainApp/pages/Posts/components/LoadingPost";
 import Page from "apps/MainApp/components/Page";
 import PaginationPanel from "apps/MainApp/pages/Posts/components/PaginationPanel";
@@ -9,17 +9,17 @@ import PostLink from "apps/MainApp/pages/Posts/components/PostLink";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {Suspense} from "react";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
+import type {PostsIndexContext, ViewPostsPageContext} from "__generated__/routes/CaseyMcGuireRoutes";
 
-export default function IndexPostPage() {
-  const params = useParams();
-  const navigate = useNavigate();
-  const id = params.id ?? '1';
+type Props = PostsIndexContext | ViewPostsPageContext;
 
-  const page = parseInt(id);
-  const isInvalidId = Number.isNaN(page) || page < 0;
+export default function IndexPostPage(props: Props) {
+  const id = "id" in props.params ? props.params.id : "1";
+
+  const page = Number(id);
+  const isInvalidId = !Number.isInteger(page) || page < 0;
   if (isInvalidId) {
-    navigate(CaseyMcGuireRoutes.BlogIndex())
-    return null;
+    return <Navigate to={CaseyMcGuireRoutes.BlogIndex().href} replace />;
   }
   return (
     <Suspense fallback={
@@ -67,7 +67,7 @@ function IndexPostPageImpl(props: {page: number}) {
   const hasNextPage = response.page.hasNextPage
   const hasPreviousPage = response.page.hasPreviousPage
   if (posts == null) {
-    redirect(CaseyMcGuireRoutes.InternalServerError())
+    redirect(CaseyMcGuireRoutes.InternalServerError().href)
     return null;
   }
 

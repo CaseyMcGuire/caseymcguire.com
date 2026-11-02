@@ -1,6 +1,7 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import {graphql, useMutation} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
-import {Navigate, useNavigate, useParams} from "react-router";
+import {Navigate} from "react-router";
 import WikiPageBody from "apps/Wiki/components/WikiPageBody";
 import {useMemo, useState} from "react";
 import {convertMarkdownToHtml} from "utils/MarkdownUtils";
@@ -10,6 +11,9 @@ import Button from "components/buttons/Button";
 import {EditWikiPageMutation} from "__generated__/relay/EditWikiPageMutation.graphql";
 import WikiPageWrapper from "apps/Wiki/components/WikiPageWrapper";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
+import type {EditWikiPageContext} from "__generated__/routes/WikiRoutes";
+
+type Props = EditWikiPageContext;
 
 const styles = stylex.create({
   container: {
@@ -56,7 +60,8 @@ const styles = stylex.create({
   }
 })
 
-export default function EditWikiPage() {
+export default function EditWikiPage(props: Props) {
+  const {wikiId, pageId} = props.params;
 
   const query = graphql`
     query EditWikiPageQuery(
@@ -99,11 +104,7 @@ export default function EditWikiPage() {
     }
   `;
 
-  const {wikiId, pageId} = useParams<{ wikiId: string, pageId: string }>();
-  if (!wikiId || !pageId) {
-    return <Navigate to={WikiRoutes.WikiHome()} replace />;
-  }
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
 
   const data = useLazyLoadQuery<EditWikiPageQuery>(query, {
     pageId,
@@ -125,7 +126,7 @@ export default function EditWikiPage() {
 
     commit({
       variables: {
-        id: pageId!,
+        id: pageId,
         contents,
         name
       },
@@ -144,7 +145,7 @@ export default function EditWikiPage() {
 
   const wikiName = data.wiki?.name
   if (!wikiName) {
-    return <Navigate to={WikiRoutes.WikiHome()} replace />;
+    return <Navigate to={WikiRoutes.WikiHome().href} replace />;
   }
 
   return (
@@ -172,7 +173,7 @@ export default function EditWikiPage() {
           </div>
         </div>
         <div sx={styles.bodyContainer}>
-          <WikiPageBody pageId={pageId!} showEditButton={false} wikiId={wikiId!} title={name} html={result.html}/>
+          <WikiPageBody pageId={pageId} showEditButton={false} wikiId={wikiId} title={name} html={result.html}/>
         </div>
       </div>
     </WikiPageWrapper>

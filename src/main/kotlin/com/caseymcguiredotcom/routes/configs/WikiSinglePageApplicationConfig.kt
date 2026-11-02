@@ -1,35 +1,29 @@
 package com.caseymcguiredotcom.routes.configs
 
-import com.caseymcguiredotcom.generated.spa.routes.WikiRoutes
+import com.caseymcguiredotcom.generated.spa.routes.WikiApplicationAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.WikiApplicationConfig
+import com.caseymcguiredotcom.generated.spa.routes.WikiRouteAccessHandlers
+import com.caseymcguiredotcom.generated.spa.routes.wiki.EditWikiPageAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.wiki.NewWikiPageAccessHandler
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.sparouting.contract.SpaApplicationDefinition
-import com.sparouting.contract.SpaRouteKey
-import com.caseymcguiredotcom.spa.applications.WikiSpaApplication
 import com.caseymcguiredotcom.views.WikiPage
-import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
-import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
-import io.github.caseymcguire.sparouting.spring.rules.builtin.AllowAll
-import org.springframework.http.MediaType
-import org.springframework.stereotype.Component
-import org.springframework.web.servlet.function.ServerResponse
+import com.sparouting.contract.AccessDecision
+import com.sparouting.contract.HtmlRenderer
+import com.sparouting.contract.RouteRequest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 
-@Component
-class WikiSinglePageApplicationConfig(
-  private val requireAdmin: RequireAdmin
-) : SinglePageApplicationConfig  {
-  override val application: SpaApplicationDefinition = WikiSpaApplication
-  override val rules: List<SpaRouteRule> = listOf(AllowAll())
-  override val routeRules: Map<SpaRouteKey, List<SpaRouteRule>> = mapOf(
-    WikiRoutes.NewWikiPage to listOf(requireAdmin),
-    WikiRoutes.EditWikiPage to listOf(requireAdmin)
+@Configuration
+class WikiSinglePageApplicationConfig(private val requireAdmin: RequireAdmin) {
+  @Bean
+  fun wikiApplicationConfig(): WikiApplicationConfig = WikiApplicationConfig(
+    applicationAccessHandler = object : WikiApplicationAccessHandler() {
+      override fun evaluate(request: RouteRequest): AccessDecision = AccessDecision.Allowed
+    },
+    routeAccessHandlers = WikiRouteAccessHandlers(
+      newWikiPage = NewWikiPageAccessHandler { requireAdmin.evaluate() },
+      editWikiPage = EditWikiPageAccessHandler { requireAdmin.evaluate() }
+    ),
+    htmlRenderer = HtmlRenderer { WikiPage(it).render() }
   )
-
-  override fun renderHtml(): ServerResponse {
-    return ServerResponse.ok()
-      .contentType(MediaType.TEXT_HTML)
-      .body(
-        WikiPage(this)
-          .render()
-      )
-  }
 }

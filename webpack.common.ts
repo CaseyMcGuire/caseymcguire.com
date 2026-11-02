@@ -18,6 +18,10 @@ const config : Configuration = {
   resolve: {
     // Add '.ts' and '.tsx' as resolvable extensions.
     extensions: [".ts", ".tsx", ".js", ".json"],
+    // Generated route modules use .js specifiers for their shared TypeScript runtime.
+    extensionAlias: {
+      ".js": [".ts", ".tsx", ".js"],
+    },
     modules: [
       // in order to use absolute paths, set the root folders.
       // In order for typescript to also compile, the project root must match the

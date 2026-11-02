@@ -1,10 +1,9 @@
 package com.caseymcguiredotcom.spa.applications
 
-import com.sparouting.contract.SpaApplicationDefinition
-import com.sparouting.contract.int
+import com.sparouting.contract.SinglePageApplicationDefinition
 import com.sparouting.contract.route
 
-object WorkoutTrackerSpaApplication : SpaApplicationDefinition {
+object WorkoutTrackerSpaApplication : SinglePageApplicationDefinition {
   override val id = "workout_tracker"
   override val name = "Workout Tracker"
   override val urlPrefix = "workout_tracker"
@@ -12,9 +11,9 @@ object WorkoutTrackerSpaApplication : SpaApplicationDefinition {
   override val routes = listOf(
     route("", "WorkoutIndex"),
     route("workout", "ViewWorkouts"),
-    route("workout/{id:\\d+}", "ViewWorkout", parameters = listOf(int("id"))),
+    route("workout/{id:\\d+}", "ViewWorkout"),
     route("workout/create", "CreateWorkout"),
-    route("workout/{id}/update", "UpdateWorkout", parameters = listOf(int("id"))),
+    route("workout/{id}/update", "UpdateWorkout"),
     route("exercise", "ExerciseIndex"),
     route("exercise/create", "CreateExercise"),
     route("workout/history", "WorkoutHistory")

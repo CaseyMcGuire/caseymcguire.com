@@ -1,8 +1,10 @@
 import AiChatPage from "apps/AiChat/components/AiChatPage";
-import {useParams} from "react-router";
+import type {ViewChatContext} from "__generated__/routes/AIChatRoutes";
 
-export default function AiViewChatPage() {
-  const { conversationId } = useParams<{conversationId?: string}>()
+type Props = ViewChatContext;
+
+export default function AiViewChatPage(props: Props) {
+  const {conversationId} = props.params;
   console.log(conversationId)
   return (
     <AiChatPage conversationId={conversationId} />

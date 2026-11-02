@@ -2,7 +2,7 @@ import {readInlineData} from "react-relay/hooks";
 import {createWikiNavigationModel, sidebarFragment} from "apps/Wiki/components/WikiSidebarFragment";
 import {WikiSidebarFragment_wiki$key} from "__generated__/relay/WikiSidebarFragment_wiki.graphql";
 import {WikiSidebarFolder, WikiSidebarItem, WikiSidebarPage} from "apps/Wiki/models/WikiModels";
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
@@ -97,12 +97,12 @@ function WikiTableOfContentsItem({ item }: { item: WikiSidebarItem }) {
 function WikiTableOfContentsPage({ page }: { page: WikiSidebarPage }) {
   return (
     <li sx={styles.listItem}>
-      <Link
+      <SpaLink
         {...stylex.props(styles.link)}
         to={WikiRoutes.WikiPage({ wikiId: page.wikiId, pageId: page.id })}
       >
         <span sx={styles.linkText}>{page.name}</span>
-      </Link>
+      </SpaLink>
     </li>
   );
 }

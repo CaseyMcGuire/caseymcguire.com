@@ -1,4 +1,4 @@
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import * as React from "react";
 import AdminComponentGating from "components/gating/AdminComponentGating";
 import * as stylex from '@stylexjs/stylex';
@@ -32,8 +32,8 @@ export default function PostHeader(props: Props) {
     showEditButton,
     publishedDate
   } = props;
-  const blogTitleElement = id ? <Link {...stylex.props(styles.titleLink)} to={CaseyMcGuireRoutes.ViewPost({ id })}>{title}</Link> : title;
-  const editButton = id ? <Link to={CaseyMcGuireRoutes.EditPost({ id })}>Edit</Link> : null;
+  const blogTitleElement = id ? <SpaLink {...stylex.props(styles.titleLink)} to={CaseyMcGuireRoutes.ViewPost({ id: String(id) })}>{title}</SpaLink> : title;
+  const editButton = id ? <SpaLink to={CaseyMcGuireRoutes.EditPost({ id: String(id) })}>Edit</SpaLink> : null;
   return (
     <div>
       <h2>{blogTitleElement}</h2>

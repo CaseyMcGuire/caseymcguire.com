@@ -1,25 +1,24 @@
 package com.caseymcguiredotcom.routes.configs
 
+import com.caseymcguiredotcom.generated.spa.routes.AIChatApplicationAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.AIChatApplicationConfig
+import com.caseymcguiredotcom.generated.spa.routes.AIChatRouteAccessHandlers
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.sparouting.contract.SpaApplicationDefinition
-import com.caseymcguiredotcom.spa.applications.AiChatSpaApplication
 import com.caseymcguiredotcom.views.AiChatPage
-import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
-import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
-import org.springframework.http.MediaType
-import org.springframework.stereotype.Component
-import org.springframework.web.servlet.function.ServerResponse
+import com.sparouting.contract.AccessDecision
+import com.sparouting.contract.HtmlRenderer
+import com.sparouting.contract.RouteRequest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 
-@Component
-class AiChatConfig(
-  private val requireAdmin: RequireAdmin
-) : SinglePageApplicationConfig {
-  override val application: SpaApplicationDefinition = AiChatSpaApplication
-  override val rules: List<SpaRouteRule> = listOf(requireAdmin)
-
-  override fun renderHtml(): ServerResponse {
-    return ServerResponse.ok()
-      .contentType(MediaType.TEXT_HTML)
-      .body(AiChatPage().render())
-  }
+@Configuration
+class AiChatConfig(private val requireAdmin: RequireAdmin) {
+  @Bean
+  fun aiChatApplicationConfig(): AIChatApplicationConfig = AIChatApplicationConfig(
+    applicationAccessHandler = object : AIChatApplicationAccessHandler() {
+      override fun evaluate(request: RouteRequest): AccessDecision = requireAdmin.evaluate()
+    },
+    routeAccessHandlers = AIChatRouteAccessHandlers(),
+    htmlRenderer = HtmlRenderer { AiChatPage().render() }
+  )
 }

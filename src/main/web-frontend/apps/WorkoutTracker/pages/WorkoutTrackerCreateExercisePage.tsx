@@ -1,9 +1,10 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import WorkoutPage from "../components/WorkoutPage";
 import { WorkoutSidebarMenuId } from "apps/WorkoutTracker/components/WorkoutSidebar";
 import React, { useState } from "react";
 import { graphql, useMutation } from "react-relay";
 import WorkoutTrackerInputField from "apps/WorkoutTracker/components/WorkoutTrackerInputField";
-import { useNavigate } from "react-router";
+
 import WorkoutTrackerContainer from "apps/WorkoutTracker/components/WorkoutTrackerContainer";
 import WorkoutTrackerButton from "apps/WorkoutTracker/components/WorkoutTrackerButton";
 import {
@@ -26,7 +27,7 @@ export default function WorkoutTrackerCreateExercisePage() {
   const [state, setState] = useState<WorkoutTrackerCreateExercisePageState>({
     exerciseName: null,
   });
-  const navigate = useNavigate();
+  const navigate = useSpaNavigate();
 
   const [commit, isInFlight] =
     useMutation<WorkoutTrackerCreateExercisePageMutation>(

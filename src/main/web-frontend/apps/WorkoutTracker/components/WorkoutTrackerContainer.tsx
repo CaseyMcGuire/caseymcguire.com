@@ -1,12 +1,14 @@
+import type {RouteTarget} from "__generated__/routes/WorkoutTrackerRoutes";
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import WorkoutTrackerButton from "./WorkoutTrackerButton";
-import { useNavigate } from "react-router";
+
 
 type Props = {
   children?: React.ReactNode;
   title?: string;
-  headerLink?: string;
+  headerLink?: RouteTarget;
 }
 
 const styles = stylex.create({
@@ -46,8 +48,8 @@ export default function WorkoutTrackerContainer(props: Props) {
   );
 }
 
-function WorkoutTrackerContainerHeader(props: { title?: string; link?: string }) {
-  const navigate = useNavigate();
+function WorkoutTrackerContainerHeader(props: { title?: string; link?: RouteTarget }) {
+  const navigate = useSpaNavigate();
   const { title, link } = props;
 
   if (title == null && link == null) {

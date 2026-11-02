@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import {WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
 import {Menu} from "lucide-react";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
@@ -55,9 +55,9 @@ type Props = {
 export default function WikiPageHeader(props: Props) {
   return (
     <div sx={styles.header}>
-      <Link {...stylex.props(styles.headerLink)} to={WikiRoutes.WikiHome()}>
+      <SpaLink {...stylex.props(styles.headerLink)} to={WikiRoutes.WikiHome()}>
         <span sx={styles.headerText}>WikiMate</span>
-      </Link>
+      </SpaLink>
       {props.onMenuButtonClick && (
         <div sx={styles.menuContainer}>
           <button

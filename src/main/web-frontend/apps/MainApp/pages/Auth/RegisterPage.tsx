@@ -46,7 +46,7 @@ export default function RegisterPage() {
       <button sx={styles.submitButton} onClick={() => {
         commit(email, password, (success) => {
           if (success) {
-            navigate(`${CaseyMcGuireRoutes.Login()}?success=true`)
+            navigate(`${CaseyMcGuireRoutes.Login().href}?success=true`)
           }
         })
       }

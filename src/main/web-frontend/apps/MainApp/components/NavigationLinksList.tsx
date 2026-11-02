@@ -1,8 +1,9 @@
 import * as React from "react";
-import { Link } from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import {postWithCsrfAndRedirect} from "components/csrf/CsrfUtils";
 import LoggedInComponentGating from "components/gating/LoggedInComponentGating";
 import * as stylex from "@stylexjs/stylex";
+import type {RouteTarget} from "__generated__/routes/CaseyMcGuireRoutes";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
 
 const styles = stylex.create({
@@ -89,7 +90,7 @@ function NavigationLogoutLink(props: { isMobile: boolean }) {
             await postWithCsrfAndRedirect('/logout');
           } catch (err) {
             console.error('Logout request failed:', err);
-            window.location.href = CaseyMcGuireRoutes.BlogIndex();
+            window.location.href = CaseyMcGuireRoutes.BlogIndex().href;
           }
         }}
       >
@@ -106,12 +107,15 @@ function NavigationLogoutLink(props: { isMobile: boolean }) {
   );
 }
 
-function NavigationLink(props: {
+type NavigationLinkProps = {
   name: string;
-  link: string;
   isMobile: boolean;
-  useHardLink?: boolean;
-}) {
+} & (
+  | { useHardLink: true; link: string }
+  | { useHardLink?: false; link: RouteTarget }
+);
+
+function NavigationLink(props: NavigationLinkProps) {
   const linkStyles = props.isMobile
     ? styles.navBarLinkMobile
     : styles.navBarLink;
@@ -127,9 +131,9 @@ function NavigationLink(props: {
           {props.name}
         </a>
       ) : (
-        <Link {...stylex.props(linkStyles)} to={props.link}>
+        <SpaLink {...stylex.props(linkStyles)} to={props.link}>
           {props.name}
-        </Link>
+        </SpaLink>
       )}
     </li>
   );

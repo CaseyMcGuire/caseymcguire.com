@@ -1,6 +1,7 @@
+import type {RouteTarget} from "__generated__/routes/WorkoutTrackerRoutes";
 import * as React from "react";
 import { Dumbbell, LayoutDashboard, LucideIcon, Plus } from "lucide-react";
-import { Link } from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import {WorkoutStyles} from "./WorkoutStyles.stylex";
 import {WorkoutTrackerRoutes} from "__generated__/routes/WorkoutTrackerRoutes";
@@ -70,7 +71,7 @@ export default function WorkoutSidebar(props: WorkoutSidebarProps) {
 type MenuItemConfig = {
   text: string;
   icon: LucideIcon;
-  link: string;
+  link: RouteTarget;
   id: WorkoutSidebarMenuId;
 };
 
@@ -105,7 +106,7 @@ type MenuItemProps = {
   text: string;
   isSelected: boolean;
   icon: LucideIcon;
-  link: string;
+  link: RouteTarget;
 };
 
 const menuItemStyles = stylex.create({
@@ -148,7 +149,7 @@ function WorkoutSidebarMenuItem(props: MenuItemProps) {
     : "rgb(107, 114, 128)";
 
   return (
-    <Link {...stylex.props(menuItemStyles.link)} to={props.link}>
+    <SpaLink {...stylex.props(menuItemStyles.link)} to={props.link}>
       <div
         sx={[
           menuItemStyles.menuItemContainer,
@@ -167,6 +168,6 @@ function WorkoutSidebarMenuItem(props: MenuItemProps) {
           {props.text}
         </div>
       </div>
-    </Link>
+    </SpaLink>
   );
 }

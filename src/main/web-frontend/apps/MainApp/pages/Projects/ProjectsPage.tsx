@@ -19,13 +19,13 @@ export default function ProjectsPage() {
         <ProjectCard title={"Personal Website"}
                      description={"This is the source code for this website. It's written using Spring Boot and Kotlin on the backend, and TypeScript and React on the frontend. "}
                      sourceHref={"https://github.com/CaseyMcGuire/caseymcguire.com"}
-                     href={CaseyMcGuireRoutes.BlogIndex()}
+                     href={CaseyMcGuireRoutes.BlogIndex().href}
         />
 
         <ProjectCard title={"Tetris"}
                      description={"The game of tetris implemented using React"}
                      sourceHref={"https://github.com/CaseyMcGuire/caseymcguire.com/tree/8cbc5094cd115cc65681e14f3058efaa007f80f8/src/main/web-frontend/pages/Tetris"}
-                     href={CaseyMcGuireRoutes.Tetris()}
+                     href={CaseyMcGuireRoutes.Tetris().href}
         />
       </div>
     </Page>

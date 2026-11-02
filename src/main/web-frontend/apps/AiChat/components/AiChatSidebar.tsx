@@ -1,10 +1,11 @@
+import {useSpaNavigate} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import AiChatNewChatButton from "apps/AiChat/components/AiChatNewChatButton";
 import {graphql, usePaginationFragment} from "react-relay";
 import {AiChatSidebar_query$key} from "__generated__/relay/AiChatSidebar_query.graphql";
 import {AiChatSidebarPaginationQuery} from "__generated__/relay/AiChatSidebarPaginationQuery.graphql";
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
-import {useNavigate} from "react-router";
+
 
 const styles = stylex.create({
   container: {
@@ -44,7 +45,7 @@ type Props = {
 }
 
 export default function AiChatSidebar(props: Props) {
-  const navigate = useNavigate()
+  const navigate = useSpaNavigate()
   const {data, loadNext, hasNext, isLoadingNext} = usePaginationFragment<
     AiChatSidebarPaginationQuery,
     AiChatSidebar_query$key

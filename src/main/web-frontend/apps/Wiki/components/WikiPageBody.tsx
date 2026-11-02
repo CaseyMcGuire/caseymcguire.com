@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import AdminComponentGating from "components/gating/AdminComponentGating";
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
 type Props = {
@@ -49,7 +49,7 @@ export default function WikiPageBody(props: Props) {
       <div sx={styles.titleContainer}>
         <h1 sx={styles.title}>{props.title}</h1>
         <AdminComponentGating>
-          {props.showEditButton && <Link to={WikiRoutes.EditWikiPage({ wikiId: props.wikiId, pageId: props.pageId })}>Edit</Link>}
+          {props.showEditButton && <SpaLink to={WikiRoutes.EditWikiPage({ wikiId: props.wikiId, pageId: props.pageId })}>Edit</SpaLink>}
         </AdminComponentGating>
       </div>
       <div

@@ -1,8 +1,6 @@
 import {graphql} from "react-relay";
-import {useNavigate, useParams} from "react-router";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import * as React from "react";
-import {useEffect} from "react";
 import {WorkoutTrackerShowWorkoutPageQuery} from "__generated__/relay/WorkoutTrackerShowWorkoutPageQuery.graphql";
 import WorkoutPage from "apps/WorkoutTracker/components/WorkoutPage";
 import WorkoutTrackerContainer from "../../components/WorkoutTrackerContainer";
@@ -10,26 +8,17 @@ import {WorkoutSidebarMenuId} from "../../components/WorkoutSidebar";
 import WorkoutTrackerDropdown, {WorkoutTrackerDropdownOption} from "../../components/WorkoutTrackerDropdown";
 import WorkoutTrackerSetCreationTable, {WorkoutTrackerSetCreationTableItem} from "./WorkoutTrackerSetCreationTable";
 import WorkoutTrackerExerciseSection from "./WorkoutTrackerExerciseSection";
-import {WorkoutTrackerRoutes} from "__generated__/routes/WorkoutTrackerRoutes";
+import type {ViewWorkoutContext} from "__generated__/routes/WorkoutTrackerRoutes";
+
+type Props = ViewWorkoutContext;
 
 type Section = {
   exerciseId: string,
   items: WorkoutTrackerSetCreationTableItem[]
 }
 
-export default function WorkoutTrackerShowWorkoutPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (id == null) {
-      navigate(WorkoutTrackerRoutes.WorkoutIndex());
-    }
-  }, [id, navigate]);
-
-  if (id == null) {
-    return null
-  }
+export default function WorkoutTrackerShowWorkoutPage(props: Props) {
+  const {id} = props.params;
 
   const query = graphql`
     query WorkoutTrackerShowWorkoutPageQuery($id: ID!) {

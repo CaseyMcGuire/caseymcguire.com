@@ -1,4 +1,4 @@
-import {Link} from "react-router";
+import {SpaLink} from "@spa-kit/react-router";
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
@@ -39,11 +39,11 @@ export default function PaginationPanel(props: Props) {
   return (
     <div sx={styles.paginationPanel}>
       <div sx={disableLeft && styles.hideArrow}>
-        <Link to={CaseyMcGuireRoutes.ViewPostsPage({ id: props.pageNumber - 1 })}>&lsaquo;</Link>
+        <SpaLink to={CaseyMcGuireRoutes.ViewPostsPage({ id: String(props.pageNumber - 1) })}>&lsaquo;</SpaLink>
       </div>
       <div>{props.pageNumber}</div>
       <div sx={disableRight && styles.hideArrow}>
-        <Link to={CaseyMcGuireRoutes.ViewPostsPage({ id: props.pageNumber + 1 })}>&rsaquo;</Link>
+        <SpaLink to={CaseyMcGuireRoutes.ViewPostsPage({ id: String(props.pageNumber + 1) })}>&rsaquo;</SpaLink>
       </div>
     </div>
   );

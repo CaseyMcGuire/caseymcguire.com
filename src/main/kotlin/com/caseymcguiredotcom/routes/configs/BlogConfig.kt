@@ -1,32 +1,29 @@
 package com.caseymcguiredotcom.routes.configs
 
-import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRoutes
+import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireApplicationAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireApplicationConfig
+import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRouteAccessHandlers
+import com.caseymcguiredotcom.generated.spa.routes.casey_mcguire.EditPostAccessHandler
+import com.caseymcguiredotcom.generated.spa.routes.casey_mcguire.NewPostAccessHandler
 import com.caseymcguiredotcom.routes.RequireAdmin
-import com.sparouting.contract.SpaApplicationDefinition
-import com.sparouting.contract.SpaRouteKey
-import com.caseymcguiredotcom.spa.applications.BlogSpaApplication
 import com.caseymcguiredotcom.views.BlogPage
-import io.github.caseymcguire.sparouting.spring.config.SinglePageApplicationConfig
-import io.github.caseymcguire.sparouting.spring.rules.SpaRouteRule
-import io.github.caseymcguire.sparouting.spring.rules.builtin.AllowAll
-import org.springframework.http.MediaType
-import org.springframework.stereotype.Component
-import org.springframework.web.servlet.function.ServerResponse
+import com.sparouting.contract.AccessDecision
+import com.sparouting.contract.HtmlRenderer
+import com.sparouting.contract.RouteRequest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 
-@Component
-class BlogConfig(
-  private val requireAdmin: RequireAdmin
-) : SinglePageApplicationConfig {
-  override val application: SpaApplicationDefinition = BlogSpaApplication
-  override val rules: List<SpaRouteRule> = listOf(AllowAll())
-  override val routeRules: Map<SpaRouteKey, List<SpaRouteRule>> = mapOf(
-    CaseyMcGuireRoutes.NewPost to listOf(requireAdmin),
-    CaseyMcGuireRoutes.EditPost to listOf(requireAdmin)
+@Configuration
+class BlogConfig(private val requireAdmin: RequireAdmin) {
+  @Bean
+  fun blogApplicationConfig(): CaseyMcGuireApplicationConfig = CaseyMcGuireApplicationConfig(
+    applicationAccessHandler = object : CaseyMcGuireApplicationAccessHandler() {
+      override fun evaluate(request: RouteRequest): AccessDecision = AccessDecision.Allowed
+    },
+    routeAccessHandlers = CaseyMcGuireRouteAccessHandlers(
+      newPost = NewPostAccessHandler { requireAdmin.evaluate() },
+      editPost = EditPostAccessHandler { requireAdmin.evaluate() }
+    ),
+    htmlRenderer = HtmlRenderer { BlogPage().render() }
   )
-
-  override fun renderHtml(): ServerResponse {
-    return ServerResponse.ok()
-      .contentType(MediaType.TEXT_HTML)
-      .body(BlogPage().render())
-  }
 }
