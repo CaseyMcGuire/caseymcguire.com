@@ -1,6 +1,6 @@
 package com.caseymcguiredotcom.repositories
 
-import generated.jooq.enums.AiChatMessageRole
+import models.AiChatMessageRole
 import generated.jooq.tables.AiChat.Companion.AI_CHAT
 import generated.jooq.tables.AiChatMessage.Companion.AI_CHAT_MESSAGE
 import generated.jooq.tables.pojos.AiChatMessageTableRow
@@ -163,7 +163,7 @@ class AiChatRepository(private val dslContext: DSLContext) {
   fun appendMessage(chatId: Long, role: AiChatMessageRole, content: String): AiChatMessage {
     val inserted = dslContext
       .insertInto(AI_CHAT_MESSAGE, AI_CHAT_MESSAGE.CHAT_ID, AI_CHAT_MESSAGE.ROLE, AI_CHAT_MESSAGE.CONTENT)
-      .values(chatId, role, content)
+      .values(chatId, role.name, content)
       .returning()
       .fetchOne()
       ?.into(AiChatMessageTableRow::class.java)

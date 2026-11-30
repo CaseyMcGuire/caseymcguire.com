@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.withSecurityContextOnIo
 import com.caseymcguiredotcom.repositories.AiChatRepository
 import com.caseymcguiredotcom.services.SessionService
-import generated.jooq.enums.AiChatMessageRole
+import models.AiChatMessageRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.reactive.asFlow
@@ -48,8 +48,8 @@ class AiChatService(
       .call()
       .content() ?: error("AI returned no content")
 
-    val userMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.user, message)
-    val assistantMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.assistant, reply)
+    val userMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.USER, message)
+    val assistantMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.ASSISTANT, reply)
 
     return ChatResult(chat.conversationId.toString(), userMessage, assistantMessage)
   }
@@ -123,7 +123,7 @@ class AiChatService(
       } else {
         aiChatRepository.createChat(userId, UUID.randomUUID(), message.take(MAX_TITLE_LENGTH))
       }
-      chat to aiChatRepository.appendMessage(chat.id, AiChatMessageRole.user, message)
+      chat to aiChatRepository.appendMessage(chat.id, AiChatMessageRole.USER, message)
     }
 
     emit(ChatStreamEvent.Started(chat.conversationId))
@@ -145,16 +145,16 @@ class AiChatService(
       }
 
     val assistantMessage = withSecurityContextOnIo {
-      aiChatRepository.appendMessage(chat.id, AiChatMessageRole.assistant, accumulator.toString())
+      aiChatRepository.appendMessage(chat.id, AiChatMessageRole.ASSISTANT, accumulator.toString())
     }
     emit(ChatStreamEvent.Complete(chat.conversationId, userMessage, assistantMessage))
   }
 
   private fun AiChatMessage.toSpringMessage(): Message = when (role) {
-    AiChatMessageRole.user -> UserMessage(content)
-    AiChatMessageRole.assistant -> AssistantMessage(content)
-    AiChatMessageRole.system -> SystemMessage(content)
-    AiChatMessageRole.tool -> error("Cannot reconstruct tool messages from text alone")
+    AiChatMessageRole.USER -> UserMessage(content)
+    AiChatMessageRole.ASSISTANT -> AssistantMessage(content)
+    AiChatMessageRole.SYSTEM -> SystemMessage(content)
+    AiChatMessageRole.TOOL -> error("Cannot reconstruct tool messages from text alone")
   }
 }
 

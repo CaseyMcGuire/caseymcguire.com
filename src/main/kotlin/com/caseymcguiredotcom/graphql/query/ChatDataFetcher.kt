@@ -31,7 +31,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AiMessageStreamEvent
 import com.caseymcguiredotcom.services.aichat.ChatStreamEvent
 import com.netflix.graphql.dgs.DgsSubscription
 import com.netflix.graphql.dgs.InputArgument
-import generated.jooq.enums.AiChatMessageRole
+import models.AiChatMessageRole
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactor.asFlux
@@ -250,10 +250,10 @@ class ChatDataFetcher(
   )
 
   private fun AiChatMessageRole.toGqlRole(): AiMessageRole = when (this) {
-    AiChatMessageRole.user -> AiMessageRole.USER
-    AiChatMessageRole.assistant -> AiMessageRole.ASSISTANT
-    AiChatMessageRole.system -> AiMessageRole.SYSTEM
-    AiChatMessageRole.tool -> AiMessageRole.TOOL
+    AiChatMessageRole.USER -> AiMessageRole.USER
+    AiChatMessageRole.ASSISTANT -> AiMessageRole.ASSISTANT
+    AiChatMessageRole.SYSTEM -> AiMessageRole.SYSTEM
+    AiChatMessageRole.TOOL -> AiMessageRole.TOOL
   }
 
   data class AiConversationCursor(

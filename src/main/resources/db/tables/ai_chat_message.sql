@@ -1,11 +1,9 @@
 -- atlas:import ai_chat.sql
 
-CREATE TYPE ai_chat_message_role AS ENUM ('user', 'assistant', 'system', 'tool');
-
 CREATE TABLE ai_chat_message (
   id bigserial PRIMARY KEY,
   chat_id bigint NOT NULL,
-  role ai_chat_message_role NOT NULL,
+  role text NOT NULL,
   content text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

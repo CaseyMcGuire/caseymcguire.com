@@ -4,8 +4,6 @@
 package generated.jooq.tables.pojos
 
 
-import generated.jooq.enums.AiChatMessageRole
-
 import java.io.Serializable
 import java.time.OffsetDateTime
 
@@ -17,7 +15,7 @@ import java.time.OffsetDateTime
 data class AiChatMessageTableRow(
     val id: Long? = null,
     val chatId: Long,
-    val role: AiChatMessageRole,
+    val role: String,
     val content: String,
     val createdAt: OffsetDateTime? = null
 ): Serializable {

@@ -5,7 +5,6 @@ package generated.jooq.tables
 
 
 import generated.jooq.Public
-import generated.jooq.enums.AiChatMessageRole
 import generated.jooq.indexes.AI_CHAT_MESSAGE_CHAT_ID_ID_IDX
 import generated.jooq.keys.AI_CHAT_MESSAGE_PKEY
 import generated.jooq.keys.AI_CHAT_MESSAGE__AI_CHAT_MESSAGE_CHAT_ID_FK
@@ -92,7 +91,7 @@ open class AiChatMessage(
     /**
      * The column <code>public.ai_chat_message.role</code>.
      */
-    val ROLE: TableField<AiChatMessageRecord, AiChatMessageRole?> = createField(DSL.name("role"), SQLDataType.VARCHAR.nullable(false).asEnumDataType(AiChatMessageRole::class.java), this, "")
+    val ROLE: TableField<AiChatMessageRecord, String?> = createField(DSL.name("role"), SQLDataType.CLOB.nullable(false), this, "")
 
     /**
      * The column <code>public.ai_chat_message.content</code>.

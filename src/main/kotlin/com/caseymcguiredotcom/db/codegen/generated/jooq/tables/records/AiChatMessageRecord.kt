@@ -4,7 +4,6 @@
 package generated.jooq.tables.records
 
 
-import generated.jooq.enums.AiChatMessageRole
 import generated.jooq.tables.AiChatMessage
 import generated.jooq.tables.pojos.AiChatMessageTableRow
 
@@ -28,9 +27,9 @@ open class AiChatMessageRecord() : UpdatableRecordImpl<AiChatMessageRecord>(AiCh
         set(value): Unit = set(1, value)
         get(): Long? = get(1) as Long?
 
-    open var role: AiChatMessageRole?
+    open var role: String?
         set(value): Unit = set(2, value)
-        get(): AiChatMessageRole? = get(2) as AiChatMessageRole?
+        get(): String? = get(2) as String?
 
     open var content: String?
         set(value): Unit = set(3, value)
@@ -49,7 +48,7 @@ open class AiChatMessageRecord() : UpdatableRecordImpl<AiChatMessageRecord>(AiCh
     /**
      * Create a detached, initialised AiChatMessageRecord
      */
-    constructor(id: Long? = null, chatId: Long? = null, role: AiChatMessageRole? = null, content: String? = null, createdAt: OffsetDateTime? = null): this() {
+    constructor(id: Long? = null, chatId: Long? = null, role: String? = null, content: String? = null, createdAt: OffsetDateTime? = null): this() {
         this.id = id
         this.chatId = chatId
         this.role = role
