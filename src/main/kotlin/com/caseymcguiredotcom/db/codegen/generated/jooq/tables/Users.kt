@@ -90,12 +90,12 @@ open class Users(
     /**
      * The column <code>public.users.role</code>.
      */
-    val ROLE: TableField<UsersRecord, String?> = createField(DSL.name("role"), SQLDataType.VARCHAR(45), this, "")
+    val ROLE: TableField<UsersRecord, String?> = createField(DSL.name("role"), SQLDataType.CLOB, this, "")
 
     /**
      * The column <code>public.users.password</code>.
      */
-    val PASSWORD: TableField<UsersRecord, String?> = createField(DSL.name("password"), SQLDataType.VARCHAR(60).nullable(false), this, "")
+    val PASSWORD: TableField<UsersRecord, String?> = createField(DSL.name("password"), SQLDataType.CLOB.nullable(false), this, "")
 
     /**
      * The column <code>public.users.email</code>.

@@ -9,7 +9,7 @@ CREATE TABLE "workout_set" (
   "exercise_type" text NOT NULL,
   "num_reps" integer NOT NULL,
   "weight" integer NOT NULL,
-  "unit_of_mass" character varying(50) NOT NULL,
+  "unit_of_mass" text NOT NULL,
   "created_at" timestamptz NOT NULL,
   "updated_at" timestamptz NOT NULL,
   "exercise_id" integer NULL,

@@ -111,7 +111,7 @@ open class WorkoutSet(
     /**
      * The column <code>public.workout_set.unit_of_mass</code>.
      */
-    val UNIT_OF_MASS: TableField<WorkoutSetRecord, String?> = createField(DSL.name("unit_of_mass"), SQLDataType.VARCHAR(50).nullable(false), this, "")
+    val UNIT_OF_MASS: TableField<WorkoutSetRecord, String?> = createField(DSL.name("unit_of_mass"), SQLDataType.CLOB.nullable(false), this, "")
 
     /**
      * The column <code>public.workout_set.created_at</code>.
