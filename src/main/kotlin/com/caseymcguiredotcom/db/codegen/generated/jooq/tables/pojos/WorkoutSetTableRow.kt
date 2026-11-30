@@ -5,7 +5,7 @@ package generated.jooq.tables.pojos
 
 
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 
 /**
@@ -20,8 +20,8 @@ data class WorkoutSetTableRow(
     val numReps: Int,
     val weight: Int,
     val unitOfMass: String,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime,
+    val createdAt: OffsetDateTime,
+    val updatedAt: OffsetDateTime,
     val exerciseId: Int? = null
 ): Serializable {
 

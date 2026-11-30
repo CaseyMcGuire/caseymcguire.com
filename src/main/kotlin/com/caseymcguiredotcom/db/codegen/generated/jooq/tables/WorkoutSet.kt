@@ -12,7 +12,7 @@ import generated.jooq.tables.Exercise.ExercisePath
 import generated.jooq.tables.Workout.WorkoutPath
 import generated.jooq.tables.records.WorkoutSetRecord
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import kotlin.collections.Collection
 import kotlin.collections.List
@@ -116,12 +116,12 @@ open class WorkoutSet(
     /**
      * The column <code>public.workout_set.created_at</code>.
      */
-    val CREATED_AT: TableField<WorkoutSetRecord, LocalDateTime?> = createField(DSL.name("created_at"), SQLDataType.LOCALDATETIME(6).nullable(false), this, "")
+    val CREATED_AT: TableField<WorkoutSetRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "")
 
     /**
      * The column <code>public.workout_set.updated_at</code>.
      */
-    val UPDATED_AT: TableField<WorkoutSetRecord, LocalDateTime?> = createField(DSL.name("updated_at"), SQLDataType.LOCALDATETIME(6).nullable(false), this, "")
+    val UPDATED_AT: TableField<WorkoutSetRecord, OffsetDateTime?> = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "")
 
     /**
      * The column <code>public.workout_set.exercise_id</code>.

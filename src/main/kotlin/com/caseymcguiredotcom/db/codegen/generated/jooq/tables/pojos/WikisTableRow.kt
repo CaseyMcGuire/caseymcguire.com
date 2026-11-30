@@ -5,7 +5,7 @@ package generated.jooq.tables.pojos
 
 
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 
 /**
@@ -15,7 +15,7 @@ import java.time.LocalDateTime
 data class WikisTableRow(
     val id: Int? = null,
     val name: String,
-    val createdAt: LocalDateTime? = null
+    val createdAt: OffsetDateTime? = null
 ): Serializable {
 
     override fun equals(other: Any?): Boolean {

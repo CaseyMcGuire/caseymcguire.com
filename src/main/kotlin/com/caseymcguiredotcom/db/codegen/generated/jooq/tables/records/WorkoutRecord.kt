@@ -7,7 +7,7 @@ package generated.jooq.tables.records
 import generated.jooq.tables.Workout
 import generated.jooq.tables.pojos.WorkoutTableRow
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import org.jooq.Record1
 import org.jooq.impl.UpdatableRecordImpl
@@ -31,13 +31,13 @@ open class WorkoutRecord() : UpdatableRecordImpl<WorkoutRecord>(Workout.WORKOUT)
         set(value): Unit = set(2, value)
         get(): String? = get(2) as String?
 
-    open var createdAt: LocalDateTime?
+    open var createdAt: OffsetDateTime?
         set(value): Unit = set(3, value)
-        get(): LocalDateTime? = get(3) as LocalDateTime?
+        get(): OffsetDateTime? = get(3) as OffsetDateTime?
 
-    open var updatedAt: LocalDateTime?
+    open var updatedAt: OffsetDateTime?
         set(value): Unit = set(4, value)
-        get(): LocalDateTime? = get(4) as LocalDateTime?
+        get(): OffsetDateTime? = get(4) as OffsetDateTime?
 
     // -------------------------------------------------------------------------
     // Primary key information
@@ -48,7 +48,7 @@ open class WorkoutRecord() : UpdatableRecordImpl<WorkoutRecord>(Workout.WORKOUT)
     /**
      * Create a detached, initialised WorkoutRecord
      */
-    constructor(id: Int? = null, userId: Int? = null, description: String? = null, createdAt: LocalDateTime? = null, updatedAt: LocalDateTime? = null): this() {
+    constructor(id: Int? = null, userId: Int? = null, description: String? = null, createdAt: OffsetDateTime? = null, updatedAt: OffsetDateTime? = null): this() {
         this.id = id
         this.userId = userId
         this.description = description

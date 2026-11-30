@@ -13,7 +13,7 @@ import generated.jooq.tables.WikiFolders.WikiFoldersPath
 import generated.jooq.tables.Wikis.WikisPath
 import generated.jooq.tables.records.WikiPagesRecord
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import kotlin.collections.Collection
 import kotlin.collections.List
@@ -112,12 +112,12 @@ open class WikiPages(
     /**
      * The column <code>public.wiki_pages.created_at</code>.
      */
-    val CREATED_AT: TableField<WikiPagesRecord, LocalDateTime?> = createField(DSL.name("created_at"), SQLDataType.LOCALDATETIME(6).nullable(false), this, "")
+    val CREATED_AT: TableField<WikiPagesRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "")
 
     /**
      * The column <code>public.wiki_pages.updated_at</code>.
      */
-    val UPDATED_AT: TableField<WikiPagesRecord, LocalDateTime?> = createField(DSL.name("updated_at"), SQLDataType.LOCALDATETIME(6).nullable(false), this, "")
+    val UPDATED_AT: TableField<WikiPagesRecord, OffsetDateTime?> = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "")
 
     private constructor(alias: Name, aliased: Table<WikiPagesRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<WikiPagesRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)

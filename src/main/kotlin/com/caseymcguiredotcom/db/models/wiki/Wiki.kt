@@ -1,12 +1,12 @@
 package com.caseymcguiredotcom.db.models.wiki
 
 import generated.jooq.tables.pojos.WikisTableRow
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 class Wiki(
   val id: Int,
   val name: String,
-  val createdAt: LocalDateTime
+  val createdAt: OffsetDateTime
 ) {
 
   companion object {

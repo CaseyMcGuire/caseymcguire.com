@@ -5,7 +5,7 @@ package generated.jooq.tables.pojos
 
 
 import java.io.Serializable
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 
 /**
@@ -16,8 +16,8 @@ data class WorkoutTableRow(
     val id: Int? = null,
     val userId: Int,
     val description: String? = null,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime
+    val createdAt: OffsetDateTime,
+    val updatedAt: OffsetDateTime
 ): Serializable {
 
     override fun equals(other: Any?): Boolean {

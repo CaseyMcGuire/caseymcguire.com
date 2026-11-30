@@ -7,7 +7,7 @@ package generated.jooq.tables.records
 import generated.jooq.tables.WorkoutSet
 import generated.jooq.tables.pojos.WorkoutSetTableRow
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import org.jooq.Record1
 import org.jooq.impl.UpdatableRecordImpl
@@ -47,13 +47,13 @@ open class WorkoutSetRecord() : UpdatableRecordImpl<WorkoutSetRecord>(WorkoutSet
         set(value): Unit = set(6, value)
         get(): String? = get(6) as String?
 
-    open var createdAt: LocalDateTime?
+    open var createdAt: OffsetDateTime?
         set(value): Unit = set(7, value)
-        get(): LocalDateTime? = get(7) as LocalDateTime?
+        get(): OffsetDateTime? = get(7) as OffsetDateTime?
 
-    open var updatedAt: LocalDateTime?
+    open var updatedAt: OffsetDateTime?
         set(value): Unit = set(8, value)
-        get(): LocalDateTime? = get(8) as LocalDateTime?
+        get(): OffsetDateTime? = get(8) as OffsetDateTime?
 
     open var exerciseId: Int?
         set(value): Unit = set(9, value)
@@ -68,7 +68,7 @@ open class WorkoutSetRecord() : UpdatableRecordImpl<WorkoutSetRecord>(WorkoutSet
     /**
      * Create a detached, initialised WorkoutSetRecord
      */
-    constructor(id: Int? = null, workoutId: Int? = null, description: String? = null, exerciseType: String? = null, numReps: Int? = null, weight: Int? = null, unitOfMass: String? = null, createdAt: LocalDateTime? = null, updatedAt: LocalDateTime? = null, exerciseId: Int? = null): this() {
+    constructor(id: Int? = null, workoutId: Int? = null, description: String? = null, exerciseType: String? = null, numReps: Int? = null, weight: Int? = null, unitOfMass: String? = null, createdAt: OffsetDateTime? = null, updatedAt: OffsetDateTime? = null, exerciseId: Int? = null): this() {
         this.id = id
         this.workoutId = workoutId
         this.description = description

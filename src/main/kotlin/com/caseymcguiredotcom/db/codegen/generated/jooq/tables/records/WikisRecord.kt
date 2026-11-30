@@ -7,7 +7,7 @@ package generated.jooq.tables.records
 import generated.jooq.tables.Wikis
 import generated.jooq.tables.pojos.WikisTableRow
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import org.jooq.Record1
 import org.jooq.impl.UpdatableRecordImpl
@@ -27,9 +27,9 @@ open class WikisRecord() : UpdatableRecordImpl<WikisRecord>(Wikis.WIKIS) {
         set(value): Unit = set(1, value)
         get(): String? = get(1) as String?
 
-    open var createdAt: LocalDateTime?
+    open var createdAt: OffsetDateTime?
         set(value): Unit = set(2, value)
-        get(): LocalDateTime? = get(2) as LocalDateTime?
+        get(): OffsetDateTime? = get(2) as OffsetDateTime?
 
     // -------------------------------------------------------------------------
     // Primary key information
@@ -40,7 +40,7 @@ open class WikisRecord() : UpdatableRecordImpl<WikisRecord>(Wikis.WIKIS) {
     /**
      * Create a detached, initialised WikisRecord
      */
-    constructor(id: Int? = null, name: String? = null, createdAt: LocalDateTime? = null): this() {
+    constructor(id: Int? = null, name: String? = null, createdAt: OffsetDateTime? = null): this() {
         this.id = id
         this.name = name
         this.createdAt = createdAt

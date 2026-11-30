@@ -1,7 +1,7 @@
 package com.caseymcguiredotcom.lib
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 class Time {
-  fun now(): LocalDateTime = LocalDateTime.now()
+  fun now(): OffsetDateTime = OffsetDateTime.now()
 }

@@ -7,7 +7,7 @@ package generated.jooq.tables.records
 import generated.jooq.tables.WikiPages
 import generated.jooq.tables.pojos.WikiPagesTableRow
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 
 import org.jooq.Record1
 import org.jooq.impl.UpdatableRecordImpl
@@ -43,13 +43,13 @@ open class WikiPagesRecord() : UpdatableRecordImpl<WikiPagesRecord>(WikiPages.WI
         set(value): Unit = set(5, value)
         get(): String? = get(5) as String?
 
-    open var createdAt: LocalDateTime?
+    open var createdAt: OffsetDateTime?
         set(value): Unit = set(6, value)
-        get(): LocalDateTime? = get(6) as LocalDateTime?
+        get(): OffsetDateTime? = get(6) as OffsetDateTime?
 
-    open var updatedAt: LocalDateTime?
+    open var updatedAt: OffsetDateTime?
         set(value): Unit = set(7, value)
-        get(): LocalDateTime? = get(7) as LocalDateTime?
+        get(): OffsetDateTime? = get(7) as OffsetDateTime?
 
     // -------------------------------------------------------------------------
     // Primary key information
@@ -60,7 +60,7 @@ open class WikiPagesRecord() : UpdatableRecordImpl<WikiPagesRecord>(WikiPages.WI
     /**
      * Create a detached, initialised WikiPagesRecord
      */
-    constructor(id: Int? = null, wikiId: Int? = null, parentFolderFkId: Int? = null, name: String? = null, content: String? = null, displayOrder: String? = null, createdAt: LocalDateTime? = null, updatedAt: LocalDateTime? = null): this() {
+    constructor(id: Int? = null, wikiId: Int? = null, parentFolderFkId: Int? = null, name: String? = null, content: String? = null, displayOrder: String? = null, createdAt: OffsetDateTime? = null, updatedAt: OffsetDateTime? = null): this() {
         this.id = id
         this.wikiId = wikiId
         this.parentFolderFkId = parentFolderFkId
