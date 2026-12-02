@@ -1,4 +1,4 @@
-h1:tfruDi2TkCj7gMAiWeToUQolRsM/v5km92T7z/mM368=
+h1:xCVyF6v0qxqXJePi7Uhs/jWC7yAf7oBuQCI/xzUQDQU=
 V1__initial_setup.sql h1:GI/krUEfMUSlkrmo4HDF8wKaMF9ZNFauvp3U6+MX4Qo=
 V2__add_date_to_posts.sql h1:qCWU/fsf1nedCE+umbVcOPujrM2gevfyH4Hi/TMC1tc=
 V3__add_workout_tables.sql h1:WuFV5oTznPpaXirx18RMo2PgyPipgwnBFVi0btZ+YJk=
@@ -12,3 +12,4 @@ V20260504015830__drop_ai_chat_message_index.sql h1:r9+O2QqRf+9QRm8UBlnonBngtPrpv
 V20261130025321__convert_timestamps_to_timestamptz.sql h1:JxZLJdJYY6lDBQvBs8bWkqYpKTSeAbeTO4kuItpIkF0=
 V20261130050009__convert_varchar_columns_to_text.sql h1:J6JRd8GNHfKJbSReeopNVc3dAeTTiGrgr5heDpAcPo0=
 V20261130051504__convert_ai_chat_message_role_to_text.sql h1:2bux3Z5pAvqskxRua6ByvYckd1JanuyNgxqFRzqzWoQ=
+V20261202203951__drop_wiki_pages_composite_fk.sql h1:HW8qgpFpeMuxuA7fOnzGypuzTKnDASHQLTosCjkFvnk=

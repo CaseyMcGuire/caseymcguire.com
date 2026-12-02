@@ -7,7 +7,6 @@ package generated.jooq.tables
 import generated.jooq.Public
 import generated.jooq.keys.WIKI_PAGES_PKEY
 import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID
-import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID_PARENT_FOLDER_FK_ID__WIKI_ID_ID
 import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID__ID
 import generated.jooq.tables.WikiFolders.WikiFoldersPath
 import generated.jooq.tables.Wikis.WikisPath
@@ -153,28 +152,19 @@ open class WikiPages(
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
     override fun getIdentity(): Identity<WikiPagesRecord, Int?> = super.getIdentity() as Identity<WikiPagesRecord, Int?>
     override fun getPrimaryKey(): UniqueKey<WikiPagesRecord> = WIKI_PAGES_PKEY
-    override fun getReferences(): List<ForeignKey<WikiPagesRecord, *>> = listOf(WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID__ID, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID_PARENT_FOLDER_FK_ID__WIKI_ID_ID)
+    override fun getReferences(): List<ForeignKey<WikiPagesRecord, *>> = listOf(WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID__ID)
 
     /**
-     * Get the implicit join path to the <code>public.wiki_folders</code> table,
-     * via the <code>fk_wiki_pages_parent_folder_fk_id__id</code> key.
+     * Get the implicit join path to the <code>public.wiki_folders</code> table.
      */
-    fun fkWikiPagesParentFolderFkId_Id(): WikiFoldersPath = fkWikiPagesParentFolderFkId_Id
-    val fkWikiPagesParentFolderFkId_Id: WikiFoldersPath by lazy { WikiFoldersPath(this, WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID, null) }
+    fun wikiFolders(): WikiFoldersPath = wikiFolders
+    val wikiFolders: WikiFoldersPath by lazy { WikiFoldersPath(this, WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID, null) }
 
     /**
      * Get the implicit join path to the <code>public.wikis</code> table.
      */
     fun wikis(): WikisPath = wikis
     val wikis: WikisPath by lazy { WikisPath(this, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID__ID, null) }
-
-    /**
-     * Get the implicit join path to the <code>public.wiki_folders</code> table,
-     * via the
-     * <code>fk_wiki_pages_wiki_id_parent_folder_fk_id__wiki_id_id</code> key.
-     */
-    fun fkWikiPagesWikiIdParentFolderFkId_WikiIdId(): WikiFoldersPath = fkWikiPagesWikiIdParentFolderFkId_WikiIdId
-    val fkWikiPagesWikiIdParentFolderFkId_WikiIdId: WikiFoldersPath by lazy { WikiFoldersPath(this, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID_PARENT_FOLDER_FK_ID__WIKI_ID_ID, null) }
     override fun `as`(alias: String): WikiPages = WikiPages(DSL.name(alias), this)
     override fun `as`(alias: Name): WikiPages = WikiPages(alias, this)
     override fun `as`(alias: Table<*>): WikiPages = WikiPages(alias.qualifiedName, this)

@@ -11,7 +11,6 @@ import generated.jooq.keys.WIKI_FOLDERS_WIKI_ID_ID_UNIQUE
 import generated.jooq.keys.WIKI_FOLDERS__FK_WIKI_FOLDERS_PARENT_FOLDER_ID__ID
 import generated.jooq.keys.WIKI_FOLDERS__FK_WIKI_FOLDERS_WIKI_ID__ID
 import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID
-import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID_PARENT_FOLDER_FK_ID__WIKI_ID_ID
 import generated.jooq.tables.WikiFolders.WikiFoldersPath
 import generated.jooq.tables.WikiPages.WikiPagesPath
 import generated.jooq.tables.Wikis.WikisPath
@@ -163,38 +162,21 @@ open class WikiFolders(
     fun wikis(): WikisPath = wikis
     val wikis: WikisPath by lazy { WikisPath(this, WIKI_FOLDERS__FK_WIKI_FOLDERS_WIKI_ID__ID, null) }
 
-    private lateinit var _fkWikiPagesParentFolderFkId_Id: WikiPagesPath
+    private lateinit var _wikiPages: WikiPagesPath
 
     /**
      * Get the implicit to-many join path to the <code>public.wiki_pages</code>
-     * table, via the <code>fk_wiki_pages_parent_folder_fk_id__id</code> key
+     * table
      */
-    fun fkWikiPagesParentFolderFkId_Id(): WikiPagesPath {
-        if (!this::_fkWikiPagesParentFolderFkId_Id.isInitialized)
-            _fkWikiPagesParentFolderFkId_Id = WikiPagesPath(this, null, WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID.inverseKey)
+    fun wikiPages(): WikiPagesPath {
+        if (!this::_wikiPages.isInitialized)
+            _wikiPages = WikiPagesPath(this, null, WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID.inverseKey)
 
-        return _fkWikiPagesParentFolderFkId_Id;
+        return _wikiPages;
     }
 
-    val fkWikiPagesParentFolderFkId_Id: WikiPagesPath
-        get(): WikiPagesPath = fkWikiPagesParentFolderFkId_Id()
-
-    private lateinit var _fkWikiPagesWikiIdParentFolderFkId_WikiIdId: WikiPagesPath
-
-    /**
-     * Get the implicit to-many join path to the <code>public.wiki_pages</code>
-     * table, via the
-     * <code>fk_wiki_pages_wiki_id_parent_folder_fk_id__wiki_id_id</code> key
-     */
-    fun fkWikiPagesWikiIdParentFolderFkId_WikiIdId(): WikiPagesPath {
-        if (!this::_fkWikiPagesWikiIdParentFolderFkId_WikiIdId.isInitialized)
-            _fkWikiPagesWikiIdParentFolderFkId_WikiIdId = WikiPagesPath(this, null, WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID_PARENT_FOLDER_FK_ID__WIKI_ID_ID.inverseKey)
-
-        return _fkWikiPagesWikiIdParentFolderFkId_WikiIdId;
-    }
-
-    val fkWikiPagesWikiIdParentFolderFkId_WikiIdId: WikiPagesPath
-        get(): WikiPagesPath = fkWikiPagesWikiIdParentFolderFkId_WikiIdId()
+    val wikiPages: WikiPagesPath
+        get(): WikiPagesPath = wikiPages()
     override fun getChecks(): List<Check<WikiFoldersRecord>> = listOf(
         Internal.createCheck(this, DSL.name("wiki_folders_root_parent_consistency"), "((((is_root = true) AND (parent_folder_id IS NULL)) OR ((is_root = false) AND (parent_folder_id IS NOT NULL))))", true)
     )

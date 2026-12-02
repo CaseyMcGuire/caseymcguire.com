@@ -10,6 +10,7 @@ import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.lib.LexoRank
 import com.caseymcguiredotcom.lib.Time
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import generated.jooq.tables.pojos.WikiFoldersTableRow
 import generated.jooq.tables.pojos.WikiPagesTableRow
 import generated.jooq.tables.pojos.WikisTableRow
@@ -215,6 +216,7 @@ class WikiRepository(
 
   @Transactional(propagation = Propagation.MANDATORY)
   fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int): WikiPage {
+    validateFolderIsInWiki(wikiId, parentFolderId)
 
     lockFolder(wikiId, parentFolderId)
 
@@ -315,6 +317,8 @@ class WikiRepository(
       .forUpdate()
       .fetchOneInto(WikiPagesTableRow::class.java)
       ?: error("No page with ID: $pageId")
+
+    validateFolderIsInWiki(pageRow.wikiId, destinationFolderId)
 
     listOf(destinationFolderId, pageRow.parentFolderFkId).sorted().forEach {
       lockFolder(wikiId, it)
@@ -537,6 +541,13 @@ class WikiRepository(
 
     return parentFolderIdToChildrenNodes.entries.associate { entry ->
       entry.key to entry.value.sortedBy { it.displayOrder }
+    }
+  }
+
+  private fun validateFolderIsInWiki(wikiId: Int, folderId: Int) {
+    val folder = getFolderById(folderId) ?: throw EntityNotFoundException("Folder $folderId not found")
+    if (folder.wikiId != wikiId) {
+      throw InvalidInputException("Folder $folderId does not belong to wiki $wikiId")
     }
   }
 
