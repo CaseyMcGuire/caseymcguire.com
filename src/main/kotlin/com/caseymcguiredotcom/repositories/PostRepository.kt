@@ -5,6 +5,8 @@ import generated.jooq.tables.Posts.Companion.POSTS
 import generated.jooq.tables.pojos.PostsTableRow
 import org.jooq.DSLContext
 import org.springframework.stereotype.Component
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Component
 class PostRepository(val context: DSLContext) {
@@ -43,8 +45,8 @@ class PostRepository(val context: DSLContext) {
 
   fun save(userId: Int, title: String, content: String): Post? {
     val id = context
-      .insertInto(POSTS, POSTS.USER_ID, POSTS.TITLE, POSTS.CONTENTS)
-      .values(userId, title, content)
+      .insertInto(POSTS, POSTS.USER_ID, POSTS.TITLE, POSTS.CONTENTS, POSTS.PUBLISHED_DATE)
+      .values(userId, title, content, LocalDate.now(ZoneId.of("America/Los_Angeles")))
       .returningResult(POSTS.ID)
       .fetchOne()
       ?.component1()

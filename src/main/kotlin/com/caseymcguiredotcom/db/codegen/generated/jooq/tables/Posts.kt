@@ -99,7 +99,7 @@ open class Posts(
     /**
      * The column <code>public.posts.published_date</code>.
      */
-    val PUBLISHED_DATE: TableField<PostsRecord, LocalDate?> = createField(DSL.name("published_date"), SQLDataType.LOCALDATE.nullable(false).defaultValue(DSL.field(DSL.raw("CURRENT_DATE"), SQLDataType.LOCALDATE)), this, "")
+    val PUBLISHED_DATE: TableField<PostsRecord, LocalDate?> = createField(DSL.name("published_date"), SQLDataType.LOCALDATE.nullable(false), this, "")
 
     private constructor(alias: Name, aliased: Table<PostsRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<PostsRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)

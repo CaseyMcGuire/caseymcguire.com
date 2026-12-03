@@ -12,5 +12,5 @@ data class Post(
 
   fun getContents(): String = posts.contents!!
 
-  fun getPublishedDate(): LocalDate =  posts.publishedDate!!
+  fun getPublishedDate(): LocalDate = posts.publishedDate
 }

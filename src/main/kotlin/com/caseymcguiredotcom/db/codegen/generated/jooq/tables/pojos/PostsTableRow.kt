@@ -17,7 +17,7 @@ data class PostsTableRow(
     val userId: Int,
     val title: String? = null,
     val contents: String? = null,
-    val publishedDate: LocalDate? = null
+    val publishedDate: LocalDate
 ): Serializable {
 
     override fun equals(other: Any?): Boolean {
@@ -48,11 +48,7 @@ data class PostsTableRow(
         }
         else if (this.contents != o.contents)
             return false
-        if (this.publishedDate == null) {
-            if (o.publishedDate != null)
-                return false
-        }
-        else if (this.publishedDate != o.publishedDate)
+        if (this.publishedDate != o.publishedDate)
             return false
         return true
     }
@@ -64,7 +60,7 @@ data class PostsTableRow(
         result = prime * result + this.userId.hashCode()
         result = prime * result + (if (this.title == null) 0 else this.title.hashCode())
         result = prime * result + (if (this.contents == null) 0 else this.contents.hashCode())
-        result = prime * result + (if (this.publishedDate == null) 0 else this.publishedDate.hashCode())
+        result = prime * result + this.publishedDate.hashCode()
         return result
     }
 
