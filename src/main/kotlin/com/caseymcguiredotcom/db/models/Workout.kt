@@ -1,6 +1,6 @@
 package models
 
-import com.caseymcguiredotcom.repositories.ExerciseType
+import com.caseymcguiredotcom.ent.schema.ExerciseType
 import generated.jooq.tables.pojos.ExerciseTableRow
 import generated.jooq.tables.pojos.WorkoutTableRow
 import generated.jooq.tables.pojos.WorkoutSetTableRow

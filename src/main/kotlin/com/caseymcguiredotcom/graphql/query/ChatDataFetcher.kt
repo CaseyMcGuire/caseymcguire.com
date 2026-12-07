@@ -31,7 +31,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AiMessageStreamEvent
 import com.caseymcguiredotcom.services.aichat.ChatStreamEvent
 import com.netflix.graphql.dgs.DgsSubscription
 import com.netflix.graphql.dgs.InputArgument
-import models.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactor.asFlux

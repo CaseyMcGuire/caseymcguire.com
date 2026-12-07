@@ -1,5 +1,6 @@
 package models
 
+import com.caseymcguiredotcom.ent.schema.Role
 import generated.jooq.tables.pojos.UsersTableRow
 
 

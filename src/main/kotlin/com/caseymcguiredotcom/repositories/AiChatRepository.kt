@@ -1,6 +1,6 @@
 package com.caseymcguiredotcom.repositories
 
-import models.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import generated.jooq.tables.AiChat.Companion.AI_CHAT
 import generated.jooq.tables.AiChatMessage.Companion.AI_CHAT_MESSAGE
 import generated.jooq.tables.pojos.AiChatMessageTableRow

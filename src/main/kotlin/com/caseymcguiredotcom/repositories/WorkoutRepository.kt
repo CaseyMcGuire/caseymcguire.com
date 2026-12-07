@@ -1,5 +1,7 @@
 package com.caseymcguiredotcom.repositories
 
+import com.caseymcguiredotcom.ent.schema.ExerciseType
+import com.caseymcguiredotcom.ent.schema.UnitOfMass
 import com.caseymcguiredotcom.lib.Time
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import generated.jooq.tables.pojos.ExerciseTableRow
@@ -157,15 +159,5 @@ class WorkoutDao(
       .from(EXERCISE)
       .fetchInto(Exercise::class.java)
   }
-}
-
-enum class ExerciseType {
-  DUMBBELL_BENCH_PRESS,
-  NULL;
-}
-
-enum class UnitOfMass {
-  KG,
-  LB
 }
 

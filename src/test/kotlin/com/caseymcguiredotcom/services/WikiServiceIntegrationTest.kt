@@ -5,7 +5,7 @@ import com.caseymcguiredotcom.db.models.wiki.Wiki
 import com.caseymcguiredotcom.db.models.wiki.WikiFolder
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import generated.jooq.tables.pojos.UsersTableRow
-import models.Role
+import com.caseymcguiredotcom.ent.schema.Role
 import models.User
 import models.UserDetailsImpl
 import org.assertj.core.api.Assertions.assertThat

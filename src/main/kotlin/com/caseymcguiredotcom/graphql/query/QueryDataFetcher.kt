@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Movie
 import com.caseymcguiredotcom.codegen.graphql.types.Post
 import com.caseymcguiredotcom.codegen.graphql.types.PostPage
 import com.caseymcguiredotcom.codegen.graphql.types.User
-import models.Role
+import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.services.PostService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.UserService

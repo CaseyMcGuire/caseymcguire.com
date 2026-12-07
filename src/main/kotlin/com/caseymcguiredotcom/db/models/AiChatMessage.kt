@@ -1,5 +1,6 @@
 package models
 
+import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import generated.jooq.tables.pojos.AiChatMessageTableRow
 import java.time.OffsetDateTime
 

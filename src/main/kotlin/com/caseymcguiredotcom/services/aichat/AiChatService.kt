@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.withSecurityContextOnIo
 import com.caseymcguiredotcom.repositories.AiChatRepository
 import com.caseymcguiredotcom.services.SessionService
-import models.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.reactive.asFlow

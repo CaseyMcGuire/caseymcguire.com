@@ -7,6 +7,7 @@ val kotlinVersion = "2.2.21"
 val jooqVersion = "3.20.8"
 val postgresVersion = "42.7.8"
 val testcontainersVersion = "1.21.4"
+val entktVersion = "0.1.0-alpha.7"
 val migrationScriptPath = "com.caseymcguiredotcom.scripts.GenerateMigrationScriptKt"
 
 plugins {
@@ -25,6 +26,7 @@ plugins {
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
   id("io.github.caseymcguire.spa-routing") version "0.6.0"
+  id("io.entkt.flyway") version "0.1.0-alpha.7"
   id("java")
 }
 
@@ -68,6 +70,14 @@ dependencies {
   jooqCodegen("org.jooq:jooq-meta:$jooqVersion")
   jooqCodegen("org.postgresql:postgresql:$postgresVersion")
   jooqCodegen(project(":customgenerator"))
+
+  schemas(project(":ent-schema"))
+  entktCodegen("io.entkt:codegen:$entktVersion")
+  entktCodegen("io.entkt:postgres:$entktVersion")
+  entktCodegen("io.entkt:flyway:$entktVersion")
+  implementation("io.entkt:runtime:$entktVersion")
+  implementation("io.entkt:postgres:$entktVersion")
+  implementation("io.entkt:migrations:$entktVersion")
 
   implementation("org.postgresql:postgresql:$postgresVersion")
   implementation("org.springframework.boot:spring-boot-starter-flyway")
@@ -308,6 +318,15 @@ jooq {
         }
   }
 
+}
+
+entkt {
+  packageName.set("com.caseymcguiredotcom.ent")
+  viewerType.set("com.caseymcguiredotcom.auth.AppViewer")
+}
+
+entktFlyway {
+  migrationsDirectory.set(layout.projectDirectory.dir("src/main/resources/db/migration"))
 }
 
 tasks.withType<com.netflix.graphql.dgs.codegen.gradle.GenerateJavaTask> {
