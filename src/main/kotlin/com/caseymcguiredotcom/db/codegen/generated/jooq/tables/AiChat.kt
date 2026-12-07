@@ -6,7 +6,7 @@ package generated.jooq.tables
 
 import generated.jooq.Public
 import generated.jooq.indexes.AI_CHAT_USER_ID_UPDATED_AT_IDX
-import generated.jooq.keys.AI_CHAT_CONVERSATION_ID_KEY
+import generated.jooq.indexes.IDX_AI_CHAT_CONVERSATION_ID_UNIQUE
 import generated.jooq.keys.AI_CHAT_MESSAGE__AI_CHAT_MESSAGE_CHAT_ID_FK
 import generated.jooq.keys.AI_CHAT_PKEY
 import generated.jooq.keys.AI_CHAT__FK_CHAT_USER_ID__ID
@@ -100,12 +100,12 @@ open class AiChat(
     /**
      * The column <code>public.ai_chat.created_at</code>.
      */
-    val CREATED_AT: TableField<AiChatRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("CURRENT_TIMESTAMP"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
+    val CREATED_AT: TableField<AiChatRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
 
     /**
      * The column <code>public.ai_chat.updated_at</code>.
      */
-    val UPDATED_AT: TableField<AiChatRecord, OffsetDateTime?> = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("CURRENT_TIMESTAMP"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
+    val UPDATED_AT: TableField<AiChatRecord, OffsetDateTime?> = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
 
     /**
      * The column <code>public.ai_chat.conversation_id</code>.
@@ -144,10 +144,9 @@ open class AiChat(
         override fun `as`(alias: Table<*>): AiChatPath = AiChatPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
-    override fun getIndexes(): List<Index> = listOf(AI_CHAT_USER_ID_UPDATED_AT_IDX)
+    override fun getIndexes(): List<Index> = listOf(AI_CHAT_USER_ID_UPDATED_AT_IDX, IDX_AI_CHAT_CONVERSATION_ID_UNIQUE)
     override fun getIdentity(): Identity<AiChatRecord, Long?> = super.getIdentity() as Identity<AiChatRecord, Long?>
     override fun getPrimaryKey(): UniqueKey<AiChatRecord> = AI_CHAT_PKEY
-    override fun getUniqueKeys(): List<UniqueKey<AiChatRecord>> = listOf(AI_CHAT_CONVERSATION_ID_KEY)
     override fun getReferences(): List<ForeignKey<AiChatRecord, *>> = listOf(AI_CHAT__FK_CHAT_USER_ID__ID)
 
     /**

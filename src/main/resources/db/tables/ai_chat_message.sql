@@ -5,7 +5,7 @@ CREATE TABLE ai_chat_message (
   chat_id bigint NOT NULL,
   role text NOT NULL,
   content text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at timestamptz NOT NULL DEFAULT now(),
 
   CONSTRAINT ai_chat_message_chat_id_fk FOREIGN KEY (chat_id) REFERENCES ai_chat (id) ON DELETE CASCADE
 );

@@ -5,8 +5,8 @@ package generated.jooq.tables
 
 
 import generated.jooq.Public
+import generated.jooq.indexes.WIKI_USERS_USER_ID_WIKI_ID_UNIQUE
 import generated.jooq.keys.WIKI_USERS_PKEY
-import generated.jooq.keys.WIKI_USERS_USER_ID_WIKI_ID_UNIQUE
 import generated.jooq.keys.WIKI_USERS__FK_WIKI_USERS_USER_ID__ID
 import generated.jooq.keys.WIKI_USERS__FK_WIKI_USERS_WIKI_ID__ID
 import generated.jooq.tables.Users.UsersPath
@@ -20,6 +20,7 @@ import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
 import org.jooq.Identity
+import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -124,9 +125,9 @@ open class WikiUsers(
         override fun `as`(alias: Table<*>): WikiUsersPath = WikiUsersPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
+    override fun getIndexes(): List<Index> = listOf(WIKI_USERS_USER_ID_WIKI_ID_UNIQUE)
     override fun getIdentity(): Identity<WikiUsersRecord, Int?> = super.getIdentity() as Identity<WikiUsersRecord, Int?>
     override fun getPrimaryKey(): UniqueKey<WikiUsersRecord> = WIKI_USERS_PKEY
-    override fun getUniqueKeys(): List<UniqueKey<WikiUsersRecord>> = listOf(WIKI_USERS_USER_ID_WIKI_ID_UNIQUE)
     override fun getReferences(): List<ForeignKey<WikiUsersRecord, *>> = listOf(WIKI_USERS__FK_WIKI_USERS_USER_ID__ID, WIKI_USERS__FK_WIKI_USERS_WIKI_ID__ID)
 
     /**

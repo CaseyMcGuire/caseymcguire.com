@@ -4,6 +4,7 @@ CREATE TABLE "users" (
   "role" text NULL,
   "password" text NOT NULL,
   "email" text NOT NULL,
-  PRIMARY KEY ("id"),
-  CONSTRAINT "users_email_key" UNIQUE ("email")
+  PRIMARY KEY ("id")
 );
+-- create index "idx_users_email_unique" to table: "users"
+CREATE UNIQUE INDEX "idx_users_email_unique" ON "users" ("email");

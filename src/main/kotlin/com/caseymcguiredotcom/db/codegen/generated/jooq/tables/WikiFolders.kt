@@ -6,8 +6,8 @@ package generated.jooq.tables
 
 import generated.jooq.Public
 import generated.jooq.indexes.UQ_WIKI_ROOT_FOLDER
+import generated.jooq.indexes.WIKI_FOLDERS_WIKI_ID_ID_UNIQUE
 import generated.jooq.keys.WIKI_FOLDERS_PKEY
-import generated.jooq.keys.WIKI_FOLDERS_WIKI_ID_ID_UNIQUE
 import generated.jooq.keys.WIKI_FOLDERS__FK_WIKI_FOLDERS_PARENT_FOLDER_ID__ID
 import generated.jooq.keys.WIKI_FOLDERS__FK_WIKI_FOLDERS_WIKI_ID__ID
 import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_PARENT_FOLDER_FK_ID__ID
@@ -19,7 +19,6 @@ import generated.jooq.tables.records.WikiFoldersRecord
 import kotlin.collections.Collection
 import kotlin.collections.List
 
-import org.jooq.Check
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
@@ -144,10 +143,9 @@ open class WikiFolders(
         override fun `as`(alias: Table<*>): WikiFoldersPath = WikiFoldersPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
-    override fun getIndexes(): List<Index> = listOf(UQ_WIKI_ROOT_FOLDER)
+    override fun getIndexes(): List<Index> = listOf(UQ_WIKI_ROOT_FOLDER, WIKI_FOLDERS_WIKI_ID_ID_UNIQUE)
     override fun getIdentity(): Identity<WikiFoldersRecord, Int?> = super.getIdentity() as Identity<WikiFoldersRecord, Int?>
     override fun getPrimaryKey(): UniqueKey<WikiFoldersRecord> = WIKI_FOLDERS_PKEY
-    override fun getUniqueKeys(): List<UniqueKey<WikiFoldersRecord>> = listOf(WIKI_FOLDERS_WIKI_ID_ID_UNIQUE)
     override fun getReferences(): List<ForeignKey<WikiFoldersRecord, *>> = listOf(WIKI_FOLDERS__FK_WIKI_FOLDERS_PARENT_FOLDER_ID__ID, WIKI_FOLDERS__FK_WIKI_FOLDERS_WIKI_ID__ID)
 
     /**
@@ -177,9 +175,6 @@ open class WikiFolders(
 
     val wikiPages: WikiPagesPath
         get(): WikiPagesPath = wikiPages()
-    override fun getChecks(): List<Check<WikiFoldersRecord>> = listOf(
-        Internal.createCheck(this, DSL.name("wiki_folders_root_parent_consistency"), "((((is_root = true) AND (parent_folder_id IS NULL)) OR ((is_root = false) AND (parent_folder_id IS NOT NULL))))", true)
-    )
     override fun `as`(alias: String): WikiFolders = WikiFolders(DSL.name(alias), this)
     override fun `as`(alias: Name): WikiFolders = WikiFolders(alias, this)
     override fun `as`(alias: Table<*>): WikiFolders = WikiFolders(alias.qualifiedName, this)

@@ -40,19 +40,14 @@ import org.jooq.impl.QOM.ForeignKeyRule
 // UNIQUE and PRIMARY KEY definitions
 // -------------------------------------------------------------------------
 
-val AI_CHAT_CONVERSATION_ID_KEY: UniqueKey<AiChatRecord> = Internal.createUniqueKey(AiChat.AI_CHAT, DSL.name("ai_chat_conversation_id_key"), arrayOf(AiChat.AI_CHAT.CONVERSATION_ID), true)
 val AI_CHAT_PKEY: UniqueKey<AiChatRecord> = Internal.createUniqueKey(AiChat.AI_CHAT, DSL.name("ai_chat_pkey"), arrayOf(AiChat.AI_CHAT.ID), true)
 val AI_CHAT_MESSAGE_PKEY: UniqueKey<AiChatMessageRecord> = Internal.createUniqueKey(AiChatMessage.AI_CHAT_MESSAGE, DSL.name("ai_chat_message_pkey"), arrayOf(AiChatMessage.AI_CHAT_MESSAGE.ID), true)
 val EXERCISE_PKEY: UniqueKey<ExerciseRecord> = Internal.createUniqueKey(Exercise.EXERCISE, DSL.name("exercise_pkey"), arrayOf(Exercise.EXERCISE.ID), true)
 val POSTS_PKEY: UniqueKey<PostsRecord> = Internal.createUniqueKey(Posts.POSTS, DSL.name("posts_pkey"), arrayOf(Posts.POSTS.ID), true)
-val USERS_EMAIL_KEY: UniqueKey<UsersRecord> = Internal.createUniqueKey(Users.USERS, DSL.name("users_email_key"), arrayOf(Users.USERS.EMAIL), true)
 val USERS_PKEY: UniqueKey<UsersRecord> = Internal.createUniqueKey(Users.USERS, DSL.name("users_pkey"), arrayOf(Users.USERS.ID), true)
 val WIKI_FOLDERS_PKEY: UniqueKey<WikiFoldersRecord> = Internal.createUniqueKey(WikiFolders.WIKI_FOLDERS, DSL.name("wiki_folders_pkey"), arrayOf(WikiFolders.WIKI_FOLDERS.ID), true)
-val WIKI_FOLDERS_WIKI_ID_ID_UNIQUE: UniqueKey<WikiFoldersRecord> = Internal.createUniqueKey(WikiFolders.WIKI_FOLDERS, DSL.name("wiki_folders_wiki_id_id_unique"), arrayOf(WikiFolders.WIKI_FOLDERS.WIKI_ID, WikiFolders.WIKI_FOLDERS.ID), true)
 val WIKI_PAGES_PKEY: UniqueKey<WikiPagesRecord> = Internal.createUniqueKey(WikiPages.WIKI_PAGES, DSL.name("wiki_pages_pkey"), arrayOf(WikiPages.WIKI_PAGES.ID), true)
 val WIKI_USERS_PKEY: UniqueKey<WikiUsersRecord> = Internal.createUniqueKey(WikiUsers.WIKI_USERS, DSL.name("wiki_users_pkey"), arrayOf(WikiUsers.WIKI_USERS.ID), true)
-val WIKI_USERS_USER_ID_WIKI_ID_UNIQUE: UniqueKey<WikiUsersRecord> = Internal.createUniqueKey(WikiUsers.WIKI_USERS, DSL.name("wiki_users_user_id_wiki_id_unique"), arrayOf(WikiUsers.WIKI_USERS.USER_ID, WikiUsers.WIKI_USERS.WIKI_ID), true)
-val WIKIS_NAME_UNIQUE: UniqueKey<WikisRecord> = Internal.createUniqueKey(Wikis.WIKIS, DSL.name("wikis_name_unique"), arrayOf(Wikis.WIKIS.NAME), true)
 val WIKIS_PKEY: UniqueKey<WikisRecord> = Internal.createUniqueKey(Wikis.WIKIS, DSL.name("wikis_pkey"), arrayOf(Wikis.WIKIS.ID), true)
 val WORKOUT_PKEY: UniqueKey<WorkoutRecord> = Internal.createUniqueKey(Workout.WORKOUT, DSL.name("workout_pkey"), arrayOf(Workout.WORKOUT.ID), true)
 val WORKOUT_SET_PKEY: UniqueKey<WorkoutSetRecord> = Internal.createUniqueKey(WorkoutSet.WORKOUT_SET, DSL.name("workout_set_pkey"), arrayOf(WorkoutSet.WORKOUT_SET.ID), true)

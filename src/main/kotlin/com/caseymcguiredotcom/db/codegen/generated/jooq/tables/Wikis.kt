@@ -5,12 +5,11 @@ package generated.jooq.tables
 
 
 import generated.jooq.Public
-import generated.jooq.keys.WIKIS_NAME_UNIQUE
+import generated.jooq.indexes.IDX_WIKIS_NAME_UNIQUE
 import generated.jooq.keys.WIKIS_PKEY
 import generated.jooq.keys.WIKI_FOLDERS__FK_WIKI_FOLDERS_WIKI_ID__ID
 import generated.jooq.keys.WIKI_PAGES__FK_WIKI_PAGES_WIKI_ID__ID
 import generated.jooq.keys.WIKI_USERS__FK_WIKI_USERS_WIKI_ID__ID
-import generated.jooq.tables.Users.UsersPath
 import generated.jooq.tables.WikiFolders.WikiFoldersPath
 import generated.jooq.tables.WikiPages.WikiPagesPath
 import generated.jooq.tables.WikiUsers.WikiUsersPath
@@ -25,6 +24,7 @@ import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
 import org.jooq.Identity
+import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -95,7 +95,7 @@ open class Wikis(
     /**
      * The column <code>public.wikis.created_at</code>.
      */
-    val CREATED_AT: TableField<WikisRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("CURRENT_TIMESTAMP"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
+    val CREATED_AT: TableField<WikisRecord, OffsetDateTime?> = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "")
 
     private constructor(alias: Name, aliased: Table<WikisRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<WikisRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
@@ -129,9 +129,9 @@ open class Wikis(
         override fun `as`(alias: Table<*>): WikisPath = WikisPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
+    override fun getIndexes(): List<Index> = listOf(IDX_WIKIS_NAME_UNIQUE)
     override fun getIdentity(): Identity<WikisRecord, Int?> = super.getIdentity() as Identity<WikisRecord, Int?>
     override fun getPrimaryKey(): UniqueKey<WikisRecord> = WIKIS_PKEY
-    override fun getUniqueKeys(): List<UniqueKey<WikisRecord>> = listOf(WIKIS_NAME_UNIQUE)
 
     private lateinit var _wikiFolders: WikiFoldersPath
 
@@ -180,13 +180,6 @@ open class Wikis(
 
     val wikiUsers: WikiUsersPath
         get(): WikiUsersPath = wikiUsers()
-
-    /**
-     * Get the implicit many-to-many join path to the <code>public.users</code>
-     * table
-     */
-    val users: UsersPath
-        get(): UsersPath = wikiUsers().users()
     override fun `as`(alias: String): Wikis = Wikis(DSL.name(alias), this)
     override fun `as`(alias: Name): Wikis = Wikis(alias, this)
     override fun `as`(alias: Table<*>): Wikis = Wikis(alias.qualifiedName, this)

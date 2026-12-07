@@ -5,16 +5,15 @@ package generated.jooq.tables
 
 
 import generated.jooq.Public
+import generated.jooq.indexes.IDX_USERS_EMAIL_UNIQUE
 import generated.jooq.keys.AI_CHAT__FK_CHAT_USER_ID__ID
 import generated.jooq.keys.POSTS__FK_ID
-import generated.jooq.keys.USERS_EMAIL_KEY
 import generated.jooq.keys.USERS_PKEY
 import generated.jooq.keys.WIKI_USERS__FK_WIKI_USERS_USER_ID__ID
 import generated.jooq.keys.WORKOUT__FK_USER
 import generated.jooq.tables.AiChat.AiChatPath
 import generated.jooq.tables.Posts.PostsPath
 import generated.jooq.tables.WikiUsers.WikiUsersPath
-import generated.jooq.tables.Wikis.WikisPath
 import generated.jooq.tables.Workout.WorkoutPath
 import generated.jooq.tables.records.UsersRecord
 
@@ -25,6 +24,7 @@ import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
 import org.jooq.Identity
+import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -134,9 +134,9 @@ open class Users(
         override fun `as`(alias: Table<*>): UsersPath = UsersPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Public.PUBLIC
+    override fun getIndexes(): List<Index> = listOf(IDX_USERS_EMAIL_UNIQUE)
     override fun getIdentity(): Identity<UsersRecord, Int?> = super.getIdentity() as Identity<UsersRecord, Int?>
     override fun getPrimaryKey(): UniqueKey<UsersRecord> = USERS_PKEY
-    override fun getUniqueKeys(): List<UniqueKey<UsersRecord>> = listOf(USERS_EMAIL_KEY)
 
     private lateinit var _aiChat: AiChatPath
 
@@ -200,13 +200,6 @@ open class Users(
 
     val wikiUsers: WikiUsersPath
         get(): WikiUsersPath = wikiUsers()
-
-    /**
-     * Get the implicit many-to-many join path to the <code>public.wikis</code>
-     * table
-     */
-    val wikis: WikisPath
-        get(): WikisPath = wikiUsers().wikis()
     override fun `as`(alias: String): Users = Users(DSL.name(alias), this)
     override fun `as`(alias: Name): Users = Users(alias, this)
     override fun `as`(alias: Table<*>): Users = Users(alias.qualifiedName, this)
