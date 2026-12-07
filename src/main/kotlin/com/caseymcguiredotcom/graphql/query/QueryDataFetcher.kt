@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Movie
 import com.caseymcguiredotcom.codegen.graphql.types.Post
 import com.caseymcguiredotcom.codegen.graphql.types.PostPage
 import com.caseymcguiredotcom.codegen.graphql.types.User
-import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.ent.Post as PostEntity
 import com.caseymcguiredotcom.services.PostService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.UserService
@@ -22,31 +22,19 @@ class QueryDataFetcher(
   @DgsQuery(field = "currentUser")
   fun getCurrentUser(): User? {
     val loggedInUser = sessionService.getLoggedInUser() ?: return null
-    return User(loggedInUser.getEmail(), loggedInUser.getId(), loggedInUser.getRole() == Role.ADMIN.name)
+    return User(loggedInUser.getEmail(), loggedInUser.getId(), sessionService.isLoggedInUserAdmin())
   }
 
   @DgsQuery(field = "post")
   fun getPost(id: Int): Post? {
     val post = postService.getPostsById(id) ?: return null
-    return Post(
-      id = post.getId(),
-      contents = post.getContents(),
-      published_date = post.getPublishedDate().toString(),
-      title = post.getTitle()
-    )
+    return post.toGraphqlType()
   }
 
   @DgsQuery(field = "posts")
   fun getPosts(count: Int, offset: Int): PostPage? {
     // we get one more to determine if we should paginate
-    val posts = postService.getPostsAfter(count + 1, offset).map {
-      Post(
-        id = it.getId(),
-        contents = it.getContents(),
-        published_date = it.getPublishedDate().toString(),
-        title = it.getTitle()
-      )
-    }
+    val posts = postService.getPostsAfter(count + 1, offset).map { it.toGraphqlType() }
     val displayedPosts = if (posts.size == count + 1) posts.dropLast(1) else posts
     return PostPage(posts = displayedPosts, hasNextPage = posts.size == count + 1, hasPreviousPage = offset != 0)
   }
@@ -54,12 +42,21 @@ class QueryDataFetcher(
   @DgsMutation(field = "createOrEditPost")
   fun createOrEditPost(id: Int?, title: String, content: String): Int? {
     val post = postService.savePost(id, title, content)
-    return post?.getId()
+    return post?.id
   }
 
   @DgsMutation
   fun register(email: String, password: String): Boolean {
     userService.registerUser(email, password)
     return true
+  }
+
+  private fun PostEntity.toGraphqlType(): Post {
+    return Post(
+      id = id,
+      contents = checkNotNull(contents) { "Post $id has no contents" },
+      published_date = publishedDate.toString(),
+      title = checkNotNull(title) { "Post $id has no title" },
+    )
   }
 }

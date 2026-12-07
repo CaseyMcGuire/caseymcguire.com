@@ -13,7 +13,7 @@ class RequireAdmin(
     val user = sessionService.getLoggedInUser()
     return when {
       user == null -> AccessDecision.Denied(CaseyMcGuireRoutes.Login())
-      !user.isAdmin() -> AccessDecision.Denied(CaseyMcGuireRoutes.NotFound())
+      !sessionService.isLoggedInUserAdmin() -> AccessDecision.Denied(CaseyMcGuireRoutes.NotFound())
       else -> AccessDecision.Allowed
     }
   }

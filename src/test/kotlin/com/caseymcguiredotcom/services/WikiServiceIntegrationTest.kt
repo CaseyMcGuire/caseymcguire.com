@@ -1,34 +1,31 @@
 package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.db.models.wiki.Wiki
 import com.caseymcguiredotcom.db.models.wiki.WikiFolder
+import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
-import generated.jooq.tables.pojos.UsersTableRow
 import com.caseymcguiredotcom.ent.schema.Role
-import models.User
-import models.UserDetailsImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import java.util.UUID
 
 class WikiServiceIntegrationTest @Autowired constructor(
   private val wikiService: WikiService,
+  entClient: EntClient,
 ) : AbstractIntegrationTest() {
+
+  private val testUsers = TestUsers(entClient)
 
   @BeforeEach
   fun logInAsAdmin() {
-    val admin = UserDetailsImpl(
-      User(UsersTableRow(id = 1, role = Role.ADMIN.name, password = "hashed-password", email = "admin@example.com"))
-    )
-    SecurityContextHolder.getContext().authentication =
-      UsernamePasswordAuthenticationToken(admin, null, admin.authorities)
+    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
   }
 
   @AfterEach

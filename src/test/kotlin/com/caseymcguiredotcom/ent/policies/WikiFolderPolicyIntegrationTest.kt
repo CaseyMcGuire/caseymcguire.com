@@ -4,7 +4,6 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
-import entkt.postgres.PostgresDriver
 import entkt.runtime.privacy.ViewerContext
 import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
@@ -12,16 +11,10 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.UUID
-import javax.sql.DataSource
 
 class WikiFolderPolicyIntegrationTest @Autowired constructor(
-  dataSource: DataSource,
-  wikiFolderPolicy: WikiFolderPolicy,
+  private val client: EntClient,
 ) : AbstractIntegrationTest() {
-
-  private val client = EntClient(PostgresDriver(dataSource)) {
-    policies { wikiFolders(wikiFolderPolicy) }
-  }
 
   private val viewer = ViewerContext.privacyBypass_DANGEROUS("WikiFolderPolicyIntegrationTest")
 
