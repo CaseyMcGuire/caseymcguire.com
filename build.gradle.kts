@@ -7,7 +7,6 @@ val kotlinVersion = "2.2.21"
 val postgresVersion = "42.7.8"
 val testcontainersVersion = "1.21.4"
 val entktVersion = "0.1.0-alpha.8"
-val migrationScriptPath = "com.caseymcguiredotcom.scripts.GenerateMigrationScriptKt"
 
 plugins {
   id("org.jetbrains.kotlin.jvm") version "2.2.21"
@@ -50,7 +49,6 @@ dependencies {
 
   implementation("org.springframework.boot:spring-boot-starter-web")
   implementation("org.springframework.boot:spring-boot-starter-security")
-  implementation("org.springframework.boot:spring-boot-starter-data-jpa")
   implementation("com.netflix.graphql.dgs:dgs-starter")
   implementation("com.jayway.jsonpath:json-path:3.0.0")
   implementation("org.springframework.boot:spring-boot-starter-webflux")
@@ -73,8 +71,6 @@ dependencies {
   implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
-
-  implementation("com.github.vertical-blank:sql-formatter:2.0.5")
 
   // Spring Boot 4.0's BOM does not manage Testcontainers versions, so pin them
   // ourselves via the Testcontainers BOM platform (keeps all modules in sync).

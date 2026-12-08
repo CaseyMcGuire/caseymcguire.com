@@ -52,7 +52,7 @@ abstract class AbstractIntegrationTest {
 
     /**
      * Point Spring at the container. These three properties drive the
-     * autoconfigured DataSource, which Flyway, JPA and the entkt client all use.
+     * autoconfigured DataSource, which Flyway and the entkt client both use.
      * Dynamic properties take precedence over the root application.properties.
      */
     @JvmStatic
