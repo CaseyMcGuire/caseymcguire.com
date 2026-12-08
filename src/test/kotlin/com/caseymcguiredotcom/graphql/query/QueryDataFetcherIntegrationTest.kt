@@ -35,6 +35,7 @@ class QueryDataFetcherIntegrationTest @Autowired constructor(
     val currentUser = queryDataFetcher.getCurrentUser()
 
     assertThat(currentUser?.id).isEqualTo(promotedUser.id)
+    assertThat(currentUser?.email).isEqualTo(promotedUser.email)
     assertThat(currentUser?.isAdmin).isTrue()
   }
 
@@ -43,5 +44,17 @@ class QueryDataFetcherIntegrationTest @Autowired constructor(
     testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
 
     assertThat(queryDataFetcher.getCurrentUser()?.isAdmin).isFalse()
+  }
+
+  @Test
+  fun `register returns false for a signed-in user who is not an admin`() {
+    testUsers.logInAs(testUsers.createUser(role = null))
+
+    assertThat(queryDataFetcher.register(testUsers.generateEmail(), "a password")).isFalse()
+  }
+
+  @Test
+  fun `register returns true for an anonymous viewer`() {
+    assertThat(queryDataFetcher.register(testUsers.generateEmail(), "a password")).isTrue()
   }
 }

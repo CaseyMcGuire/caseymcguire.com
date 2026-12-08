@@ -1,26 +1,29 @@
 package com.caseymcguiredotcom
 
+import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
-import generated.jooq.tables.pojos.UsersTableRow
 import models.UserDetailsImpl
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import java.util.UUID
-import models.User as SessionUser
 
 class TestUsers(
   private val entClient: EntClient,
 ) {
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test user setup")
 
+  fun generateEmail(): String {
+    return "user-${UUID.randomUUID()}@example.com"
+  }
+
   fun createUser(role: Role?): User {
     return entClient.users
       .create(
         password = "hashed-password",
-        email = "user-${UUID.randomUUID()}@example.com",
+        email = generateEmail(),
       ) {
         this.role = role
       }
@@ -28,16 +31,23 @@ class TestUsers(
       .getOrThrow()
   }
 
+  fun findUserByEmail(email: String): User? {
+    return entClient.users.indexes
+      .email(email)
+      .find(setupContext)
+      .getOrThrow()
+  }
+
+  fun viewerContextFor(user: User): ViewerContext<AppViewer> {
+    return ViewerContext.AsViewer(AppViewer.LoggedIn(user.id))
+  }
+
   fun logInAs(user: User, sessionRole: Role? = user.role) {
     val principal = UserDetailsImpl(
-      SessionUser(
-        UsersTableRow(
-          id = user.id,
-          role = sessionRole?.name,
-          password = user.password,
-          email = user.email,
-        )
-      )
+      userId = user.id,
+      email = user.email,
+      passwordHash = user.password,
+      roleAtSignIn = sessionRole,
     )
     SecurityContextHolder.getContext().authentication =
       UsernamePasswordAuthenticationToken(principal, null, principal.authorities)

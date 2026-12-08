@@ -5,6 +5,7 @@ import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
@@ -25,8 +26,25 @@ class SessionServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `an anonymous viewer has no user`() {
+    assertThat(sessionService.getLoggedInUserId()).isNull()
+    assertThat(sessionService.findLoggedInUser()).isNull()
+  }
+
+  @Test
+  fun `finds the stored user of the signed-in viewer`() {
+    val user = testUsers.createUser(role = null)
+    testUsers.logInAs(user)
+
+    assertThat(sessionService.getLoggedInUserId()).isEqualTo(user.id)
+    assertThat(sessionService.findLoggedInUser()).isEqualTo(user)
+  }
+
+  @Test
   fun `an anonymous viewer is not an admin`() {
     assertThat(sessionService.isLoggedInUserAdmin()).isFalse()
+    assertThatThrownBy { sessionService.requireAdmin() }
+      .isInstanceOf(UserNotLoggedInException::class.java)
   }
 
   @Test
@@ -42,7 +60,7 @@ class SessionServiceIntegrationTest @Autowired constructor(
     testUsers.logInAs(promotedUser, sessionRole = null)
 
     assertThat(sessionService.isLoggedInUserAdmin()).isTrue()
-    assertThat(sessionService.requireAdmin().getId()).isEqualTo(promotedUser.id)
+    assertThat(sessionService.requireAdmin().id).isEqualTo(promotedUser.id)
   }
 
   @Test

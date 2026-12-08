@@ -18,13 +18,13 @@ class WorkoutService(
 ) {
 
   fun getWorkouts(): List<Workout> {
-    val userId = sessionService.getLoggedInUser()?.getId()
+    val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     return workoutDao.getWorkouts(userId, 0)
   }
 
   fun getWorkoutById(id: Int): Workout? {
-    val userId = sessionService.getLoggedInUser()?.getId()
+    val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
 
 
@@ -36,7 +36,7 @@ class WorkoutService(
   }
 
   fun createWorkout(description: String?): Workout? {
-    val userId = sessionService.getLoggedInUser()?.getId()
+    val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val workoutId = workoutDao.createWorkout(userId, description)
       ?: return null
@@ -50,7 +50,7 @@ class WorkoutService(
     numReps: Int,
     weight: Int
   ): Workout {
-    val userId = sessionService.getLoggedInUser()?.getId()
+    val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val workout = workoutDao.getWorkout(workoutId)
       ?: throw EntityNotFoundException("No workout with id: $workoutId")
@@ -74,7 +74,7 @@ class WorkoutService(
   }
 
   fun createExercise(name: String): Int {
-    sessionService.getLoggedInUser()
+    sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val existingExercise = workoutDao.getExerciseByName(name)
     if (existingExercise != null) {

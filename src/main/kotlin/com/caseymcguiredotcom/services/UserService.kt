@@ -1,26 +1,39 @@
 package com.caseymcguiredotcom.services
 
-import com.caseymcguiredotcom.repositories.UserRepository
-import models.User
-import models.UserDetailsImpl
-import org.springframework.security.authentication.AnonymousAuthenticationToken
-import org.springframework.security.core.context.SecurityContextHolder
+import com.caseymcguiredotcom.ent.EntClient
+import entkt.runtime.result.EntMutationPrivacyDeniedException
+import entkt.runtime.result.MutationResult
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 
 @Service
 class UserService(
-  val userRepository: UserRepository,
-  val passwordEncoder: PasswordEncoder
+  private val entClient: EntClient,
+  private val sessionService: SessionService,
+  private val passwordEncoder: PasswordEncoder
 ) {
 
-  fun getUserByUsername(email: String): User? {
-    return userRepository.findByUsername(email)
-  }
-
-  fun registerUser(email: String, password: String) {
+  fun registerUser(email: String, password: String): Boolean {
     val hashedPassword = passwordEncoder.encode(password)
       ?: error("PasswordEncoder returned null for a non-null password")
-    userRepository.save(email, hashedPassword)
+    val saveResult = createUser(email, hashedPassword)
+    if (wasRefused(saveResult)) {
+      return false
+    }
+    saveResult.getOrThrow()
+    return true
+  }
+
+  private fun createUser(email: String, hashedPassword: String): MutationResult<Unit> {
+    return entClient.users
+      .create(
+        password = hashedPassword,
+        email = email,
+      )
+      .save(sessionService.getViewerContext())
+  }
+
+  private fun wasRefused(saveResult: MutationResult<Unit>): Boolean {
+    return saveResult is MutationResult.Failed && saveResult.exception is EntMutationPrivacyDeniedException
   }
 }

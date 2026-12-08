@@ -24,11 +24,19 @@ const styles = stylex.create({
     fontWeight: '700',
     marginBottom: '16px'
   },
+  errorAlert: {
+    backgroundColor: 'rgb(254, 226, 226)',
+    padding: '16px',
+    color: 'rgb(153, 25, 25)',
+    borderRadius: '6px',
+    marginBottom: '16px'
+  },
 })
 
 export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState('');
+  const [wasRegistrationRefused, setWasRegistrationRefused] = useState(false);
   const navigate = useNavigate();
   return (
     <Page>
@@ -36,6 +44,13 @@ export default function RegisterPage() {
         <div sx={styles.loginHeader}>
           {'Create Account'}
         </div>
+        {
+          wasRegistrationRefused && (
+            <div sx={styles.errorAlert}>
+              {'No account was created. Only an admin can create one while signed in.'}
+            </div>
+          )
+        }
     <div>
       <FormField formName={"Email"} placeholder={"Enter your email"} type={"text"} onChange={(text) => {
         setEmail(text);
@@ -47,6 +62,8 @@ export default function RegisterPage() {
         commit(email, password, (success) => {
           if (success) {
             navigate(`${CaseyMcGuireRoutes.Login().href}?success=true`)
+          } else {
+            setWasRegistrationRefused(true);
           }
         })
       }

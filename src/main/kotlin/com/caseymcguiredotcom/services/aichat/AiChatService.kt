@@ -30,7 +30,7 @@ class AiChatService(
 
   @Transactional
   fun sendMessage(conversationId: String?, message: String): ChatResult {
-    val userId = sessionService.requireAdmin().getId()
+    val userId = sessionService.requireAdmin().id
 
     val chat = if (conversationId != null) {
       findByConversationId(UUID.fromString(conversationId))
@@ -59,7 +59,7 @@ class AiChatService(
     limit: Int = 10,
     pageDirection: PageDirection = PageDirection.DESC,
   ): List<AiChat> {
-    val userId = sessionService.requireAdmin().getId()
+    val userId = sessionService.requireAdmin().id
     val descending = pageDirection == PageDirection.DESC
     if (conversationId == null) {
       return aiChatRepository.findChatsForUserOrderedByUpdatedAt(
@@ -106,7 +106,7 @@ class AiChatService(
   fun findByConversationId(
     conversationId: UUID
   ): AiChat? {
-    val userId = sessionService.requireAdmin().getId()
+    val userId = sessionService.requireAdmin().id
     return aiChatRepository.findByConversationId(conversationId)
       .takeIf { it?.userId == userId }
   }
@@ -116,7 +116,7 @@ class AiChatService(
     message: String,
   ): Flow<ChatStreamEvent> = flow {
     val (chat, userMessage) = withSecurityContextOnIo {
-      val userId = sessionService.requireAdmin().getId()
+      val userId = sessionService.requireAdmin().id
       val chat = if (conversationId != null) {
         findByConversationId(UUID.fromString(conversationId))
           ?: throw EntityNotFoundException("Conversation not found: $conversationId")

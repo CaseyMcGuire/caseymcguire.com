@@ -5,6 +5,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Post
 import com.caseymcguiredotcom.codegen.graphql.types.PostPage
 import com.caseymcguiredotcom.codegen.graphql.types.User
 import com.caseymcguiredotcom.ent.Post as PostEntity
+import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.services.PostService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.UserService
@@ -21,8 +22,12 @@ class QueryDataFetcher(
 
   @DgsQuery(field = "currentUser")
   fun getCurrentUser(): User? {
-    val loggedInUser = sessionService.getLoggedInUser() ?: return null
-    return User(loggedInUser.getEmail(), loggedInUser.getId(), sessionService.isLoggedInUserAdmin())
+    val loggedInUser = sessionService.findLoggedInUser() ?: return null
+    return User(
+      email = loggedInUser.email,
+      id = loggedInUser.id,
+      isAdmin = loggedInUser.role == Role.ADMIN,
+    )
   }
 
   @DgsQuery(field = "post")
@@ -47,8 +52,7 @@ class QueryDataFetcher(
 
   @DgsMutation
   fun register(email: String, password: String): Boolean {
-    userService.registerUser(email, password)
-    return true
+    return userService.registerUser(email, password)
   }
 
   private fun PostEntity.toGraphqlType(): Post {

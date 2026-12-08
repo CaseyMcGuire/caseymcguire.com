@@ -10,9 +10,9 @@ class RequireAdmin(
   private val sessionService: SessionService
 ) {
   fun evaluate(): AccessDecision {
-    val user = sessionService.getLoggedInUser()
+    val userId = sessionService.getLoggedInUserId()
     return when {
-      user == null -> AccessDecision.Denied(CaseyMcGuireRoutes.Login())
+      userId == null -> AccessDecision.Denied(CaseyMcGuireRoutes.Login())
       !sessionService.isLoggedInUserAdmin() -> AccessDecision.Denied(CaseyMcGuireRoutes.NotFound())
       else -> AccessDecision.Allowed
     }

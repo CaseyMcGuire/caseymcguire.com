@@ -51,11 +51,11 @@ class PostService(
   }
 
   private fun createPost(title: String, content: String): Post? {
-    val author = sessionService.getLoggedInUser() ?: return null
+    val authorId = sessionService.getLoggedInUserId() ?: return null
     return entClient.posts
       .create(
         publishedDate = LocalDate.now(ZoneId.of("America/Los_Angeles")),
-        userId = author.getId(),
+        userId = authorId,
       ) {
         this.title = title
         this.contents = content

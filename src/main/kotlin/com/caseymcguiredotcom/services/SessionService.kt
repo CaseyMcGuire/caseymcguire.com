@@ -2,11 +2,11 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import entkt.runtime.privacy.ViewerContext
-import models.User
 import models.UserDetailsImpl
 import org.springframework.security.authentication.AnonymousAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
@@ -16,39 +16,39 @@ import org.springframework.stereotype.Service
 class SessionService(
   private val entClient: EntClient,
 ) {
-  fun getLoggedInUser(): User? {
+  fun getLoggedInUserId(): Int? {
     val authentication = SecurityContextHolder.getContext().authentication
     if (authentication == null || authentication is AnonymousAuthenticationToken) {
       return null
     }
     return when (val principal = authentication.principal) {
-      is UserDetailsImpl -> principal.user
+      is UserDetailsImpl -> principal.userId
       else -> null
     }
   }
 
   fun getViewerContext(): ViewerContext<AppViewer> {
-    val user = getLoggedInUser()
-    if (user == null) {
+    val userId = getLoggedInUserId()
+    if (userId == null) {
       return ViewerContext.AsViewer(AppViewer.Anonymous)
     }
-    return ViewerContext.AsViewer(AppViewer.LoggedIn(user.getId()))
+    return ViewerContext.AsViewer(AppViewer.LoggedIn(userId))
+  }
+
+  fun findLoggedInUser(): User? {
+    val userId = getLoggedInUserId() ?: return null
+    return entClient.users
+      .findById(getViewerContext(), userId)
+      .getOrThrow()
   }
 
   fun isLoggedInUserAdmin(): Boolean {
-    val loggedInUser = getLoggedInUser() ?: return false
-    val storedUser = entClient.users
-      .findById(getViewerContext(), loggedInUser.getId())
-      .getOrThrow()
-    return storedUser?.role == Role.ADMIN
+    return findLoggedInUser()?.role == Role.ADMIN
   }
 
-  fun requireLoggedInUser(): User =
-    getLoggedInUser() ?: throw UserNotLoggedInException()
-
   fun requireAdmin(): User {
-    val user = requireLoggedInUser()
-    if (!isLoggedInUserAdmin()) {
+    val user = findLoggedInUser() ?: throw UserNotLoggedInException()
+    if (user.role != Role.ADMIN) {
       throw PermissionDeniedException("Admin access required")
     }
     return user
