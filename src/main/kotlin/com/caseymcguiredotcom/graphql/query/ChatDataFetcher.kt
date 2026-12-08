@@ -20,6 +20,7 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.aichat.AiChatService
+import com.caseymcguiredotcom.services.aichat.ChatListPosition
 import com.caseymcguiredotcom.services.aichat.PageDirection
 import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsData
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactor.asFlux
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Flux
+import java.time.Instant
 import java.util.UUID
 
 private const val MAX_PAGE_SIZE = 100
@@ -100,12 +102,12 @@ class ChatDataFetcher(
       }
     require(pageSize in 1..MAX_PAGE_SIZE) { "Page size must be between 1 and $MAX_PAGE_SIZE" }
 
-    val cursorUuid = (after ?: before)?.let {
+    val requestedCursor = (after ?: before)?.let {
       cursorService.decode(it, AiConversationCursor::class.java)
     }
 
     val fetched = aiChatService.getConversationsForCurrentUser(
-      conversationId = cursorUuid?.conversationId,
+      cursor = requestedCursor?.toChatListPosition(),
       limit = pageSize + 1,
       pageDirection = if (descending) PageDirection.DESC else PageDirection.ASC,
     )
@@ -116,7 +118,10 @@ class ChatDataFetcher(
 
     val edges = canonical.map { chat ->
       val cursor = cursorService.encode(
-        AiConversationCursor(conversationId = chat.conversationId)
+        AiConversationCursor(
+          updatedAt = chat.updatedAt,
+          conversationId = chat.conversationId,
+        )
       )
       AiConversationEdge(
         node = AiConversation(id = chat.conversationId.toString(), title = chat.title),
@@ -257,8 +262,16 @@ class ChatDataFetcher(
   }
 
   data class AiConversationCursor(
+    val updatedAt: Instant,
     val conversationId: UUID,
-  )
+  ) {
+    fun toChatListPosition(): ChatListPosition {
+      return ChatListPosition(
+        updatedAt = updatedAt,
+        conversationId = conversationId,
+      )
+    }
+  }
 
   data class AiMessageCursor(
     val messageId: Long,

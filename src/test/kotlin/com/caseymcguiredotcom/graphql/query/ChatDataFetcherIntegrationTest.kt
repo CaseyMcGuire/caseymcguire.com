@@ -20,12 +20,14 @@ import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.lib.exceptions.InvalidCursorException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.client.ChatClient
@@ -38,7 +40,7 @@ import java.util.UUID
 
 class ChatDataFetcherIntegrationTest @Autowired constructor(
   sessionService: SessionService,
-  cursorService: CursorService,
+  private val cursorService: CursorService,
   entClient: EntClient,
   private val applicationContext: ApplicationContext,
 ) : AbstractIntegrationTest() {
@@ -149,6 +151,64 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     assertThat(page.edges.map { it.node.id }).containsExactly(middleChat.publicId())
     assertThat(page.pageInfo.hasPreviousPage).isTrue()
     assertThat(everyChat.edges.first().node.id).isEqualTo(newestChat.publicId())
+  }
+
+  @Test
+  fun `the next page resumes where the last one ended even if that chat has been updated since`() {
+    val admin = logInAsAdmin()
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
+    val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+    val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
+    val firstPage = chatDataFetcher.getAiChatConversations(first = 2, after = null, last = null, before = null)
+
+    chatDataFetcher.sendMessage(conversationId = middleChat.publicId(), message = "Hello")
+    val secondPage = chatDataFetcher.getAiChatConversations(
+      first = 2,
+      after = firstPage.pageInfo.endCursor,
+      last = null,
+      before = null,
+    )
+
+    assertThat(firstPage.edges.map { it.node.id }).containsExactly(newestChat.publicId(), middleChat.publicId())
+    assertThat(secondPage.edges.map { it.node.id }).containsExactly(oldestChat.publicId())
+  }
+
+  @Test
+  fun `pages chats that share an updated-at down to the microsecond exactly once`() {
+    val admin = logInAsAdmin()
+    val sameMoment = Instant.parse("2026-01-01T00:00:00.123456Z")
+    val chats = listOf(
+      testChats.createChat(admin, updatedAt = sameMoment),
+      testChats.createChat(admin, updatedAt = sameMoment),
+    )
+
+    val firstPage = chatDataFetcher.getAiChatConversations(first = 1, after = null, last = null, before = null)
+    val secondPage = chatDataFetcher.getAiChatConversations(
+      first = 1,
+      after = firstPage.pageInfo.endCursor,
+      last = null,
+      before = null,
+    )
+    val thirdPage = chatDataFetcher.getAiChatConversations(
+      first = 1,
+      after = secondPage.pageInfo.endCursor,
+      last = null,
+      before = null,
+    )
+
+    assertThat((firstPage.edges + secondPage.edges).map { it.node.id })
+      .containsExactlyInAnyOrderElementsOf(chats.map { it.publicId() })
+    assertThat(thirdPage.edges).isEmpty()
+  }
+
+  @Test
+  fun `rejects a cursor that carries no updated-at`() {
+    logInAsAdmin()
+    val cursorWithoutUpdatedAt = cursorService.encode(mapOf("conversationId" to UUID.randomUUID().toString()))
+
+    assertThatThrownBy {
+      chatDataFetcher.getAiChatConversations(first = 2, after = cursorWithoutUpdatedAt, last = null, before = null)
+    }.isInstanceOf(InvalidCursorException::class.java)
   }
 
   @Test

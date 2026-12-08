@@ -55,19 +55,18 @@ class AiChatService(
   }
 
   fun getConversationsForCurrentUser(
-    conversationId: UUID? = null,
+    cursor: ChatListPosition? = null,
     limit: Int = 10,
     pageDirection: PageDirection = PageDirection.DESC,
   ): List<AiChat> {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
-    val cursorChat = findCursorChat(conversationId)
     val direction = orderDirection(descending = pageDirection == PageDirection.DESC)
     return entClient.aiChats
       .query {
         where(AiChat.userId eq userId)
-        if (cursorChat != null) {
-          where(chatsPastCursor(cursorChat, direction))
+        if (cursor != null) {
+          where(chatsPastCursor(cursor, direction))
         }
         orderBy(AiChat.updatedAt.order(direction))
         orderBy(AiChat.conversationId.order(direction))
@@ -177,21 +176,13 @@ class AiChatService(
       .getOrThrow()
   }
 
-  private fun findCursorChat(conversationId: UUID?): AiChat? {
-    if (conversationId == null) {
-      return null
-    }
-    return findByConversationId(conversationId)
-      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
-  }
-
-  private fun chatsPastCursor(cursorChat: AiChat, direction: OrderDirection): Predicate<AiChat> {
+  private fun chatsPastCursor(cursor: ChatListPosition, direction: OrderDirection): Predicate<AiChat> {
     if (direction == OrderDirection.DESC) {
-      return (AiChat.updatedAt lt cursorChat.updatedAt) or
-        ((AiChat.updatedAt eq cursorChat.updatedAt) and (AiChat.conversationId lt cursorChat.conversationId))
+      return (AiChat.updatedAt lt cursor.updatedAt) or
+        ((AiChat.updatedAt eq cursor.updatedAt) and (AiChat.conversationId lt cursor.conversationId))
     }
-    return (AiChat.updatedAt gt cursorChat.updatedAt) or
-      ((AiChat.updatedAt eq cursorChat.updatedAt) and (AiChat.conversationId gt cursorChat.conversationId))
+    return (AiChat.updatedAt gt cursor.updatedAt) or
+      ((AiChat.updatedAt eq cursor.updatedAt) and (AiChat.conversationId gt cursor.conversationId))
   }
 
   private fun messagesPastCursor(cursorMessageId: Long, direction: OrderDirection): Predicate<AiChatMessage> {

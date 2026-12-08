@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeChatModel
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
@@ -204,11 +205,11 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
 
     val olderThanNewest = aiChatService.getConversationsForCurrentUser(
-      conversationId = newestChat.conversationId,
+      cursor = positionOf(newestChat),
       pageDirection = PageDirection.DESC,
     )
     val newerThanOldest = aiChatService.getConversationsForCurrentUser(
-      conversationId = oldestChat.conversationId,
+      cursor = positionOf(oldestChat),
       pageDirection = PageDirection.ASC,
     )
 
@@ -236,11 +237,11 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
     val highestFirst = aiChatService.getConversationsForCurrentUser()
     val belowTheBoundaryChat = aiChatService.getConversationsForCurrentUser(
-      conversationId = aboveBoundaryChat.conversationId,
+      cursor = positionOf(aboveBoundaryChat),
       pageDirection = PageDirection.DESC,
     )
     val aboveTheBoundaryChat = aiChatService.getConversationsForCurrentUser(
-      conversationId = belowBoundaryChat.conversationId,
+      cursor = positionOf(belowBoundaryChat),
       pageDirection = PageDirection.ASC,
     )
 
@@ -250,12 +251,34 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `fails for a cursor that is not one of the viewer's conversations`() {
-    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    logInAsAdmin()
+  fun `keeps its place when the cursor's chat is updated after the page was returned`() {
+    val admin = logInAsAdmin()
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
+    val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+    val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
+    val firstPage = aiChatService.getConversationsForCurrentUser(limit = 2)
+    val endOfFirstPage = positionOf(firstPage.last())
 
-    assertThatThrownBy { aiChatService.getConversationsForCurrentUser(conversationId = otherUsersChat.conversationId) }
-      .isInstanceOf(EntityNotFoundException::class.java)
+    aiChatService.sendMessage(conversationId = middleChat.conversationId.toString(), message = "Hello")
+    val secondPage = aiChatService.getConversationsForCurrentUser(cursor = endOfFirstPage, limit = 2)
+
+    assertThat(firstPage).containsExactly(newestChat, middleChat)
+    assertThat(secondPage).containsExactly(oldestChat)
+  }
+
+  @Test
+  fun `a cursor taken from another user's chat only moves the boundary within the viewer's own chats`() {
+    val otherUsersChat = testChats.createChat(
+      owner = testUsers.createUser(role = Role.ADMIN),
+      updatedAt = firstMoment.plusSeconds(1),
+    )
+    val admin = logInAsAdmin()
+    testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
+    val olderChat = testChats.createChat(admin, updatedAt = firstMoment)
+
+    val conversations = aiChatService.getConversationsForCurrentUser(cursor = positionOf(otherUsersChat))
+
+    assertThat(conversations).containsExactly(olderChat)
   }
 
   @Test
@@ -353,16 +376,23 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   private fun pageThroughConversations(pageSize: Int): List<UUID> {
     val conversationIds = mutableListOf<UUID>()
-    var cursor: UUID? = null
+    var cursor: ChatListPosition? = null
     repeat(10) {
-      val page = aiChatService.getConversationsForCurrentUser(conversationId = cursor, limit = pageSize)
+      val page = aiChatService.getConversationsForCurrentUser(cursor = cursor, limit = pageSize)
       if (page.isEmpty()) {
         return conversationIds
       }
       conversationIds.addAll(page.map { it.conversationId })
-      cursor = page.last().conversationId
+      cursor = positionOf(page.last())
     }
     error("Paging did not reach the end")
+  }
+
+  private fun positionOf(chat: AiChat): ChatListPosition {
+    return ChatListPosition(
+      updatedAt = chat.updatedAt,
+      conversationId = chat.conversationId,
+    )
   }
 
   private fun logInAsAdmin(): User {
