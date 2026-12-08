@@ -1,22 +1,28 @@
 package com.caseymcguiredotcom.services.aichat
 
-import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
-import com.caseymcguiredotcom.lib.withSecurityContextOnIo
-import com.caseymcguiredotcom.repositories.AiChatRepository
-import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.auth.AppViewer
+import com.caseymcguiredotcom.ent.AiChat
+import com.caseymcguiredotcom.ent.AiChatMessage
+import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
+import com.caseymcguiredotcom.lib.withSecurityContextOnIo
+import com.caseymcguiredotcom.services.SessionService
+import entkt.query.OrderDirection
+import entkt.query.Predicate
+import entkt.runtime.privacy.ViewerContext
+import entkt.runtime.result.visibleOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.reactive.asFlow
-import models.AiChat
-import models.AiChatMessage
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.messages.AssistantMessage
 import org.springframework.ai.chat.messages.Message
 import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 import java.util.UUID
 
 private const val MAX_TITLE_LENGTH = 80
@@ -24,23 +30,17 @@ private const val MAX_TITLE_LENGTH = 80
 @Service
 class AiChatService(
   private val chatClient: ChatClient,
-  private val aiChatRepository: AiChatRepository,
+  private val entClient: EntClient,
   private val sessionService: SessionService,
 ) {
 
-  @Transactional
   fun sendMessage(conversationId: String?, message: String): ChatResult {
-    val userId = sessionService.requireAdmin().id
+    val userId = sessionService.getLoggedInUserId()
+      ?: throw UserNotLoggedInException()
+    val viewerContext = sessionService.getViewerContext()
 
-    val chat = if (conversationId != null) {
-      findByConversationId(UUID.fromString(conversationId))
-        ?: throw EntityNotFoundException("Conversation not found: $conversationId")
-    } else {
-      aiChatRepository.createChat(userId, UUID.randomUUID(), message.take(MAX_TITLE_LENGTH))
-    }
-
-    val history = aiChatRepository.findMessagesByConversationId(chat.conversationId)
-      .map { it.toSpringMessage() }
+    val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
+    val history = fetchHistory(chat, viewerContext)
 
     val reply = chatClient.prompt()
       .messages(history)
@@ -48,8 +48,8 @@ class AiChatService(
       .call()
       .content() ?: error("AI returned no content")
 
-    val userMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.USER, message)
-    val assistantMessage = aiChatRepository.appendMessage(chat.id, AiChatMessageRole.ASSISTANT, reply)
+    val userMessage = appendMessage(chat, AiChatMessageRole.USER, message, viewerContext)
+    val assistantMessage = appendMessage(chat, AiChatMessageRole.ASSISTANT, reply, viewerContext)
 
     return ChatResult(chat.conversationId.toString(), userMessage, assistantMessage)
   }
@@ -59,24 +59,22 @@ class AiChatService(
     limit: Int = 10,
     pageDirection: PageDirection = PageDirection.DESC,
   ): List<AiChat> {
-    val userId = sessionService.requireAdmin().id
-    val descending = pageDirection == PageDirection.DESC
-    if (conversationId == null) {
-      return aiChatRepository.findChatsForUserOrderedByUpdatedAt(
-        userId = userId,
-        limit = limit,
-        descending = descending,
-      )
-    }
-    val cursor = findByConversationId(conversationId)
-      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
-    return aiChatRepository.findChatsForUserAfterCursorOrderedByUpdatedAt(
-      userId = userId,
-      cursorUpdatedAt = cursor.updatedAt,
-      cursorConversationId = cursor.conversationId,
-      limit = limit,
-      descending = descending,
-    )
+    val userId = sessionService.getLoggedInUserId()
+      ?: throw UserNotLoggedInException()
+    val cursorChat = findCursorChat(conversationId)
+    val direction = orderDirection(descending = pageDirection == PageDirection.DESC)
+    return entClient.aiChats
+      .query {
+        where(AiChat.userId eq userId)
+        if (cursorChat != null) {
+          where(chatsPastCursor(cursorChat, direction))
+        }
+        orderBy(AiChat.updatedAt.order(direction))
+        orderBy(AiChat.conversationId.order(direction))
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
   fun getMessagesForConversation(
@@ -85,52 +83,45 @@ class AiChatService(
     limit: Int = 20,
     descending: Boolean = false,
   ): List<AiChatMessage> {
-    findByConversationId(conversationId)
+    val chat = findByConversationId(conversationId)
       ?: throw EntityNotFoundException("Conversation not found: $conversationId")
-    return if (cursorMessageId == null) {
-      aiChatRepository.findMessagesForConversationOrderedById(
-        conversationId = conversationId,
-        limit = limit,
-        descending = descending,
-      )
-    } else {
-      aiChatRepository.findMessagesForConversationAfterCursorOrderedById(
-        conversationId = conversationId,
-        cursorMessageId = cursorMessageId,
-        limit = limit,
-        descending = descending,
-      )
-    }
+    val direction = orderDirection(descending)
+    return entClient.aiChatMessages
+      .query {
+        where(AiChatMessage.chatId eq chat.id)
+        if (cursorMessageId != null) {
+          where(messagesPastCursor(cursorMessageId, direction))
+        }
+        orderBy(AiChatMessage.id.order(direction))
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
   fun findByConversationId(
     conversationId: UUID
   ): AiChat? {
-    val userId = sessionService.requireAdmin().id
-    return aiChatRepository.findByConversationId(conversationId)
-      .takeIf { it?.userId == userId }
+    return findChat(conversationId, sessionService.getViewerContext())
   }
 
   fun sendMessageStream(
     conversationId: String?,
     message: String,
   ): Flow<ChatStreamEvent> = flow {
+    val userId = sessionService.getLoggedInUserId()
+      ?: throw UserNotLoggedInException()
+    val viewerContext = sessionService.getViewerContext()
+
     val (chat, userMessage) = withSecurityContextOnIo {
-      val userId = sessionService.requireAdmin().id
-      val chat = if (conversationId != null) {
-        findByConversationId(UUID.fromString(conversationId))
-          ?: throw EntityNotFoundException("Conversation not found: $conversationId")
-      } else {
-        aiChatRepository.createChat(userId, UUID.randomUUID(), message.take(MAX_TITLE_LENGTH))
-      }
-      chat to aiChatRepository.appendMessage(chat.id, AiChatMessageRole.USER, message)
+      val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
+      chat to appendMessage(chat, AiChatMessageRole.USER, message, viewerContext)
     }
 
     emit(ChatStreamEvent.Started(chat.conversationId))
 
     val history = withSecurityContextOnIo {
-      aiChatRepository.findMessagesByConversationId(chat.conversationId)
-        .map { it.toSpringMessage() }
+      fetchHistory(chat, viewerContext)
     }
 
     val accumulator = StringBuilder()
@@ -145,9 +136,114 @@ class AiChatService(
       }
 
     val assistantMessage = withSecurityContextOnIo {
-      aiChatRepository.appendMessage(chat.id, AiChatMessageRole.ASSISTANT, accumulator.toString())
+      appendMessage(chat, AiChatMessageRole.ASSISTANT, accumulator.toString(), viewerContext)
     }
     emit(ChatStreamEvent.Complete(chat.conversationId, userMessage, assistantMessage))
+  }
+
+  private fun findOrCreateChat(
+    conversationId: String?,
+    firstMessage: String,
+    userId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): AiChat {
+    if (conversationId == null) {
+      return createChat(firstMessage, userId, viewerContext)
+    }
+    return findChat(UUID.fromString(conversationId), viewerContext)
+      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
+  }
+
+  private fun createChat(
+    firstMessage: String,
+    userId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): AiChat {
+    return entClient.aiChats
+      .create(
+        conversationId = UUID.randomUUID(),
+        title = firstMessage.take(MAX_TITLE_LENGTH),
+        userId = userId,
+      )
+      .saveAndLoad(viewerContext)
+      .getOrThrow()
+  }
+
+  private fun findChat(conversationId: UUID, viewerContext: ViewerContext<AppViewer>): AiChat? {
+    return entClient.aiChats.indexes
+      .conversationId(conversationId)
+      .find(viewerContext)
+      .visibleOrNull()
+      .getOrThrow()
+  }
+
+  private fun findCursorChat(conversationId: UUID?): AiChat? {
+    if (conversationId == null) {
+      return null
+    }
+    return findByConversationId(conversationId)
+      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
+  }
+
+  private fun chatsPastCursor(cursorChat: AiChat, direction: OrderDirection): Predicate<AiChat> {
+    if (direction == OrderDirection.DESC) {
+      return (AiChat.updatedAt lt cursorChat.updatedAt) or
+        ((AiChat.updatedAt eq cursorChat.updatedAt) and (AiChat.conversationId lt cursorChat.conversationId))
+    }
+    return (AiChat.updatedAt gt cursorChat.updatedAt) or
+      ((AiChat.updatedAt eq cursorChat.updatedAt) and (AiChat.conversationId gt cursorChat.conversationId))
+  }
+
+  private fun messagesPastCursor(cursorMessageId: Long, direction: OrderDirection): Predicate<AiChatMessage> {
+    if (direction == OrderDirection.DESC) {
+      return AiChatMessage.id lt cursorMessageId
+    }
+    return AiChatMessage.id gt cursorMessageId
+  }
+
+  private fun orderDirection(descending: Boolean): OrderDirection {
+    if (descending) {
+      return OrderDirection.DESC
+    }
+    return OrderDirection.ASC
+  }
+
+  private fun fetchHistory(chat: AiChat, viewerContext: ViewerContext<AppViewer>): List<Message> {
+    return entClient.aiChatMessages
+      .query {
+        where(AiChatMessage.chatId eq chat.id)
+        orderBy(AiChatMessage.id.asc())
+      }
+      .all(viewerContext)
+      .getOrThrow()
+      .map { it.toSpringMessage() }
+  }
+
+  private fun appendMessage(
+    chat: AiChat,
+    role: AiChatMessageRole,
+    content: String,
+    viewerContext: ViewerContext<AppViewer>,
+  ): AiChatMessage {
+    return entClient
+      .withTransaction { tx ->
+        val appendedMessage = tx.aiChatMessages
+          .create(
+            role = role,
+            content = content,
+            chatId = chat.id,
+          )
+          .saveAndLoad(viewerContext)
+          .orRollback()
+        tx.aiChats
+          .update(chat.id) {
+            updatedAt = Instant.now()
+          }
+          .save(viewerContext)
+          .orRollback()
+        appendedMessage
+      }
+      .getOrThrow()
   }
 
   private fun AiChatMessage.toSpringMessage(): Message = when (role) {

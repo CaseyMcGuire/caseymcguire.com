@@ -1,6 +1,8 @@
 package com.caseymcguiredotcom.config
 
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.policies.AiChatMessagePolicy
+import com.caseymcguiredotcom.ent.policies.AiChatPolicy
 import com.caseymcguiredotcom.ent.policies.ExercisePolicy
 import com.caseymcguiredotcom.ent.policies.PostPolicy
 import com.caseymcguiredotcom.ent.policies.UserPolicy
@@ -18,6 +20,8 @@ class EntClientConfiguration {
   @Bean
   fun entClient(
     dataSource: DataSource,
+    aiChatMessagePolicy: AiChatMessagePolicy,
+    aiChatPolicy: AiChatPolicy,
     exercisePolicy: ExercisePolicy,
     postPolicy: PostPolicy,
     userPolicy: UserPolicy,
@@ -27,6 +31,8 @@ class EntClientConfiguration {
   ): EntClient {
     return EntClient(PostgresDriver(dataSource)) {
       policies {
+        aiChatMessages(aiChatMessagePolicy)
+        aiChats(aiChatPolicy)
         exercises(exercisePolicy)
         posts(postPolicy)
         users(userPolicy)

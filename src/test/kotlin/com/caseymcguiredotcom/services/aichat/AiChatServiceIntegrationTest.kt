@@ -1,0 +1,373 @@
+package com.caseymcguiredotcom.services.aichat
+
+import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.FakeChatModel
+import com.caseymcguiredotcom.TestChats
+import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.User
+import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
+import com.caseymcguiredotcom.services.SessionService
+import entkt.runtime.result.EntMutationPrivacyDeniedException
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.chat.messages.MessageType
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.security.core.context.SecurityContextHolder
+import java.time.Instant
+import java.util.UUID
+
+class AiChatServiceIntegrationTest @Autowired constructor(
+  sessionService: SessionService,
+  entClient: EntClient,
+) : AbstractIntegrationTest() {
+
+  private val testUsers = TestUsers(entClient)
+  private val testChats = TestChats(entClient)
+  private val chatModel = FakeChatModel()
+  private val aiChatService = AiChatService(ChatClient.builder(chatModel).build(), entClient, sessionService)
+
+  private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
+
+  @AfterEach
+  fun logOut() {
+    SecurityContextHolder.clearContext()
+  }
+
+  @Test
+  fun `starts a conversation titled with the first message and saves both messages`() {
+    val admin = logInAsAdmin()
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello")
+
+    val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
+    assertThat(chat.userId).isEqualTo(admin.id)
+    assertThat(chat.title).isEqualTo("Hello")
+    assertThat(result.userMessage.role).isEqualTo(AiChatMessageRole.USER)
+    assertThat(result.userMessage.content).isEqualTo("Hello")
+    assertThat(result.assistantMessage.role).isEqualTo(AiChatMessageRole.ASSISTANT)
+    assertThat(result.assistantMessage.content).isEqualTo(chatModel.reply)
+    assertThat(testChats.fetchMessages(chat)).containsExactly(result.userMessage, result.assistantMessage)
+  }
+
+  @Test
+  fun `cuts the title to the first 80 characters of the first message`() {
+    logInAsAdmin()
+    val longMessage = "a".repeat(81)
+
+    val result = aiChatService.sendMessage(conversationId = null, message = longMessage)
+
+    val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
+    assertThat(chat.title).isEqualTo("a".repeat(80))
+    assertThat(result.userMessage.content).isEqualTo(longMessage)
+  }
+
+  @Test
+  fun `continues a conversation and replays its history to the model`() {
+    logInAsAdmin()
+    val conversationId = aiChatService.sendMessage(conversationId = null, message = "first").conversationId
+
+    val result = aiChatService.sendMessage(conversationId = conversationId, message = "second")
+
+    assertThat(result.conversationId).isEqualTo(conversationId)
+    assertThat(chatModel.prompts.last().instructions.map { it.messageType to it.text }).containsExactly(
+      MessageType.USER to "first",
+      MessageType.ASSISTANT to chatModel.reply,
+      MessageType.USER to "second",
+    )
+    val chat = testChats.findChat(UUID.fromString(conversationId))!!
+    assertThat(testChats.fetchMessages(chat).map { it.content })
+      .containsExactly("first", chatModel.reply, "second", chatModel.reply)
+  }
+
+  @Test
+  fun `a new message moves the chat's updated-at forward`() {
+    val admin = logInAsAdmin()
+    val chat = testChats.createChat(admin, updatedAt = firstMoment)
+
+    aiChatService.sendMessage(conversationId = chat.conversationId.toString(), message = "Hello")
+
+    assertThat(testChats.findChat(chat.conversationId)!!.updatedAt).isAfter(firstMoment)
+  }
+
+  @Test
+  fun `refuses to send into another user's conversation`() {
+    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+    logInAsAdmin()
+
+    assertThatThrownBy { aiChatService.sendMessage(otherUsersChat.conversationId.toString(), "Hello") }
+      .isInstanceOf(EntityNotFoundException::class.java)
+    assertThat(testChats.fetchMessages(otherUsersChat)).isEmpty()
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `refuses a conversation that does not exist`() {
+    logInAsAdmin()
+
+    assertThatThrownBy { aiChatService.sendMessage(UUID.randomUUID().toString(), "Hello") }
+      .isInstanceOf(EntityNotFoundException::class.java)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `an anonymous viewer cannot send a message`() {
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
+      .isInstanceOf(UserNotLoggedInException::class.java)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `a user who is not an admin cannot start a conversation`() {
+    val user = testUsers.createUser(role = null)
+    testUsers.logInAs(user)
+
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
+      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
+    assertThat(testChats.fetchChatsOf(user)).isEmpty()
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `a user promoted to admin after signing in can chat`() {
+    val promotedUser = testUsers.createUser(role = Role.ADMIN)
+    testUsers.logInAs(promotedUser, sessionRole = null)
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello")
+
+    assertThat(testChats.findChat(UUID.fromString(result.conversationId))?.userId).isEqualTo(promotedUser.id)
+  }
+
+  @Test
+  fun `an admin demoted after signing in cannot chat or read their conversations`() {
+    val demotedUser = testUsers.createUser(role = null)
+    val chat = testChats.createChat(demotedUser)
+    testUsers.logInAs(demotedUser, sessionRole = Role.ADMIN)
+
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
+      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
+    assertThat(aiChatService.findByConversationId(chat.conversationId)).isNull()
+  }
+
+  @Test
+  fun `lists the viewer's conversations most recently updated first`() {
+    val admin = logInAsAdmin()
+    val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
+    val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+
+    val conversations = aiChatService.getConversationsForCurrentUser()
+
+    assertThat(conversations).containsExactly(newestChat, middleChat, oldestChat)
+  }
+
+  @Test
+  fun `lists conversations least recently updated first when asked`() {
+    val admin = logInAsAdmin()
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+    val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
+
+    val conversations = aiChatService.getConversationsForCurrentUser(pageDirection = PageDirection.ASC)
+
+    assertThat(conversations).containsExactly(oldestChat, newestChat)
+  }
+
+  @Test
+  fun `leaves out other users' conversations`() {
+    testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+    val admin = logInAsAdmin()
+    val ownChat = testChats.createChat(admin)
+
+    assertThat(aiChatService.getConversationsForCurrentUser()).containsExactly(ownChat)
+  }
+
+  @Test
+  fun `returns no more conversations than the limit`() {
+    val admin = logInAsAdmin()
+    testChats.createChat(admin, updatedAt = firstMoment)
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+
+    assertThat(aiChatService.getConversationsForCurrentUser(limit = 1)).containsExactly(newestChat)
+  }
+
+  @Test
+  fun `pages past a cursor in either direction`() {
+    val admin = logInAsAdmin()
+    val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
+    val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
+    val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
+
+    val olderThanNewest = aiChatService.getConversationsForCurrentUser(
+      conversationId = newestChat.conversationId,
+      pageDirection = PageDirection.DESC,
+    )
+    val newerThanOldest = aiChatService.getConversationsForCurrentUser(
+      conversationId = oldestChat.conversationId,
+      pageDirection = PageDirection.ASC,
+    )
+
+    assertThat(olderThanNewest).containsExactly(middleChat, oldestChat)
+    assertThat(newerThanOldest).containsExactly(middleChat, newestChat)
+  }
+
+  @Test
+  fun `pages through chats updated at the same moment without skipping or repeating any`() {
+    val admin = logInAsAdmin()
+    val chats = List(4) { testChats.createChat(admin, updatedAt = firstMoment) }
+
+    val pagedConversationIds = pageThroughConversations(pageSize = 1)
+
+    assertThat(pagedConversationIds).containsExactlyInAnyOrderElementsOf(chats.map { it.conversationId })
+  }
+
+  @Test
+  fun `orders chats updated at the same moment by conversation id in the database's order`() {
+    val admin = logInAsAdmin()
+    val aboveBoundaryChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('8'))
+    val lowestChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('0'))
+    val highestChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('f'))
+    val belowBoundaryChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('7'))
+
+    val highestFirst = aiChatService.getConversationsForCurrentUser()
+    val belowTheBoundaryChat = aiChatService.getConversationsForCurrentUser(
+      conversationId = aboveBoundaryChat.conversationId,
+      pageDirection = PageDirection.DESC,
+    )
+    val aboveTheBoundaryChat = aiChatService.getConversationsForCurrentUser(
+      conversationId = belowBoundaryChat.conversationId,
+      pageDirection = PageDirection.ASC,
+    )
+
+    assertThat(highestFirst).containsExactly(highestChat, aboveBoundaryChat, belowBoundaryChat, lowestChat)
+    assertThat(belowTheBoundaryChat).containsExactly(belowBoundaryChat, lowestChat)
+    assertThat(aboveTheBoundaryChat).containsExactly(aboveBoundaryChat, highestChat)
+  }
+
+  @Test
+  fun `fails for a cursor that is not one of the viewer's conversations`() {
+    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+    logInAsAdmin()
+
+    assertThatThrownBy { aiChatService.getConversationsForCurrentUser(conversationId = otherUsersChat.conversationId) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+  }
+
+  @Test
+  fun `an anonymous viewer cannot list conversations`() {
+    assertThatThrownBy { aiChatService.getConversationsForCurrentUser() }
+      .isInstanceOf(UserNotLoggedInException::class.java)
+  }
+
+  @Test
+  fun `a user who is not an admin and has no conversations gets an empty list`() {
+    testUsers.logInAs(testUsers.createUser(role = null))
+
+    assertThat(aiChatService.getConversationsForCurrentUser()).isEmpty()
+  }
+
+  @Test
+  fun `lists a conversation's messages oldest first`() {
+    val admin = logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    val firstMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "first")
+    val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
+
+    val messages = aiChatService.getMessagesForConversation(chat.conversationId)
+
+    assertThat(messages).containsExactly(firstMessage, secondMessage)
+  }
+
+  @Test
+  fun `pages messages after and before a cursor`() {
+    val admin = logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    val firstMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "first")
+    val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
+    val thirdMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "third")
+
+    val afterFirst = aiChatService.getMessagesForConversation(
+      conversationId = chat.conversationId,
+      cursorMessageId = firstMessage.id,
+      limit = 1,
+    )
+    val beforeThird = aiChatService.getMessagesForConversation(
+      conversationId = chat.conversationId,
+      cursorMessageId = thirdMessage.id,
+      descending = true,
+    )
+
+    assertThat(afterFirst).containsExactly(secondMessage)
+    assertThat(beforeThird).containsExactly(secondMessage, firstMessage)
+  }
+
+  @Test
+  fun `leaves out the messages of the viewer's other conversations`() {
+    val admin = logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    val message = testChats.createMessage(chat, AiChatMessageRole.USER, "in this chat")
+    testChats.createMessage(testChats.createChat(admin), AiChatMessageRole.USER, "in another chat")
+
+    assertThat(aiChatService.getMessagesForConversation(chat.conversationId)).containsExactly(message)
+  }
+
+  @Test
+  fun `refuses to list the messages of another user's conversation`() {
+    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+    testChats.createMessage(otherUsersChat, AiChatMessageRole.USER, "private")
+    logInAsAdmin()
+
+    assertThatThrownBy { aiChatService.getMessagesForConversation(otherUsersChat.conversationId) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+  }
+
+  @Test
+  fun `finds the viewer's conversation by its id`() {
+    val admin = logInAsAdmin()
+    val chat = testChats.createChat(admin)
+
+    assertThat(aiChatService.findByConversationId(chat.conversationId)).isEqualTo(chat)
+  }
+
+  @Test
+  fun `a conversation the viewer cannot load looks like one that does not exist`() {
+    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+
+    assertThat(aiChatService.findByConversationId(otherUsersChat.conversationId)).isNull()
+    assertThat(aiChatService.findByConversationId(UUID.randomUUID())).isNull()
+
+    logInAsAdmin()
+
+    assertThat(aiChatService.findByConversationId(otherUsersChat.conversationId)).isNull()
+    assertThat(aiChatService.findByConversationId(UUID.randomUUID())).isNull()
+  }
+
+  private fun conversationIdStartingWith(firstHexDigit: Char): UUID {
+    return UUID.fromString(firstHexDigit + UUID.randomUUID().toString().drop(1))
+  }
+
+  private fun pageThroughConversations(pageSize: Int): List<UUID> {
+    val conversationIds = mutableListOf<UUID>()
+    var cursor: UUID? = null
+    repeat(10) {
+      val page = aiChatService.getConversationsForCurrentUser(conversationId = cursor, limit = pageSize)
+      if (page.isEmpty()) {
+        return conversationIds
+      }
+      conversationIds.addAll(page.map { it.conversationId })
+      cursor = page.last().conversationId
+    }
+    error("Paging did not reach the end")
+  }
+
+  private fun logInAsAdmin(): User {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    testUsers.logInAs(admin)
+    return admin
+  }
+}

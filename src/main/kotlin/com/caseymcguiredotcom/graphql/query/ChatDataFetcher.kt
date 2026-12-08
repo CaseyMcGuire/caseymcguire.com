@@ -15,6 +15,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.ChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
+import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
@@ -35,7 +36,6 @@ import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactor.asFlux
-import models.AiChatMessage
 import org.slf4j.LoggerFactory
 import reactor.core.publisher.Flux
 import java.util.UUID
