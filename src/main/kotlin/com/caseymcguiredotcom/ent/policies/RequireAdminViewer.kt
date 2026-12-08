@@ -3,18 +3,25 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
 import com.caseymcguiredotcom.ent.schema.Role
-import entkt.runtime.privacy.ContextPrivacyRule
+import entkt.runtime.privacy.BatchPrivacyRule
 import entkt.runtime.privacy.PrivacyDecision
 import entkt.runtime.privacy.PrivacyRuleContext
+import entkt.runtime.privacy.allowAll
+import entkt.runtime.privacy.denyAll
+import entkt.runtime.rule.RuleBatch
+import entkt.runtime.rule.RuleDecisions
 import org.springframework.stereotype.Component
 
 @Component
-class RequireAdminViewer : ContextPrivacyRule<AppViewer, ReadOnlyEntClient> {
-  override fun run(context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>): PrivacyDecision {
+class RequireAdminViewer : BatchPrivacyRule<AppViewer, ReadOnlyEntClient, Any?> {
+  override fun runBatch(
+    context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>,
+    batch: RuleBatch<Any?>,
+  ): RuleDecisions<PrivacyDecision> {
     if (viewerIsAdmin(context)) {
-      return PrivacyDecision.Allow
+      return batch.allowAll()
     }
-    return PrivacyDecision.Deny("Admin access required")
+    return batch.denyAll("Admin access required")
   }
 
   private fun viewerIsAdmin(context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>): Boolean {

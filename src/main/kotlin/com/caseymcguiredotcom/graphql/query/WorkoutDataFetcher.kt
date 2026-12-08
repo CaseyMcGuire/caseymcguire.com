@@ -2,9 +2,13 @@ package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
 import com.caseymcguiredotcom.codegen.graphql.types.*
+import com.caseymcguiredotcom.ent.Exercise as ExerciseEntity
+import com.caseymcguiredotcom.ent.Workout as WorkoutEntity
+import com.caseymcguiredotcom.ent.WorkoutSet as WorkoutSetEntity
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.services.WorkoutService
 import com.netflix.graphql.dgs.*
+import entkt.runtime.query.requireLoaded
 
 @DgsComponent
 class WorkoutDataFetcher(
@@ -30,38 +34,28 @@ class WorkoutDataFetcher(
 
   @DgsData(parentType = DgsConstants.WORKOUTTRACKER.TYPE_NAME, field = "workouts")
   fun getWorkouts(): List<Workout> {
-    return workoutService.getWorkouts().map { workout ->
-      Workout(
-        id = workout.id.toString(),
-        description = workout.description,
-        sets = workout.sets.map {
-          WorkoutSet(
-            id = it.id.toString(),
-            numReps = it.numReps,
-            weight = it.weight,
-            exercise = it.exercise.toGraphqlType()
-          )
-        }
-      )
-    }
+    return workoutService.getWorkouts().map { it.toGraphqlType() }
   }
 
-  fun models.Workout.toGraphqlType(): Workout {
+  fun WorkoutEntity.toGraphqlType(): Workout {
     return Workout(
       id = this.id.toString(),
       description = this.description,
-      sets = this.sets.map {
-        WorkoutSet(
-          id = it.id.toString(),
-          numReps = it.numReps,
-          weight = it.weight,
-          exercise = it.exercise.toGraphqlType()
-        )
-      }
+      sets = this.edges.sets.requireLoaded().map { it.toGraphqlType() }
     )
   }
 
-  fun models.Exercise.toGraphqlType(): Exercise {
+  fun WorkoutSetEntity.toGraphqlType(): WorkoutSet {
+    val exercise = checkNotNull(this.edges.exercise.requireLoaded()) { "Workout set $id has no exercise" }
+    return WorkoutSet(
+      id = this.id.toString(),
+      numReps = this.numReps,
+      weight = this.weight,
+      exercise = exercise.toGraphqlType()
+    )
+  }
+
+  fun ExerciseEntity.toGraphqlType(): Exercise {
     return Exercise(
       id = this.id.toString(),
       name = this.name
@@ -94,7 +88,6 @@ class WorkoutDataFetcher(
   fun createWorkout(description: String?): WorkoutMutationResponse {
     try {
       val workout = workoutService.createWorkout(description)
-        ?: return DEFAULT_FAILED_WORKOUT_RESPONSE
 
       return SuccessfulWorkoutMutationResponse(
         success = true,
@@ -128,18 +121,7 @@ class WorkoutDataFetcher(
 
       return SuccessfulWorkoutMutationResponse(
         success = true,
-        workout = Workout(
-          id = workout.id.toString(),
-          description = workout.description,
-          sets = workout.sets.map {
-            WorkoutSet(
-              id = it.id.toString(),
-              numReps = it.numReps,
-              weight = it.weight,
-              exercise = it.exercise.toGraphqlType()
-            )
-          }
-        )
+        workout = workout.toGraphqlType()
       )
     } catch (e: Exception) {
       return DEFAULT_FAILED_WORKOUT_RESPONSE

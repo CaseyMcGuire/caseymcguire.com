@@ -19,4 +19,6 @@ class Workout : EntSchema(
     .immutable()
 
   val updatedAt by instant("updated_at")
+
+  val sets by hasMany<WorkoutSet>()
 }

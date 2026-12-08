@@ -16,6 +16,7 @@ class WorkoutSet : EntSchema(
   override val id = EntId.int()
 
   val workout by belongsTo<Workout>("workout_id", constraintName = "fk_workout")
+    .inverse(Workout::sets)
 
   val description by string("description")
     .nullable()

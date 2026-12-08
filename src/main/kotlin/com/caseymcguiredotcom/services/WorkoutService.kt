@@ -1,46 +1,65 @@
 package com.caseymcguiredotcom.services
 
-import com.caseymcguiredotcom.repositories.WorkoutDao
-import com.caseymcguiredotcom.lib.exceptions.DuplicateEntityException
+import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.Exercise
+import com.caseymcguiredotcom.ent.Workout
+import com.caseymcguiredotcom.ent.schema.ExerciseType
+import com.caseymcguiredotcom.ent.schema.UnitOfMass
+import com.caseymcguiredotcom.lib.Time
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
-import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
-import models.Exercise
-import models.Workout
-import org.springframework.security.access.prepost.PreAuthorize
+import entkt.runtime.result.visibleOrNull
 import org.springframework.stereotype.Component
 
 @Component
-@PreAuthorize("hasRole('ADMIN')")
 class WorkoutService(
-  private val workoutDao: WorkoutDao,
-  private val sessionService: SessionService
+  private val entClient: EntClient,
+  private val sessionService: SessionService,
+  private val time: Time
 ) {
 
   fun getWorkouts(): List<Workout> {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
-    return workoutDao.getWorkouts(userId, 0)
+    return entClient.workouts
+      .query {
+        where(Workout.userId eq userId)
+        orderBy(Workout.id.asc())
+        loadSets {
+          loadExercise()
+        }
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
   fun getWorkoutById(id: Int): Workout? {
-    val userId = sessionService.getLoggedInUserId()
-      ?: throw UserNotLoggedInException()
-
-
-    val workout = workoutDao.getWorkout(id) ?: return null
-    if (workout.userId != userId) {
-      throw PermissionDeniedException()
-    }
-    return workout
+    return entClient.workouts
+      .query {
+        where(Workout.id eq id)
+        loadSets {
+          loadExercise()
+        }
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .visibleOrNull()
+      .getOrThrow()
   }
 
-  fun createWorkout(description: String?): Workout? {
+  fun createWorkout(description: String?): Workout {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
-    val workoutId = workoutDao.createWorkout(userId, description)
-      ?: return null
-    return workoutDao.getWorkout(workoutId)
+    val now = time.now().toInstant()
+    return entClient.workouts
+      .create(
+        createdAt = now,
+        updatedAt = now,
+        userId = userId,
+      ) {
+        this.description = description
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
   fun addSet(
@@ -50,50 +69,68 @@ class WorkoutService(
     numReps: Int,
     weight: Int
   ): Workout {
-    val userId = sessionService.getLoggedInUserId()
-      ?: throw UserNotLoggedInException()
-    val workout = workoutDao.getWorkout(workoutId)
-      ?: throw EntityNotFoundException("No workout with id: $workoutId")
-    workoutDao.getExerciseById(exerciseId)
-      ?: throw EntityNotFoundException("No exercise with id: $exerciseId")
-
-    if (workout.userId != userId) {
-      throw PermissionDeniedException()
-    }
-
-    workoutDao.insertWorkoutSet(
-      workoutId,
-      exerciseId,
-      description,
-      numReps,
-      weight
-    )
-
-    return workoutDao.getWorkout(workoutId)
+    createSet(workoutId, exerciseId, description, numReps, weight)
+    return getWorkoutById(workoutId)
       ?: throw EntityNotFoundException()
+  }
+
+  private fun createSet(
+    workoutId: Int,
+    exerciseId: Int,
+    description: String,
+    numReps: Int,
+    weight: Int
+  ) {
+    val now = time.now().toInstant()
+    entClient.workoutSets
+      .create(
+        exerciseType = ExerciseType.NULL,
+        numReps = numReps,
+        weight = weight,
+        unitOfMass = UnitOfMass.LB,
+        createdAt = now,
+        updatedAt = now,
+        workoutId = workoutId,
+      ) {
+        this.description = description
+        this.exerciseId = exerciseId
+      }
+      .save(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
   fun createExercise(name: String): Int {
-    sessionService.getLoggedInUserId()
-      ?: throw UserNotLoggedInException()
-    val existingExercise = workoutDao.getExerciseByName(name)
-    if (existingExercise != null) {
-      throw DuplicateEntityException("An exercise with name $name already exists")
-    }
-    return workoutDao.createExercise(name)
-      ?: throw EntityNotFoundException()
+    return entClient.exercises
+      .create(name = name)
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrow()
+      .id
   }
 
   fun getExerciseById(id: Int): Exercise? {
-    return workoutDao.getExerciseById(id)
+    return entClient.exercises
+      .findById(sessionService.getViewerContext(), id)
+      .visibleOrNull()
+      .getOrThrow()
   }
 
   fun getExerciseByName(name: String): Exercise? {
-    return workoutDao.getExerciseByName(name)
+    return entClient.exercises
+      .query {
+        where(Exercise.name eq name)
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .visibleOrNull()
+      .getOrThrow()
   }
 
   fun getExercises(): List<Exercise> {
-    return workoutDao.getAllExercises()
+    return entClient.exercises
+      .query {
+        orderBy(Exercise.id.asc())
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
 }

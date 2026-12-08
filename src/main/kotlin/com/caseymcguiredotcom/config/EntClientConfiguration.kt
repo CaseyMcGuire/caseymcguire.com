@@ -1,9 +1,12 @@
 package com.caseymcguiredotcom.config
 
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.policies.ExercisePolicy
 import com.caseymcguiredotcom.ent.policies.PostPolicy
 import com.caseymcguiredotcom.ent.policies.UserPolicy
 import com.caseymcguiredotcom.ent.policies.WikiFolderPolicy
+import com.caseymcguiredotcom.ent.policies.WorkoutPolicy
+import com.caseymcguiredotcom.ent.policies.WorkoutSetPolicy
 import entkt.postgres.PostgresDriver
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -15,15 +18,21 @@ class EntClientConfiguration {
   @Bean
   fun entClient(
     dataSource: DataSource,
+    exercisePolicy: ExercisePolicy,
     postPolicy: PostPolicy,
     userPolicy: UserPolicy,
     wikiFolderPolicy: WikiFolderPolicy,
+    workoutPolicy: WorkoutPolicy,
+    workoutSetPolicy: WorkoutSetPolicy,
   ): EntClient {
     return EntClient(PostgresDriver(dataSource)) {
       policies {
+        exercises(exercisePolicy)
         posts(postPolicy)
         users(userPolicy)
         wikiFolders(wikiFolderPolicy)
+        workouts(workoutPolicy)
+        workoutSets(workoutSetPolicy)
       }
     }
   }
