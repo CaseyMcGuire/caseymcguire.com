@@ -22,7 +22,7 @@ plugins {
   id("com.github.node-gradle.node") version "7.1.0"
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
-  id("io.github.caseymcguire.spa-routing") version "0.6.0"
+  id("io.github.caseymcguire.spa-routing") version "0.6.1"
   id("io.entkt.flyway") version "0.1.0-alpha.8"
   id("java")
 }
@@ -45,7 +45,7 @@ repositories {
 }
 
 dependencies {
-  implementation("io.github.caseymcguire:spa-routing-spring-boot-starter:0.6.0")
+  implementation("io.github.caseymcguire:spa-routing-spring-boot-starter:0.6.1")
 
   implementation("org.springframework.boot:spring-boot-starter-web")
   implementation("org.springframework.boot:spring-boot-starter-security")

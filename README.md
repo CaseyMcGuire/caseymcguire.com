@@ -34,7 +34,7 @@ In order to regenerate DGS codegen:
 
 ## SPA routing
 
-Routes use `spa-routing` 0.6.0 and `@spa-kit/react-router` 0.4.0. Author route
+Routes use `spa-routing` 0.6.1 and `@spa-kit/react-router` 0.4.0. Author route
 definitions in `submodules/spa-route-definitions`, then regenerate the client
 builders, server configs, and bundle entries:
 
