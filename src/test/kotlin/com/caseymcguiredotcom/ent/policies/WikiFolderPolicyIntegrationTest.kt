@@ -169,6 +169,65 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `rejects an update that puts a folder inside itself`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val folder = createFolder(wiki, parent = root)
+
+    val result = client.wikiFolders.update(folder.id) { parentFolderId = folder.id }.save(viewer)
+
+    assertRejectedForItsParent(result)
+    assertThat(findFolder(folder.id).parentFolderId).isEqualTo(root.id)
+  }
+
+  @Test
+  fun `rejects an update that puts a folder inside one of its own folders`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val folder = createFolder(wiki, parent = root)
+    val folderInside = createFolder(wiki, parent = folder)
+
+    val result = client.wikiFolders.update(folder.id) { parentFolderId = folderInside.id }.save(viewer)
+
+    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
+    val exception = (result as MutationResult.Failed).exception
+    assertThat(exception).isInstanceOf(EntValidationException::class.java)
+    assertThat((exception as EntValidationException).violations.map { it.message })
+      .contains("A folder cannot be moved into itself or into a folder inside it")
+    assertThat(findFolder(folder.id).parentFolderId).isEqualTo(root.id)
+  }
+
+  @Test
+  fun `allows an update that leaves folders three deep and rejects one that goes deeper`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val secondLevel = createFolder(wiki, parent = root)
+    val thirdLevel = createFolder(wiki, parent = secondLevel)
+    val folder = createFolder(wiki, parent = root)
+
+    val tooDeep = client.wikiFolders.update(folder.id) { parentFolderId = thirdLevel.id }.save(viewer)
+    val threeDeep = client.wikiFolders.update(folder.id) { parentFolderId = secondLevel.id }.save(viewer)
+
+    assertRejectedForItsParent(tooDeep)
+    assertThat(threeDeep).isInstanceOf(MutationResult.Success::class.java)
+    assertThat(findFolder(folder.id).parentFolderId).isEqualTo(secondLevel.id)
+  }
+
+  @Test
+  fun `a rename is not judged by the move rules, even in a tree that is already too deep`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val secondLevel = createFolder(wiki, parent = root)
+    val thirdLevel = createFolder(wiki, parent = secondLevel)
+    val fourthLevel = createFolder(wiki, parent = thirdLevel)
+
+    val result = client.wikiFolders.update(fourthLevel.id) { name = "renamed" }.save(viewer)
+
+    assertThat(result).isInstanceOf(MutationResult.Success::class.java)
+    assertThat(findFolder(fourthLevel.id).name).isEqualTo("renamed")
+  }
+
+  @Test
   fun `refuses to delete a wiki's root folder`() {
     val root = createRootFolder(createWiki())
 

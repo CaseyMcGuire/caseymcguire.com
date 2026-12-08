@@ -9,6 +9,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCreateWikiResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteWikiItem
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulMoveWikiItemResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageContentResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageNameResponse
 import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
@@ -259,6 +260,78 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       FailedWikiResponse(
         errorCode = WikiErrorCode.VALIDATION_ERROR,
         userFacingErrorMessage = "A folder that still has pages or folders in it cannot be deleted",
+      )
+    )
+  }
+
+  @Test
+  fun `moveWikiItem moves a page and a folder and returns the wiki`() {
+    val wiki = createWikiAsAdmin()
+    val destinationFolder = wikiService.createWikiFolder(wiki.id, "destination", null)
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+    val page = wikiService.createWikiPage(wiki.id, "page", null)
+
+    val pageResponse = wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiPage::class, page.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, destinationFolder.id),
+      beforeSiblingId = null,
+      afterSiblingId = null,
+    )
+    val folderResponse = wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiFolder::class, folder.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, destinationFolder.id),
+      beforeSiblingId = null,
+      afterSiblingId = null,
+    )
+
+    assertThat((pageResponse as SuccessfulMoveWikiItemResponse).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(folderResponse).isInstanceOf(SuccessfulMoveWikiItemResponse::class.java)
+    assertThat(testWikis.findPage(page.id)?.parentFolderId).isEqualTo(destinationFolder.id)
+    assertThat(testWikis.findFolder(folder.id)?.parentFolderId).isEqualTo(destinationFolder.id)
+  }
+
+  @Test
+  fun `moveWikiItem reports a folder moved into itself as a validation error`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+
+    val response = wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiFolder::class, folder.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, folder.id),
+      beforeSiblingId = null,
+      afterSiblingId = null,
+    )
+
+    assertThat(response).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.VALIDATION_ERROR,
+        userFacingErrorMessage = "A folder cannot be moved into itself or into a folder inside it",
+      )
+    )
+  }
+
+  @Test
+  fun `moveWikiItem refuses a user who is not an admin`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+    val page = wikiService.createWikiPage(wiki.id, "page", null)
+    testUsers.logInAs(testUsers.createUser(role = null))
+
+    val response = wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiPage::class, page.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, folder.id),
+      beforeSiblingId = null,
+      afterSiblingId = null,
+    )
+
+    assertThat(response).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.PERMISSION_DENIED,
+        userFacingErrorMessage = "Admin access required",
       )
     )
   }

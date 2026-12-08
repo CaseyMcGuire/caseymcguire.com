@@ -11,6 +11,8 @@ class WikiFolderPolicy(
   private val requireAdminViewer: RequireAdminViewer,
   private val rootParentConsistency: RootParentConsistency,
   private val parentFolderInSameWiki: ParentFolderInSameWiki,
+  private val movedFolderStaysOutOfItsSubtree: MovedFolderStaysOutOfItsSubtree,
+  private val movedFolderWithinDepthLimit: MovedFolderWithinDepthLimit,
   private val deletedFolderIsNotRoot: DeletedFolderIsNotRoot,
   private val deletedFolderIsEmpty: DeletedFolderIsEmpty,
 ) : EntityPolicy<WikiFolder, WikiFolderPolicyScope> {
@@ -24,6 +26,7 @@ class WikiFolderPolicy(
     validation {
       create(rootParentConsistency, parentFolderInSameWiki)
       updateDerivesFromCreate()
+      update(movedFolderStaysOutOfItsSubtree, movedFolderWithinDepthLimit)
       delete(deletedFolderIsNotRoot, deletedFolderIsEmpty)
     }
   }

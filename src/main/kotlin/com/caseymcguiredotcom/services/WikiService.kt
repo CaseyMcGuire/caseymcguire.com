@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.EntClientScope
 import com.caseymcguiredotcom.ent.EntTransactionClient
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
@@ -15,7 +16,6 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
-import com.caseymcguiredotcom.repositories.wiki.WikiRepository
 import entkt.runtime.privacy.ViewerContext
 import entkt.runtime.result.EntMutationPrivacyDeniedException
 import entkt.runtime.result.EntValidationException
@@ -23,13 +23,11 @@ import entkt.runtime.result.MutationResult
 import entkt.runtime.result.TransactionResult
 import entkt.runtime.result.TransactionScope
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
 class WikiService(
   private val entClient: EntClient,
-  private val wikiRepository: WikiRepository,
   private val sessionService: SessionService,
   private val time: Time
 ) {
@@ -167,7 +165,6 @@ class WikiService(
     }
   }
 
-  @Transactional
   fun moveFolder(
     wikiId: Int,
     folderId: Int,
@@ -175,18 +172,28 @@ class WikiService(
     beforeSiblingId: WikiGlobalId?,
     afterSiblingId: WikiGlobalId?
   ): WikiFolder {
-    checkUserHasPermission()
-    wikiRepository.moveWikiFolder(
-      wikiId,
-      folderId,
-      destinationFolderId,
-      beforeSiblingId,
-      afterSiblingId
-    )
-    return fetchFolder(folderId)
+    val viewerContext = sessionService.getViewerContext()
+
+    return entClient
+      .withTransaction { tx ->
+        lockRootFolder(tx, wikiId, viewerContext)
+        requireFolderInWiki(tx, wikiId, folderId, viewerContext)
+        lockFolder(tx, destinationFolderId, viewerContext)
+          ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
+
+        val siblings = fetchChildren(tx, destinationFolderId, viewerContext)
+
+        tx.wikiFolders
+          .update(folderId) {
+            this.parentFolderId = destinationFolderId
+            this.displayOrder = calculateDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun movePage(
     wikiId: Int,
     pageId: Int,
@@ -194,25 +201,29 @@ class WikiService(
     beforeSiblingId: WikiGlobalId?,
     afterSiblingId: WikiGlobalId?
   ): WikiPage {
-    checkUserHasPermission()
-    wikiRepository.moveWikiPage(
-      wikiId,
-      pageId,
-      destinationFolderId,
-      beforeSiblingId,
-      afterSiblingId
-    )
-    return fetchWikiPage(pageId)
+    val viewerContext = sessionService.getViewerContext()
+
+    return entClient
+      .withTransaction { tx ->
+        requirePageInWiki(tx, wikiId, pageId, viewerContext)
+        lockFolder(tx, destinationFolderId, viewerContext)
+          ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
+
+        val siblings = fetchChildren(tx, destinationFolderId, viewerContext)
+
+        tx.wikiPages
+          .update(pageId) {
+            this.parentFolderId = destinationFolderId
+            this.displayOrder = calculateDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
+      .getOrThrowAppException()
   }
 
   fun getChildrenOfParentFolders(folderIds: Set<Int>): Map<Int, List<WikiNode>> {
-    val foldersByParentId = fetchChildFolders(folderIds).groupBy { it.parentFolderId }
-    val pagesByParentId = fetchChildPages(folderIds).groupBy { it.parentFolderId }
-    return folderIds.associateWith { folderId ->
-      val folderNodes = foldersByParentId[folderId].orEmpty().map { it.toWikiNode() }
-      val pageNodes = pagesByParentId[folderId].orEmpty().map { it.toWikiNode() }
-      (folderNodes + pageNodes).sortedBy { it.displayOrder }
-    }
+    return fetchChildrenByFolderId(entClient, folderIds, sessionService.getViewerContext())
   }
 
   fun getFolderById(folderId: Int): WikiFolder? {
@@ -224,7 +235,7 @@ class WikiService(
   fun getChildrenOfRootFolder(wikiId: Int): List<WikiNode> {
     val rootFolder = getRootFolderByWikiId(wikiId) ?:
       error("No root folder found for wiki $wikiId")
-    return getChildrenOfParentFolders(setOf(rootFolder.id)).getValue(rootFolder.id)
+    return fetchChildren(entClient, rootFolder.id, sessionService.getViewerContext())
   }
 
   fun getRootFolderByWikiId(wikiId: Int): WikiFolder? {
@@ -256,24 +267,130 @@ class WikiService(
       .getOrThrow()
   }
 
-  private fun fetchChildFolders(parentFolderIds: Set<Int>): List<WikiFolder> {
-    return entClient.wikiFolders
+  private fun fetchChildren(
+    client: EntClientScope,
+    folderId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): List<WikiNode> {
+    return fetchChildrenByFolderId(client, setOf(folderId), viewerContext).getValue(folderId)
+  }
+
+  private fun fetchChildrenByFolderId(
+    client: EntClientScope,
+    folderIds: Set<Int>,
+    viewerContext: ViewerContext<AppViewer>,
+  ): Map<Int, List<WikiNode>> {
+    val foldersByParentId = fetchChildFolders(client, folderIds, viewerContext).groupBy { it.parentFolderId }
+    val pagesByParentId = fetchChildPages(client, folderIds, viewerContext).groupBy { it.parentFolderId }
+
+    return folderIds.associateWith { folderId ->
+      val folderNodes = foldersByParentId[folderId].orEmpty().map { it.toWikiNode() }
+      val pageNodes = pagesByParentId[folderId].orEmpty().map { it.toWikiNode() }
+
+      (folderNodes + pageNodes).sortedBy { it.displayOrder }
+    }
+  }
+
+  private fun fetchChildFolders(
+    client: EntClientScope,
+    parentFolderIds: Set<Int>,
+    viewerContext: ViewerContext<AppViewer>,
+  ): List<WikiFolder> {
+    return client.wikiFolders
       .query {
         where(WikiFolder.parentFolderId `in` parentFolderIds)
         orderBy(WikiFolder.id.asc())
       }
-      .all(sessionService.getViewerContext())
+      .all(viewerContext)
       .getOrThrow()
   }
 
-  private fun fetchChildPages(parentFolderIds: Set<Int>): List<WikiPage> {
-    return entClient.wikiPages
+  private fun fetchChildPages(
+    client: EntClientScope,
+    parentFolderIds: Set<Int>,
+    viewerContext: ViewerContext<AppViewer>,
+  ): List<WikiPage> {
+    return client.wikiPages
       .query {
         where(WikiPage.parentFolderId `in` parentFolderIds)
         orderBy(WikiPage.id.asc())
       }
-      .all(sessionService.getViewerContext())
+      .all(viewerContext)
       .getOrThrow()
+  }
+
+  private fun calculateDisplayOrderBetween(
+    siblings: List<WikiNode>,
+    beforeSiblingId: WikiGlobalId?,
+    afterSiblingId: WikiGlobalId?,
+  ): String {
+    val beforeSibling = beforeSiblingId?.let { siblingId ->
+      findSibling(siblings, siblingId)
+        ?: error("No node found for before sibling: $siblingId")
+    }
+
+    val afterSibling = afterSiblingId?.let { siblingId ->
+      findSibling(siblings, siblingId)
+        ?: error("No node found for after sibling: $siblingId")
+    }
+
+    if (beforeSibling != null && afterSibling != null && beforeSibling.index + 1 != afterSibling.index) {
+      error("Nodes aren't siblings. beforeResult: $beforeSibling afterResult: $afterSibling")
+    }
+
+    return LexoRank.calculateMiddle(
+      beforeSibling?.value?.displayOrder,
+      afterSibling?.value?.displayOrder,
+    )
+  }
+
+  private fun findSibling(siblings: List<WikiNode>, siblingId: WikiGlobalId): IndexedValue<WikiNode>? {
+    return siblings.withIndex().find { it.value.id == siblingId.id && it.value.type == siblingId.type }
+  }
+
+  private fun TransactionScope.lockRootFolder(
+    tx: EntTransactionClient,
+    wikiId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ) {
+    tx.wikiFolders
+      .query {
+        where(WikiFolder.wikiId eq wikiId)
+        where(WikiFolder.isRoot eq true)
+      }
+      .forUpdate()
+      .firstOrNull(viewerContext)
+      .orRollback()
+  }
+
+  private fun TransactionScope.requireFolderInWiki(
+    tx: EntTransactionClient,
+    wikiId: Int,
+    folderId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ) {
+    val folder = tx.wikiFolders
+      .findById(viewerContext, folderId)
+      .orRollback()
+
+    if (folder?.wikiId != wikiId) {
+      throw EntityNotFoundException("Folder $folderId not found for wiki $wikiId")
+    }
+  }
+
+  private fun TransactionScope.requirePageInWiki(
+    tx: EntTransactionClient,
+    wikiId: Int,
+    pageId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ) {
+    val page = tx.wikiPages
+      .findById(viewerContext, pageId)
+      .orRollback()
+
+    if (page?.wikiId != wikiId) {
+      error("No page with ID: $pageId")
+    }
   }
 
   private fun TransactionScope.createRootFolder(
@@ -366,16 +483,6 @@ class WikiService(
     return PermissionDeniedException("Admin access required")
   }
 
-  private fun fetchFolder(folderId: Int): WikiFolder {
-    return getFolderById(folderId)
-      ?: error("Wiki folder $folderId not found")
-  }
-
-  private fun fetchWikiPage(pageId: Int): WikiPage {
-    return getWikiPageById(pageId)
-      ?: error("Wiki page $pageId not found")
-  }
-
   private fun resolveFolderId(wikiId: Int, providedFolderId: Int?): Int {
     return if (providedFolderId != null) {
       providedFolderId
@@ -383,9 +490,5 @@ class WikiService(
       getRootFolderByWikiId(wikiId)?.id
         ?: error("Integrity Error: Wiki $wikiId has no root folder")
     }
-  }
-
-  private fun checkUserHasPermission() {
-    sessionService.requireAdmin()
   }
 }

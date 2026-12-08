@@ -3,11 +3,14 @@ package com.caseymcguiredotcom.services
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.TestWikis
+import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.WikiPage
+import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
@@ -23,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.context.SecurityContextHolder
 import java.util.UUID
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 class WikiServiceIntegrationTest @Autowired constructor(
@@ -378,6 +382,207 @@ class WikiServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `moves a page between two siblings`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "a")
+    val secondPage = testWikis.createPage(rootFolder, displayOrder = "b")
+    val folder = testWikis.createFolder(rootFolder, displayOrder = "c")
+    val movedPage = testWikis.createPage(folder)
+
+    wikiService.movePage(
+      wikiId = rootFolder.wikiId,
+      pageId = movedPage.id,
+      destinationFolderId = rootFolder.id,
+      beforeSiblingId = WikiGlobalId(WikiNodeType.PAGE, firstPage.id),
+      afterSiblingId = WikiGlobalId(WikiNodeType.PAGE, secondPage.id),
+    )
+
+    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.type to it.id }).containsExactly(
+      WikiNodeType.PAGE to firstPage.id,
+      WikiNodeType.PAGE to movedPage.id,
+      WikiNodeType.PAGE to secondPage.id,
+      WikiNodeType.FOLDER to folder.id,
+    )
+  }
+
+  @Test
+  fun `fails to place a page next to something that is not in the destination folder`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val folder = testWikis.createFolder(rootFolder)
+    val pageInFolder = testWikis.createPage(folder)
+    val page = testWikis.createPage(rootFolder, displayOrder = "b")
+
+    assertThatThrownBy {
+      wikiService.movePage(
+        wikiId = rootFolder.wikiId,
+        pageId = page.id,
+        destinationFolderId = rootFolder.id,
+        beforeSiblingId = WikiGlobalId(WikiNodeType.PAGE, pageInFolder.id),
+        afterSiblingId = null,
+      )
+    }
+      .isInstanceOf(IllegalStateException::class.java)
+      .hasMessageContaining("No node found for before sibling")
+  }
+
+  @Test
+  fun `fails to place a page between two things that are not next to each other`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "a")
+    testWikis.createPage(rootFolder, displayOrder = "b")
+    val thirdPage = testWikis.createPage(rootFolder, displayOrder = "c")
+    val movedPage = testWikis.createPage(testWikis.createFolder(rootFolder, displayOrder = "d"))
+
+    assertThatThrownBy {
+      wikiService.movePage(
+        wikiId = rootFolder.wikiId,
+        pageId = movedPage.id,
+        destinationFolderId = rootFolder.id,
+        beforeSiblingId = WikiGlobalId(WikiNodeType.PAGE, firstPage.id),
+        afterSiblingId = WikiGlobalId(WikiNodeType.PAGE, thirdPage.id),
+      )
+    }
+      .isInstanceOf(IllegalStateException::class.java)
+      .hasMessageContaining("Nodes aren't siblings")
+  }
+
+  @Test
+  fun `fails to move a page or a folder into a folder that does not exist`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val folder = testWikis.createFolder(rootFolder)
+    val page = testWikis.createPage(rootFolder, displayOrder = "b")
+
+    assertThatThrownBy { wikiService.movePage(rootFolder.wikiId, page.id, Int.MAX_VALUE, null, null) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, folder.id, Int.MAX_VALUE, null, null) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+  }
+
+  @Test
+  fun `moves a folder into another folder`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val destinationFolder = testWikis.createFolder(rootFolder, displayOrder = "a")
+    val folder = testWikis.createFolder(rootFolder, displayOrder = "b")
+
+    val movedFolder = wikiService.moveFolder(rootFolder.wikiId, folder.id, destinationFolder.id, null, null)
+
+    assertThat(movedFolder.parentFolderId).isEqualTo(destinationFolder.id)
+    assertThat(wikiService.getChildrenOfParentFolders(setOf(destinationFolder.id))[destinationFolder.id])
+      .containsExactly(movedFolder.toWikiNode())
+  }
+
+  @Test
+  fun `refuses to move a folder into itself or into a folder inside it`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val folder = testWikis.createFolder(rootFolder)
+    val folderInside = testWikis.createFolder(folder)
+
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, folder.id, folder.id, null, null) }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("A folder cannot be moved into itself or into a folder inside it")
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, folder.id, folderInside.id, null, null) }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("A folder cannot be moved into itself or into a folder inside it")
+    assertThat(testWikis.findFolder(folder.id)).isEqualTo(folder)
+  }
+
+  @Test
+  fun `allows folders three deep and refuses a move that would go deeper`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val secondLevelFolder = testWikis.createFolder(rootFolder, displayOrder = "a")
+    val thirdLevelFolder = testWikis.createFolder(secondLevelFolder)
+    val folder = testWikis.createFolder(rootFolder, displayOrder = "b")
+    val folderWithAFolderInside = testWikis.createFolder(rootFolder, displayOrder = "c")
+    testWikis.createFolder(folderWithAFolderInside)
+
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, folder.id, thirdLevelFolder.id, null, null) }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("Folders can be nested at most 3 deep")
+    assertThatThrownBy {
+      wikiService.moveFolder(rootFolder.wikiId, folderWithAFolderInside.id, secondLevelFolder.id, null, null)
+    }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("Folders can be nested at most 3 deep")
+
+    val movedFolder = wikiService.moveFolder(rootFolder.wikiId, folder.id, secondLevelFolder.id, null, null)
+
+    assertThat(movedFolder.parentFolderId).isEqualTo(secondLevelFolder.id)
+  }
+
+  @Test
+  fun `refuses to move a wiki's root folder`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val folder = testWikis.createFolder(rootFolder)
+
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, rootFolder.id, folder.id, null, null) }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("The root folder cannot have a parent folder")
+    assertThat(testWikis.findFolder(rootFolder.id)).isEqualTo(rootFolder)
+  }
+
+  @Test
+  fun `fails to move a folder that is not in the given wiki, and refuses another wiki's folder as the destination`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val folder = testWikis.createFolder(rootFolder)
+    val otherWikisRootFolder = testWikis.createRootFolder(testWikis.createWiki())
+
+    assertThatThrownBy {
+      wikiService.moveFolder(otherWikisRootFolder.wikiId, folder.id, otherWikisRootFolder.id, null, null)
+    }
+      .isInstanceOf(EntityNotFoundException::class.java)
+      .hasMessage("Folder ${folder.id} not found for wiki ${otherWikisRootFolder.wikiId}")
+    assertThatThrownBy { wikiService.moveFolder(rootFolder.wikiId, folder.id, otherWikisRootFolder.id, null, null) }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessage("Folder ${otherWikisRootFolder.id} does not belong to wiki ${rootFolder.wikiId}")
+    assertThat(testWikis.findFolder(folder.id)).isEqualTo(folder)
+  }
+
+  @Test
+  fun `two moves that would put two folders inside each other cannot both succeed`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    repeat(5) {
+      val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+      val firstFolder = testWikis.createFolder(rootFolder, displayOrder = "a")
+      val secondFolder = testWikis.createFolder(rootFolder, displayOrder = "b")
+
+      val outcomes = runAtTheSameTime(
+        admin,
+        { wikiService.moveFolder(rootFolder.wikiId, firstFolder.id, secondFolder.id, null, null) },
+        { wikiService.moveFolder(rootFolder.wikiId, secondFolder.id, firstFolder.id, null, null) },
+      )
+
+      val parentIds = setOf(
+        testWikis.findFolder(firstFolder.id)?.parentFolderId,
+        testWikis.findFolder(secondFolder.id)?.parentFolderId,
+      )
+      assertThat(outcomes.count { it.isSuccess }).isEqualTo(1)
+      assertThat(parentIds).contains(rootFolder.id)
+    }
+  }
+
+  @Test
+  fun `two moves that would together nest folders too deep cannot both succeed`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    repeat(10) {
+      val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+      val outerFolder = testWikis.createFolder(rootFolder, displayOrder = "a")
+      val middleFolder = testWikis.createFolder(rootFolder, displayOrder = "b")
+      val innerFolder = testWikis.createFolder(rootFolder, displayOrder = "c")
+
+      val outcomes = runAtTheSameTime(
+        admin,
+        { wikiService.moveFolder(rootFolder.wikiId, innerFolder.id, middleFolder.id, null, null) },
+        { wikiService.moveFolder(rootFolder.wikiId, middleFolder.id, outerFolder.id, null, null) },
+      )
+
+      val innerIsInMiddle = testWikis.findFolder(innerFolder.id)?.parentFolderId == middleFolder.id
+      val middleIsInOuter = testWikis.findFolder(middleFolder.id)?.parentFolderId == outerFolder.id
+      assertThat(outcomes.count { it.isSuccess }).isEqualTo(1)
+      assertThat(innerIsInMiddle && middleIsInOuter).isFalse()
+    }
+  }
+
+  @Test
   fun `an anonymous viewer cannot change a wiki`() {
     val wiki = testWikis.createWiki()
     val rootFolder = testWikis.createRootFolder(wiki)
@@ -422,6 +627,26 @@ class WikiServiceIntegrationTest @Autowired constructor(
     assertThat(wikiService.createWikiPage(wiki.id, "page", rootFolder.id).wikiId).isEqualTo(wiki.id)
   }
 
+  private fun runAtTheSameTime(admin: User, vararg moves: () -> Unit): List<Result<Unit>> {
+    val startSignal = CountDownLatch(1)
+    val executor = Executors.newFixedThreadPool(moves.size)
+    try {
+      val pendingOutcomes = moves.map { move ->
+        executor.submit(
+          Callable {
+            testUsers.logInAs(admin)
+            startSignal.await()
+            runCatching { move() }
+          }
+        )
+      }
+      startSignal.countDown()
+      return pendingOutcomes.map { it.get() }
+    } finally {
+      executor.shutdown()
+    }
+  }
+
   private fun writesTo(wiki: Wiki, folder: WikiFolder, page: WikiPage): List<() -> Unit> {
     return listOf(
       { wikiService.createWiki(testWikis.generateWikiName()) },
@@ -430,6 +655,8 @@ class WikiServiceIntegrationTest @Autowired constructor(
       { wikiService.updateWikiPage(page.id, "name", "content") },
       { wikiService.updateWikiPageName(page.id, "name") },
       { wikiService.updateWikiFolderName(folder.id, "name") },
+      { wikiService.movePage(wiki.id, page.id, folder.id, null, null) },
+      { wikiService.moveFolder(wiki.id, folder.id, folder.parentFolderId!!, null, null) },
       { wikiService.deletePage(page.id) },
       { wikiService.deleteFolder(folder.id) },
     )
