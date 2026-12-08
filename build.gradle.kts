@@ -7,7 +7,7 @@ val kotlinVersion = "2.2.21"
 val jooqVersion = "3.20.8"
 val postgresVersion = "42.7.8"
 val testcontainersVersion = "1.21.4"
-val entktVersion = "0.1.0-alpha.7"
+val entktVersion = "0.1.0-alpha.8"
 val migrationScriptPath = "com.caseymcguiredotcom.scripts.GenerateMigrationScriptKt"
 
 plugins {
@@ -26,7 +26,7 @@ plugins {
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
   id("io.github.caseymcguire.spa-routing") version "0.6.0"
-  id("io.entkt.flyway") version "0.1.0-alpha.7"
+  id("io.entkt.flyway") version "0.1.0-alpha.8"
   id("java")
 }
 

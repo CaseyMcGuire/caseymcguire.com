@@ -1,14 +1,14 @@
 package com.caseymcguiredotcom.ent.policies
 
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
-import com.caseymcguiredotcom.ent.WikiFolderCreateValidationRule
 import com.caseymcguiredotcom.ent.WikiFolderWriteCandidate
 import entkt.runtime.validation.ValidationDecision
+import entkt.runtime.validation.ValidationRule
 import entkt.runtime.validation.ValidationRuleContext
 import org.springframework.stereotype.Component
 
 @Component
-class RootParentConsistency : WikiFolderCreateValidationRule {
+class RootParentConsistency : ValidationRule<ReadOnlyEntClient, WikiFolderWriteCandidate> {
   override fun validate(
     context: ValidationRuleContext<ReadOnlyEntClient>,
     item: WikiFolderWriteCandidate,

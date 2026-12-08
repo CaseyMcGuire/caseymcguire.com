@@ -1,14 +1,14 @@
 package com.caseymcguiredotcom.ent.policies
 
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
-import com.caseymcguiredotcom.ent.WorkoutSetCreateValidationRule
 import com.caseymcguiredotcom.ent.WorkoutSetWriteCandidate
 import entkt.runtime.validation.ValidationDecision
+import entkt.runtime.validation.ValidationRule
 import entkt.runtime.validation.ValidationRuleContext
 import org.springframework.stereotype.Component
 
 @Component
-class NewSetHasExercise : WorkoutSetCreateValidationRule {
+class NewSetHasExercise : ValidationRule<ReadOnlyEntClient, WorkoutSetWriteCandidate> {
   override fun validate(
     context: ValidationRuleContext<ReadOnlyEntClient>,
     item: WorkoutSetWriteCandidate,

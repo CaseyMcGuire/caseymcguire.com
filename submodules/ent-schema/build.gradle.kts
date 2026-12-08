@@ -10,7 +10,7 @@ repositories {
 }
 
 dependencies {
-  implementation("io.entkt:schema:0.1.0-alpha.7")
+  implementation("io.entkt:schema:0.1.0-alpha.8")
 }
 
 java {

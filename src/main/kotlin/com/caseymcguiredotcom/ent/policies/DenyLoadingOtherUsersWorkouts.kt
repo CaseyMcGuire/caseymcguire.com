@@ -3,13 +3,13 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
 import com.caseymcguiredotcom.ent.Workout
-import com.caseymcguiredotcom.ent.WorkoutLoadPrivacyRule
 import entkt.runtime.privacy.PrivacyDecision
+import entkt.runtime.privacy.PrivacyRule
 import entkt.runtime.privacy.PrivacyRuleContext
 import org.springframework.stereotype.Component
 
 @Component
-class DenyLoadingOtherUsersWorkouts : WorkoutLoadPrivacyRule {
+class DenyLoadingOtherUsersWorkouts : PrivacyRule<AppViewer, ReadOnlyEntClient, Workout> {
   override fun run(
     context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>,
     item: Workout,

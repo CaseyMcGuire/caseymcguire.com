@@ -3,13 +3,13 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
 import com.caseymcguiredotcom.ent.User
-import com.caseymcguiredotcom.ent.UserLoadPrivacyRule
 import entkt.runtime.privacy.PrivacyDecision
+import entkt.runtime.privacy.PrivacyRule
 import entkt.runtime.privacy.PrivacyRuleContext
 import org.springframework.stereotype.Component
 
 @Component
-class AllowOwnUser : UserLoadPrivacyRule {
+class AllowOwnUser : PrivacyRule<AppViewer, ReadOnlyEntClient, User> {
   override fun run(
     context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>,
     item: User,

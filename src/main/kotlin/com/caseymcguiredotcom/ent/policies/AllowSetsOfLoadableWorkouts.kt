@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.ReadOnlyEntClient
 import com.caseymcguiredotcom.ent.Workout
 import com.caseymcguiredotcom.ent.WorkoutSet
-import com.caseymcguiredotcom.ent.WorkoutSetLoadBatchPrivacyRule
+import entkt.runtime.privacy.BatchPrivacyRule
 import entkt.runtime.privacy.PrivacyDecision
 import entkt.runtime.privacy.PrivacyRuleContext
 import entkt.runtime.result.deniedAsNull
@@ -13,7 +13,7 @@ import entkt.runtime.rule.RuleDecisions
 import org.springframework.stereotype.Component
 
 @Component
-class AllowSetsOfLoadableWorkouts : WorkoutSetLoadBatchPrivacyRule {
+class AllowSetsOfLoadableWorkouts : BatchPrivacyRule<AppViewer, ReadOnlyEntClient, WorkoutSet> {
   override fun runBatch(
     context: PrivacyRuleContext<AppViewer, ReadOnlyEntClient>,
     batch: RuleBatch<WorkoutSet>,
