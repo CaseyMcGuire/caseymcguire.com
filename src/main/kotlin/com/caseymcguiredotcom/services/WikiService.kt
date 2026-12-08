@@ -1,14 +1,27 @@
 package com.caseymcguiredotcom.services
 
+import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.EntTransactionClient
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.WikiPage
 import com.caseymcguiredotcom.graphql.query.WikiGlobalId
-import com.caseymcguiredotcom.lib.exceptions.DuplicateEntityException
+import com.caseymcguiredotcom.lib.LexoRank
+import com.caseymcguiredotcom.lib.Time
+import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
+import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.repositories.wiki.WikiRepository
+import entkt.runtime.privacy.ViewerContext
+import entkt.runtime.result.EntMutationPrivacyDeniedException
+import entkt.runtime.result.EntValidationException
+import entkt.runtime.result.MutationResult
+import entkt.runtime.result.TransactionResult
+import entkt.runtime.result.TransactionScope
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -17,7 +30,8 @@ import java.util.UUID
 class WikiService(
   private val entClient: EntClient,
   private val wikiRepository: WikiRepository,
-  private val sessionService: SessionService
+  private val sessionService: SessionService,
+  private val time: Time
 ) {
   fun getWikiByName(name: String): Wiki? {
     return entClient.wikis.indexes
@@ -32,79 +46,125 @@ class WikiService(
       .getOrThrow()
   }
 
-  @Transactional
   fun updateWikiPage(
     pageId: Int,
     name: String,
     content: String
   ): WikiPage {
-    checkUserHasPermission()
-    wikiRepository.updateWikiPageContent(pageId, name, content)
-    return fetchWikiPage(pageId)
+    return entClient.wikiPages
+      .update(pageId) {
+        this.name = name
+        this.content = content
+        this.updatedAt = time.now().toInstant()
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun updateWikiPageName(
     pageId: Int,
     name: String
   ): WikiPage {
-    checkUserHasPermission()
-    wikiRepository.updateWikiPageName(pageId, name)
-    return fetchWikiPage(pageId)
+    return entClient.wikiPages
+      .update(pageId) {
+        this.name = name
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun updateWikiFolderName(
     folderId: Int,
     name: String
   ): WikiFolder {
-    checkUserHasPermission()
-    wikiRepository.updateWikiFolderName(folderId, name)
-    return fetchFolder(folderId)
+    return entClient.wikiFolders
+      .update(folderId) {
+        this.name = name
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun createWiki(name: String): Wiki {
-    checkUserHasPermission()
-    val existingWiki = getWikiByName(name)
-    if (existingWiki != null) {
-      throw DuplicateEntityException("Wiki with name \"$name\" already exists")
-    }
-    val wikiId = wikiRepository.createWiki(name)
-    val uuid = UUID.randomUUID().toString()
-    wikiRepository.createRootFolder(uuid, wikiId)
-    return fetchWiki(wikiId)
+    val viewerContext = sessionService.getViewerContext()
+    return entClient
+      .withTransaction { tx ->
+        val wiki = tx.wikis
+          .create(name = name)
+          .saveAndLoad(viewerContext)
+          .orRollback()
+        createRootFolder(tx, wiki, viewerContext)
+        wiki
+      }
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun createWikiFolder(wikiId: Int, folderName: String, parentFolderId: Int?): WikiFolder {
-    checkUserHasPermission()
-    val folderId = wikiRepository.createWikiFolder(wikiId, folderName, resolveFolderId(wikiId, parentFolderId))
-    return fetchFolder(folderId)
+    val viewerContext = sessionService.getViewerContext()
+    val resolvedParentFolderId = resolveFolderId(wikiId, parentFolderId)
+    return entClient
+      .withTransaction { tx ->
+        lockFolder(tx, resolvedParentFolderId, viewerContext)
+          ?: throw EntityNotFoundException("Folder $resolvedParentFolderId not found")
+        val childDisplayOrders = fetchChildDisplayOrders(tx, wikiId, resolvedParentFolderId, viewerContext)
+        tx.wikiFolders
+          .create(
+            name = folderName,
+            displayOrder = LexoRank.calculateNext(childDisplayOrders.maxOrNull()),
+            wikiId = wikiId,
+          ) {
+            this.parentFolderId = resolvedParentFolderId
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int?): WikiPage {
-    checkUserHasPermission()
-    val pageId = wikiRepository.createWikiPage(wikiId, pageName, resolveFolderId(wikiId, parentFolderId))
-    return fetchWikiPage(pageId)
+    val viewerContext = sessionService.getViewerContext()
+    val resolvedParentFolderId = resolveFolderId(wikiId, parentFolderId)
+    return entClient
+      .withTransaction { tx ->
+        lockFolder(tx, resolvedParentFolderId, viewerContext)
+          ?: throw EntityNotFoundException("Folder $resolvedParentFolderId not found")
+        val childDisplayOrders = fetchChildDisplayOrders(tx, wikiId, resolvedParentFolderId, viewerContext)
+        val now = time.now().toInstant()
+        tx.wikiPages
+          .create(
+            name = pageName,
+            content = "",
+            displayOrder = LexoRank.calculateNext(childDisplayOrders.maxOrNull()),
+            createdAt = now,
+            updatedAt = now,
+            wikiId = wikiId,
+            parentFolderId = resolvedParentFolderId,
+          )
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun deleteFolder(folderId: Int) {
-    checkUserHasPermission()
-    val isRoot = getFolderById(folderId)?.isRoot
-      ?: return
-    if (isRoot) {
-      error("Attempting to delete root folder $folderId")
-    }
-    wikiRepository.deleteFolderIfEmpty(folderId)
+    val viewerContext = sessionService.getViewerContext()
+    entClient
+      .withTransaction { tx ->
+        lockFolder(tx, folderId, viewerContext)
+        tx.wikiFolders
+          .deleteById(viewerContext, folderId)
+          .orRollback()
+      }
+      .getOrThrowAppException()
   }
 
-  @Transactional
   fun deletePage(pageId: Int) {
-    checkUserHasPermission()
-    wikiRepository.deletePage(pageId)
+    val wasDeleted = entClient.wikiPages
+      .deleteById(sessionService.getViewerContext(), pageId)
+      .getOrThrowAppException()
+    if (!wasDeleted) {
+      error("No page with id: $pageId")
+    }
   }
 
   @Transactional
@@ -216,9 +276,94 @@ class WikiService(
       .getOrThrow()
   }
 
-  private fun fetchWiki(wikiId: Int): Wiki {
-    return getWikiById(wikiId)
-      ?: error("Wiki $wikiId not found")
+  private fun TransactionScope.createRootFolder(
+    tx: EntTransactionClient,
+    wiki: Wiki,
+    viewerContext: ViewerContext<AppViewer>,
+  ) {
+    tx.wikiFolders
+      .create(
+        name = UUID.randomUUID().toString(),
+        displayOrder = "a",
+        wikiId = wiki.id,
+      ) {
+        isRoot = true
+      }
+      .save(viewerContext)
+      .orRollback()
+  }
+
+  private fun TransactionScope.lockFolder(
+    tx: EntTransactionClient,
+    folderId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): WikiFolder? {
+    return tx.wikiFolders
+      .query {
+        where(WikiFolder.id eq folderId)
+      }
+      .forUpdate()
+      .firstOrNull(viewerContext)
+      .orRollback()
+  }
+
+  private fun TransactionScope.fetchChildDisplayOrders(
+    tx: EntTransactionClient,
+    wikiId: Int,
+    parentFolderId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): List<String> {
+
+    val childFolders = tx.wikiFolders
+      .query {
+        where(WikiFolder.wikiId eq wikiId)
+        where(WikiFolder.parentFolderId eq parentFolderId)
+      }
+      .all(viewerContext)
+      .orRollback()
+
+    val childPages = tx.wikiPages
+      .query {
+        where(WikiPage.wikiId eq wikiId)
+        where(WikiPage.parentFolderId eq parentFolderId)
+      }
+      .all(viewerContext)
+      .orRollback()
+
+    return childFolders.map { it.displayOrder } + childPages.map { it.displayOrder }
+  }
+
+  private fun <T> MutationResult<T>.getOrThrowAppException(): T {
+    if (this is MutationResult.Failed) {
+      throw toAppException(exception)
+    }
+    return getOrThrow()
+  }
+
+  private fun <T> TransactionResult<T>.getOrThrowAppException(): T {
+    if (this is TransactionResult.Failed && isRefusal(exception)) {
+      throw toAppException(exception)
+    }
+    return getOrThrow()
+  }
+
+  private fun isRefusal(exception: Exception): Boolean {
+    return exception is EntMutationPrivacyDeniedException || exception is EntValidationException
+  }
+
+  private fun toAppException(exception: Exception): Exception {
+    return when (exception) {
+      is EntMutationPrivacyDeniedException -> buildAccessException()
+      is EntValidationException -> InvalidInputException(exception.violations.first().message)
+      else -> exception
+    }
+  }
+
+  private fun buildAccessException(): Exception {
+    if (sessionService.getLoggedInUserId() == null) {
+      return UserNotLoggedInException()
+    }
+    return PermissionDeniedException("Admin access required")
   }
 
   private fun fetchFolder(folderId: Int): WikiFolder {

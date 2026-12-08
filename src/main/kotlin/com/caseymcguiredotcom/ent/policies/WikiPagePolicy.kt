@@ -7,10 +7,20 @@ import entkt.runtime.privacy.allowAll
 import org.springframework.stereotype.Component
 
 @Component
-class WikiPagePolicy : EntityPolicy<WikiPage, WikiPagePolicyScope> {
+class WikiPagePolicy(
+  private val requireAdminViewer: RequireAdminViewer,
+  private val pageFolderInSameWiki: PageFolderInSameWiki,
+) : EntityPolicy<WikiPage, WikiPagePolicyScope> {
   override fun configure(scope: WikiPagePolicyScope) = scope.run {
     privacy {
       load(allowAll)
+      create(requireAdminViewer)
+      update(requireAdminViewer)
+      delete(requireAdminViewer)
+    }
+    validation {
+      create(pageFolderInSameWiki)
+      updateDerivesFromCreate()
     }
   }
 }

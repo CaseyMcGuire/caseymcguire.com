@@ -8,15 +8,23 @@ import org.springframework.stereotype.Component
 
 @Component
 class WikiFolderPolicy(
+  private val requireAdminViewer: RequireAdminViewer,
   private val rootParentConsistency: RootParentConsistency,
+  private val parentFolderInSameWiki: ParentFolderInSameWiki,
+  private val deletedFolderIsNotRoot: DeletedFolderIsNotRoot,
+  private val deletedFolderIsEmpty: DeletedFolderIsEmpty,
 ) : EntityPolicy<WikiFolder, WikiFolderPolicyScope> {
   override fun configure(scope: WikiFolderPolicyScope) = scope.run {
     privacy {
       load(allowAll)
+      create(requireAdminViewer)
+      update(requireAdminViewer)
+      delete(requireAdminViewer)
     }
     validation {
-      create(rootParentConsistency)
+      create(rootParentConsistency, parentFolderInSameWiki)
       updateDerivesFromCreate()
+      delete(deletedFolderIsNotRoot, deletedFolderIsEmpty)
     }
   }
 }

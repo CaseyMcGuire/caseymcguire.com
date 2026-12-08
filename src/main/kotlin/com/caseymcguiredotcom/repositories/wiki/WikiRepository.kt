@@ -4,17 +4,13 @@ import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
 import com.caseymcguiredotcom.graphql.query.WikiFetcher
 import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.lib.LexoRank
-import com.caseymcguiredotcom.lib.Time
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import generated.jooq.tables.pojos.WikiFoldersTableRow
 import generated.jooq.tables.pojos.WikiPagesTableRow
-import generated.jooq.tables.pojos.WikisTableRow
-import generated.jooq.tables.references.WIKIS
 import generated.jooq.tables.references.WIKI_FOLDERS
 import generated.jooq.tables.references.WIKI_PAGES
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Propagation
@@ -23,8 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Repository
 class WikiRepository(
-  private val context: DSLContext,
-  private val time: Time
+  private val context: DSLContext
 ) {
 
   private val log = LoggerFactory.getLogger(WikiFetcher::class.java)
@@ -32,156 +27,6 @@ class WikiRepository(
   companion object {
     const val MAX_DEPTH = 3
     const val MAX_TRAVERSAL_LIMIT = 100
-  }
-
-  @Transactional(propagation = Propagation.MANDATORY)
-  fun createWiki(name: String): Int {
-    val wiki = context
-      .insertInto(WIKIS)
-      .set(WIKIS.NAME, name)
-      .returning()
-      .fetchOneInto(WikisTableRow::class.java)
-      ?: error("Unable to create wiki")
-
-    return wiki.id ?: error("Wiki ID is null")
-  }
-
-  @Transactional(propagation = Propagation.MANDATORY)
-  fun deleteFolderIfEmpty(folderId: Int) {
-    lockFolder(folderId)
-    val children = getChildrenOfParentFolder(folderId)
-    if (children.isNotEmpty()) {
-      error("Attempting to delete non-empty folder $folderId")
-    }
-    val numDeleted = context.deleteFrom(WIKI_FOLDERS)
-      .where(WIKI_FOLDERS.ID.eq(folderId))
-      .execute()
-    if (numDeleted == 0) {
-      error("Unable to delete folder with ID: $folderId")
-    }
-  }
-
-  fun deletePage(pageId: Int) {
-    val numDeleted = context.deleteFrom(WIKI_PAGES)
-      .where(WIKI_PAGES.ID.eq(pageId))
-      .execute()
-    if (numDeleted == 0) {
-      error("No page with id: $pageId")
-    }
-  }
-
-  @Transactional(propagation = Propagation.MANDATORY)
-  fun createRootFolder(name: String, wikiId: Int) {
-    context
-      .insertInto(WIKI_FOLDERS)
-      .set(WIKI_FOLDERS.NAME, name)
-      .set(WIKI_FOLDERS.WIKI_ID, wikiId)
-      .set(WIKI_FOLDERS.DISPLAY_ORDER, "a")
-      .set(WIKI_FOLDERS.IS_ROOT, true)
-      .returning()
-      .fetchOneInto(WikiFoldersTableRow::class.java)
-      ?: error("Unable to create root folder")
-  }
-
-  @Transactional(propagation = Propagation.MANDATORY)
-  fun createWikiFolder(wikiId: Int, folderName: String, parentFolderId: Int): Int {
-    lockFolder(wikiId, parentFolderId)
-
-    val nextOrder = getNextDisplayOrderForFolder(wikiId, parentFolderId)
-    val folder = context
-      .insertInto(WIKI_FOLDERS)
-      .set(WIKI_FOLDERS.WIKI_ID, wikiId)
-      .set(WIKI_FOLDERS.NAME, folderName)
-      .set(WIKI_FOLDERS.PARENT_FOLDER_ID, parentFolderId)
-      .set(WIKI_FOLDERS.DISPLAY_ORDER, nextOrder)
-      .returning()
-      .fetchOneInto(WikiFoldersTableRow::class.java)
-      ?: error("Wiki folder not found")
-
-    return folder.id ?: error("Wiki folder ID is null")
-  }
-
-  fun updateWikiPageContent(
-    pageId: Int,
-    name: String,
-    content: String
-  ) {
-    context.update(WIKI_PAGES)
-      .set(WIKI_PAGES.CONTENT, content)
-      .set(WIKI_PAGES.NAME, name)
-      .set(WIKI_PAGES.UPDATED_AT, time.now())
-      .where(WIKI_PAGES.ID.eq(pageId))
-      .returning()
-      .fetchOneInto(WikiPagesTableRow::class.java)
-      ?: error("Unable to update content for page: $pageId")
-  }
-
-  fun updateWikiPageName(
-    pageId: Int,
-    title: String
-  ) {
-    context.update(WIKI_PAGES)
-      .set(WIKI_PAGES.NAME, title)
-      .where(WIKI_PAGES.ID.eq(pageId))
-      .returning()
-      .fetchOneInto(WikiPagesTableRow::class.java)
-      ?: error("Unable to update content for page: $pageId")
-  }
-
-  fun updateWikiFolderName(
-    folderId: Int,
-    title: String
-  ) {
-    context.update(WIKI_FOLDERS)
-      .set(WIKI_FOLDERS.NAME, title)
-      .where(WIKI_FOLDERS.ID.eq(folderId))
-      .returning()
-      .fetchOneInto(WikiFoldersTableRow::class.java)
-      ?: error("Unable to update content for page: $folderId")
-  }
-
-  fun getNextDisplayOrderForFolder(wikiId: Int, parentFolderId: Int): String {
-    val maxPageOrder = context.select(DSL.max(WIKI_PAGES.DISPLAY_ORDER))
-      .from(WIKI_PAGES)
-      .where(
-        WIKI_PAGES.WIKI_ID.eq(wikiId),
-        WIKI_PAGES.PARENT_FOLDER_FK_ID.eq(parentFolderId)
-      )
-      .fetchOneInto(String::class.java)
-
-    val maxFolderOrder = context.select(DSL.max(WIKI_FOLDERS.DISPLAY_ORDER))
-      .from(WIKI_FOLDERS)
-      .where(
-        WIKI_FOLDERS.WIKI_ID.eq(wikiId),
-        WIKI_FOLDERS.PARENT_FOLDER_ID.eq(parentFolderId),
-      )
-      .fetchOneInto(String::class.java)
-
-    val maxOrder = listOfNotNull(maxPageOrder, maxFolderOrder).maxOrNull()
-    return LexoRank.calculateNext(maxOrder)
-  }
-
-  @Transactional(propagation = Propagation.MANDATORY)
-  fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int): Int {
-    validateFolderIsInWiki(wikiId, parentFolderId)
-
-    lockFolder(wikiId, parentFolderId)
-
-    val nextOrder = getNextDisplayOrderForFolder(wikiId, parentFolderId)
-    val now = time.now()
-    val page = context
-      .insertInto(WIKI_PAGES)
-      .set(WIKI_PAGES.WIKI_ID, wikiId)
-      .set(WIKI_PAGES.NAME, pageName)
-      .set(WIKI_PAGES.PARENT_FOLDER_FK_ID, parentFolderId)
-      .set(WIKI_PAGES.CONTENT, "")
-      .set(WIKI_PAGES.DISPLAY_ORDER, nextOrder)
-      .set(WIKI_PAGES.CREATED_AT, now)
-      .set(WIKI_PAGES.UPDATED_AT, now)
-      .returning()
-      .fetchOneInto(WikiPagesTableRow::class.java)
-      ?: error("Wiki page not found")
-    return page.id ?: error("Wiki page ID is null")
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -445,16 +290,6 @@ class WikiRepository(
     if (folderWikiId != wikiId) {
       throw InvalidInputException("Folder $folderId does not belong to wiki $wikiId")
     }
-  }
-
-  private fun lockFolder(folderId: Int) {
-    context
-      .selectFrom(WIKI_FOLDERS)
-      .where(
-        WIKI_FOLDERS.ID.eq(folderId)
-      )
-      .forUpdate()
-      .fetchOne() ?: throw EntityNotFoundException("Folder $folderId not found")
   }
 
   private fun lockFolder(wikiId: Int, folderId: Int) {

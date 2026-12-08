@@ -1,10 +1,14 @@
 package com.caseymcguiredotcom.ent.policies
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.TestWikis
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
+import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
+import entkt.runtime.result.EntMutationPrivacyDeniedException
 import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
 import org.assertj.core.api.Assertions.assertThat
@@ -17,6 +21,9 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   private val viewer = ViewerContext.privacyBypass_DANGEROUS("WikiFolderPolicyIntegrationTest")
+
+  private val testUsers = TestUsers(client)
+  private val testWikis = TestWikis(client)
 
   @Test
   fun `saves a root folder without a parent and another folder with one`() {
@@ -40,12 +47,12 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects a root folder that is created with a parent`() {
-    val otherRoot = createRootFolder(createWiki())
     val wiki = createWiki()
+    val existingRoot = createRootFolder(wiki)
 
     val result = client.wikiFolders.create(name = "root", displayOrder = "a", wikiId = wiki.id) {
       isRoot = true
-      parentFolderId = otherRoot.id
+      parentFolderId = existingRoot.id
     }.save(viewer)
 
     assertRejectedForItsParent(result)
@@ -75,6 +82,120 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
     assertThat(findFolder(child.id).parentFolderId).isEqualTo(root.id)
   }
 
+  @Test
+  fun `an admin can create, rename and delete a folder`() {
+    val adminContext = testUsers.viewerContextFor(testUsers.createUser(role = Role.ADMIN))
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+
+    val folder = client.wikiFolders
+      .create(name = "folder", displayOrder = "a", wikiId = wiki.id) {
+        parentFolderId = root.id
+      }
+      .saveAndLoad(adminContext)
+      .getOrThrow()
+    val renamedFolder = client.wikiFolders
+      .update(folder.id) {
+        name = "renamed"
+      }
+      .saveAndLoad(adminContext)
+      .getOrThrow()
+    val wasDeleted = client.wikiFolders.deleteById(adminContext, folder.id).getOrThrow()
+
+    assertThat(renamedFolder.name).isEqualTo("renamed")
+    assertThat(wasDeleted).isTrue()
+    assertThat(testWikis.findFolder(folder.id)).isNull()
+  }
+
+  @Test
+  fun `a user who is not an admin cannot create, rename or delete a folder`() {
+    val userContext = testUsers.viewerContextFor(testUsers.createUser(role = null))
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val folder = createFolder(wiki, parent = root)
+
+    val createResult = client.wikiFolders
+      .create(name = "folder", displayOrder = "b", wikiId = wiki.id) {
+        parentFolderId = root.id
+      }
+      .save(userContext)
+    val renameResult = client.wikiFolders
+      .update(folder.id) {
+        name = "renamed"
+      }
+      .save(userContext)
+    val deleteResult = client.wikiFolders.deleteById(userContext, folder.id)
+
+    assertDenied(createResult)
+    assertDenied(renameResult)
+    assertDenied(deleteResult)
+    assertThat(findFolder(folder.id)).isEqualTo(folder)
+  }
+
+  @Test
+  fun `rejects a folder whose parent is in another wiki`() {
+    val otherWikisRoot = createRootFolder(createWiki())
+    val wiki = createWiki()
+
+    val result = client.wikiFolders.create(name = "folder", displayOrder = "a", wikiId = wiki.id) {
+      parentFolderId = otherWikisRoot.id
+    }.save(viewer)
+
+    assertRejectedForItsParent(result)
+  }
+
+  @Test
+  fun `rejects a folder whose parent does not exist`() {
+    val wiki = createWiki()
+
+    val result = client.wikiFolders.create(name = "folder", displayOrder = "a", wikiId = wiki.id) {
+      parentFolderId = Int.MAX_VALUE
+    }.save(viewer)
+
+    assertRejectedForItsParent(result)
+  }
+
+  @Test
+  fun `rejects an update that puts a folder under another wiki's folder`() {
+    val otherWikisRoot = createRootFolder(createWiki())
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val child = createFolder(wiki, parent = root)
+
+    val result = client.wikiFolders.update(child.id) { parentFolderId = otherWikisRoot.id }.save(viewer)
+
+    assertRejectedForItsParent(result)
+    assertThat(findFolder(child.id).parentFolderId).isEqualTo(root.id)
+  }
+
+  @Test
+  fun `refuses to delete a wiki's root folder`() {
+    val root = createRootFolder(createWiki())
+
+    val result = client.wikiFolders.deleteById(viewer, root.id)
+
+    assertInvalid(result)
+    assertThat(findFolder(root.id)).isEqualTo(root)
+  }
+
+  @Test
+  fun `refuses to delete a folder that still has a folder or a page in it`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val folderWithFolder = createFolder(wiki, parent = root)
+    createFolder(wiki, parent = folderWithFolder)
+    val folderWithPage = createFolder(wiki, parent = root)
+    testWikis.createPage(folderWithPage)
+
+    val folderResult = client.wikiFolders.deleteById(viewer, folderWithFolder.id)
+    val pageResult = client.wikiFolders.deleteById(viewer, folderWithPage.id)
+
+    assertInvalid(folderResult)
+    assertInvalid(pageResult)
+    assertThat(findFolder(folderWithFolder.id)).isEqualTo(folderWithFolder)
+    assertThat(findFolder(folderWithPage.id)).isEqualTo(folderWithPage)
+  }
+
   private fun createWiki(): Wiki =
     client.wikis.create(name = "wiki-${UUID.randomUUID()}").saveAndLoad(viewer).getOrThrow()
 
@@ -90,6 +211,17 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
   private fun findFolder(id: Int): WikiFolder =
     client.wikiFolders.findById(viewer, id).getOrThrow() ?: error("Folder $id not found")
+
+  private fun assertDenied(result: MutationResult<*>) {
+    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
+    assertThat((result as MutationResult.Failed).exception)
+      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
+  }
+
+  private fun assertInvalid(result: MutationResult<*>) {
+    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
+    assertThat((result as MutationResult.Failed).exception).isInstanceOf(EntValidationException::class.java)
+  }
 
   private fun assertRejectedForItsParent(result: MutationResult<Unit>) {
     assertThat(result).isInstanceOf(MutationResult.Failed::class.java)

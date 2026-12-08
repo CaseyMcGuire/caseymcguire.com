@@ -2,9 +2,16 @@ package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.TestWikis
+import com.caseymcguiredotcom.codegen.graphql.types.FailedWikiResponse
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCreateWikiResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteWikiItem
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageContentResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageNameResponse
+import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
 import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
@@ -33,6 +40,7 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   private val testUsers = TestUsers(entClient)
+  private val testWikis = TestWikis(entClient)
 
   @AfterEach
   fun logOut() {
@@ -112,6 +120,146 @@ class WikiFetcherIntegrationTest @Autowired constructor(
         name = "page",
         content = "",
       ),
+    )
+  }
+
+  @Test
+  fun `createWiki returns the new wiki to an admin`() {
+    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    val name = generateWikiName()
+
+    val response = wikiFetcher.createWiki(name)
+
+    assertThat((response as SuccessfulCreateWikiResponse).wiki.name).isEqualTo(name)
+  }
+
+  @Test
+  fun `createWiki tells an anonymous viewer they are not signed in`() {
+    val response = wikiFetcher.createWiki(generateWikiName())
+
+    assertThat(response).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.NOT_AUTHENTICATED,
+        userFacingErrorMessage = "User not logged in",
+      )
+    )
+  }
+
+  @Test
+  fun `createWiki refuses a user who is not an admin`() {
+    testUsers.logInAs(testUsers.createUser(role = null))
+
+    val response = wikiFetcher.createWiki(generateWikiName())
+
+    assertThat(response).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.PERMISSION_DENIED,
+        userFacingErrorMessage = "Admin access required",
+      )
+    )
+  }
+
+  @Test
+  fun `createWiki reports a name that is taken as a validation error`() {
+    val wiki = createWikiAsAdmin()
+
+    val response = wikiFetcher.createWiki(wiki.name)
+
+    assertThat(response).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.VALIDATION_ERROR,
+        userFacingErrorMessage = "Wiki with name \"${wiki.name}\" already exists",
+      )
+    )
+  }
+
+  @Test
+  fun `creating a page or a folder under another wiki's folder is a validation error`() {
+    val wiki = createWikiAsAdmin()
+    val otherWikisFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val expectedResponse = FailedWikiResponse(
+      errorCode = WikiErrorCode.VALIDATION_ERROR,
+      userFacingErrorMessage = "Folder ${otherWikisFolder.id} does not belong to wiki ${wiki.id}",
+    )
+
+    val pageResponse = wikiFetcher.createWikiPage(
+      pageName = "page",
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      folderId = toGlobalId(GqlWikiFolder::class, otherWikisFolder.id),
+    )
+    val folderResponse = wikiFetcher.createWikiFolder(
+      folderName = "folder",
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      folderId = otherWikisFolder.id.toString(),
+    )
+
+    assertThat(pageResponse).isEqualTo(expectedResponse)
+    assertThat(folderResponse).isEqualTo(expectedResponse)
+  }
+
+  @Test
+  fun `updateWikiPageContent and updateWikiPageOrFolderName return what they changed`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+    val page = wikiService.createWikiPage(wiki.id, "page", null)
+
+    val contentResponse = wikiFetcher.updateWikiPageContent(
+      pageId = toGlobalId(GqlWikiPage::class, page.id),
+      name = "edited page",
+      content = "edited content",
+    )
+    val folderNameResponse = wikiFetcher.updateWikiPageOrFolderName(
+      id = toGlobalId(GqlWikiFolder::class, folder.id),
+      name = "renamed folder",
+    )
+
+    assertThat((contentResponse as SuccessfulUpdateWikiPageContentResponse).wikiPage).isEqualTo(
+      GqlWikiPage(
+        id = toGlobalId(GqlWikiPage::class, page.id),
+        name = "edited page",
+        content = "edited content",
+      )
+    )
+    assertThat((folderNameResponse as SuccessfulUpdateWikiPageNameResponse).wikiNode).isEqualTo(
+      GqlWikiFolder(
+        id = toGlobalId(GqlWikiFolder::class, folder.id),
+        name = "renamed folder",
+      )
+    )
+  }
+
+  @Test
+  fun `deleteWikiItem deletes a page and returns its wiki`() {
+    val wiki = createWikiAsAdmin()
+    val page = wikiService.createWikiPage(wiki.id, "page", null)
+
+    val response = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiPage::class, page.id))
+
+    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(testWikis.findPage(page.id)).isNull()
+  }
+
+  @Test
+  fun `deleteWikiItem reports the root folder and a folder with contents as validation errors`() {
+    val wiki = createWikiAsAdmin()
+    val rootFolder = wikiService.getRootFolderByWikiId(wiki.id)!!
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+    wikiService.createWikiPage(wiki.id, "page", folder.id)
+
+    val rootResponse = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, rootFolder.id))
+    val folderResponse = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, folder.id))
+
+    assertThat(rootResponse).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.VALIDATION_ERROR,
+        userFacingErrorMessage = "A wiki's root folder cannot be deleted",
+      )
+    )
+    assertThat(folderResponse).isEqualTo(
+      FailedWikiResponse(
+        errorCode = WikiErrorCode.VALIDATION_ERROR,
+        userFacingErrorMessage = "A folder that still has pages or folders in it cannot be deleted",
+      )
     )
   }
 
