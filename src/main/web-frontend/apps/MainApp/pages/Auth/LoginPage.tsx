@@ -4,7 +4,8 @@ import {postWithCsrfAndRedirect} from "components/csrf/CsrfUtils";
 import Page from "apps/MainApp/components/Page";
 import * as stylex from '@stylexjs/stylex';
 import AuthFormContainer from "apps/MainApp/pages/Auth/components/AuthFormContainer";
-import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
+import {CaseyMcGuireRoutes, LoginQueryStringKey} from "__generated__/routes/CaseyMcGuireRoutes";
+import type {LoginContext} from "__generated__/routes/CaseyMcGuireRoutes";
 
 const styles = stylex.create({
   loginFormContainer: {
@@ -53,7 +54,10 @@ const styles = stylex.create({
   }
 })
 
-export default function LoginPage() {
+type Props = LoginContext;
+
+export default function LoginPage(props: Props) {
+  const {queryString} = props;
   const errorParam = new URLSearchParams(window.location.search).get('error');
 
   return (
@@ -64,6 +68,9 @@ export default function LoginPage() {
           </div>
           <ErrorBanner errorType={parseLoginError(errorParam)} />
           <form onSubmit={handleLoginSubmit}>
+            {queryString.returnTo != null && (
+              <input type="hidden" name={LoginQueryStringKey.RETURNTO} value={queryString.returnTo} />
+            )}
             <div sx={styles.formContainer}>
               <FormField labelText={"Email"} formName={"username"} placeholder={"Enter your Email"} type={"text"}/>
             </div>
@@ -82,7 +89,7 @@ async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
   try {
     await postWithCsrfAndRedirect('/login', new FormData(e.currentTarget));
   } catch (err) {
-    // Wrong-credentials failures don't reach this catch — Spring's failureUrl redirect
+    // Wrong-credentials failures don't reach this catch — the sign-in failure redirect
     // succeeds, so we land in `/login?error=invalid_credentials` via the happy path.
     // Anything thrown here is an infrastructure problem (CSRF reject, network, 5xx). Log
     // so it's debuggable, then surface a distinct error to the user.
@@ -91,8 +98,8 @@ async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
   }
 }
 
-// "invalid_credentials" comes from Spring Security's overridden formLogin failureUrl
-// (see SecurityConfiguration.kt — keep the codes in sync). "unexpected" is what we set
+// "invalid_credentials" comes from the sign-in failure redirect
+// (see SignInFailureHandler.kt — keep the codes in sync). "unexpected" is what we set
 // from the catch in handleLoginSubmit when the request itself fails.
 type LoginError = 'invalid_credentials' | 'unexpected';
 

@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.TestSavedRequests
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.codegen.graphql.types.SpaRouteHttpResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SpaRouteParameterInput
@@ -9,6 +10,7 @@ import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRoutes
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import com.netflix.graphql.dgs.context.DgsContext
 import com.sparouting.contract.RouteTarget
+import com.sparouting.runtime.evaluation.SavedRequestResolver
 import graphql.GraphQLContext
 import graphql.schema.DataFetchingEnvironmentImpl
 import org.assertj.core.api.Assertions.assertThat
@@ -18,6 +20,7 @@ import org.springframework.context.ApplicationContext
 
 class SpaRouteResponseFetcherIntegrationTest @Autowired constructor(
   private val spaRouteResponseFetcher: SpaRouteResponseFetcher,
+  private val savedRequests: SavedRequestResolver,
   private val applicationContext: ApplicationContext,
   entClient: EntClient,
 ) : AbstractIntegrationTest() {
@@ -32,10 +35,12 @@ class SpaRouteResponseFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `redirects an anonymous viewer from an admin page to login`() {
+  fun `redirects an anonymous viewer from an admin page to login, with the page saved`() {
     val response = fetchResponse(CaseyMcGuireRoutes.NewPost())
 
-    assertThat(response).isEqualTo(SpaRouteHttpResponse(statusCode = 302, location = "/login"))
+    assertThat(response.statusCode).isEqualTo(302)
+    assertThat(response.location).startsWith("/login?")
+    assertThat(savedRequests.resolve(TestSavedRequests.readSavedRequest(response.location))).isEqualTo("/posts/new")
   }
 
   @Test

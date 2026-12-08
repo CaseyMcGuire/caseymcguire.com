@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.spa.applications
 
 import com.sparouting.contract.SinglePageApplicationDefinition
+import com.sparouting.contract.parameter
 import com.sparouting.contract.route
 
 object BlogSpaApplication : SinglePageApplicationDefinition {
@@ -16,7 +17,7 @@ object BlogSpaApplication : SinglePageApplicationDefinition {
     route("posts/{id}", "ViewPost"),
     route("posts/{id}/edit", "EditPost", generateAccessHandler = true),
     route("posts/page/{id}", "ViewPostsPage"),
-    route("login", "Login"),
+    route("login", "Login", queryString = listOf(parameter("returnTo").optional())),
     route("register", "Register"),
     route("tetris", "Tetris"),
     route("404", "NotFound"),

@@ -1,5 +1,7 @@
 package com.caseymcguiredotcom.config
 
+import com.caseymcguiredotcom.auth.SignInFailureHandler
+import com.caseymcguiredotcom.auth.SignInSuccessHandler
 import com.caseymcguiredotcom.services.UserDetailsServiceImpl
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -11,12 +13,15 @@ import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
-import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler
 
 
 @EnableWebSecurity
 @Configuration
-open class SecurityConfiguration(private val userDetailsService: UserDetailsServiceImpl){
+open class SecurityConfiguration(
+  private val userDetailsService: UserDetailsServiceImpl,
+  private val signInSuccessHandler: SignInSuccessHandler,
+  private val signInFailureHandler: SignInFailureHandler,
+) {
 
   @Bean
   fun passwordEncoder(): PasswordEncoder {
@@ -42,10 +47,8 @@ open class SecurityConfiguration(private val userDetailsService: UserDetailsServ
       }
       formLogin {
         loginPage = "/login"
-        defaultSuccessUrl("/", true)
-        authenticationSuccessHandler = SavedRequestAwareAuthenticationSuccessHandler()
-        // Match the LoginError union in LoginPage.tsx — keep these codes in sync.
-        failureUrl = "/login?error=invalid_credentials"
+        authenticationSuccessHandler = signInSuccessHandler
+        authenticationFailureHandler = signInFailureHandler
         // note usernameParameter and password parameter aren't available yet but they will be at some point:
         // https://github.com/spring-projects/spring-security/issues/14474
       }

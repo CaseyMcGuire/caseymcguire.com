@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.routes
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.TestSavedRequests
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
@@ -18,8 +19,10 @@ import com.caseymcguiredotcom.routes.configs.RouteFailureConfig
 import com.caseymcguiredotcom.routes.configs.WikiSinglePageApplicationConfig
 import com.caseymcguiredotcom.routes.configs.WorkoutTrackerConfig
 import com.caseymcguiredotcom.services.SessionService
+import com.jayway.jsonpath.JsonPath
 import com.sparouting.contract.RouteTarget
 import com.sparouting.contract.SinglePageApplicationConfig
+import com.sparouting.runtime.evaluation.SavedRequestResolver
 import com.sparouting.spring.autoconfigure.RoutingAutoConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -27,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.servlet.function.RouterFunction
@@ -34,6 +38,7 @@ import java.util.function.Supplier
 
 class SpaRoutingTest @Autowired constructor(
   private val entClient: EntClient,
+  private val savedRequests: SavedRequestResolver,
 ) : AbstractIntegrationTest() {
 
   private val testUsers = TestUsers(entClient)
@@ -83,15 +88,22 @@ class SpaRoutingTest @Autowired constructor(
   }
 
   @Test
-  fun `anonymous users are sent to login on both page loads and navigation checks`() = withRoutes { mvc ->
-    protectedRoutes.forEach { (path, target) ->
-      mvc.get(path).andExpect {
-        status { isFound() }
-        header { string("Location", "/login") }
+  fun `anonymous users are sent to login with the route they asked for saved, on page loads and navigation checks`() =
+    withRoutes { mvc ->
+      protectedRoutes.forEach { (path, target) ->
+        val pageLoadUrl = mvc.get(path)
+          .andExpect { status { isFound() } }
+          .andReturn()
+          .response
+          .getHeader("Location")
+        val navigationUrl = fetchDeniedDestination(mvc, target)
+
+        assertThat(pageLoadUrl).startsWith("/login?")
+        assertThat(navigationUrl).startsWith("/login?")
+        assertThat(resolveSavedRequest(pageLoadUrl)).isEqualTo(path)
+        assertThat(resolveSavedRequest(navigationUrl)).isEqualTo(path)
       }
-      expectDecision(mvc, target, "denied", "/login")
     }
-  }
 
   @Test
   fun `non-admin users are sent to not found on both page loads and navigation checks`() {
@@ -137,8 +149,8 @@ class SpaRoutingTest @Autowired constructor(
 
     val chat = AIChatRoutes.ViewChat("not-a-uuid")
     val workout = WorkoutTrackerRoutes.UpdateWorkout("not-an-integer")
-    expectDecision(mvc, chat, "denied", "/login")
-    expectDecision(mvc, workout, "denied", "/login")
+    expectSentToLogin(mvc, chat)
+    expectSentToLogin(mvc, workout)
 
     signIn(Role.ADMIN)
     expectDecision(mvc, chat, "allowed")
@@ -179,11 +191,7 @@ class SpaRoutingTest @Autowired constructor(
   }
 
   private fun expectDecision(mvc: MockMvc, target: RouteTarget, type: String, destination: String? = null) {
-    mvc.get("/__spa/route-decision") {
-      param("applicationId", target.applicationId)
-      param("routeId", target.routeId)
-      target.parameters.forEach { (name, value) -> param("parameters.$name", value) }
-    }.andExpect {
+    requestDecision(mvc, target).andExpect {
       status { isOk() }
       header { string("Cache-Control", "no-store") }
       jsonPath("$.type") { value(type) }
@@ -194,6 +202,35 @@ class SpaRoutingTest @Autowired constructor(
       }
       jsonPath("$.statusCode") { doesNotExist() }
     }
+  }
+
+  private fun expectSentToLogin(mvc: MockMvc, target: RouteTarget) {
+    assertThat(fetchDeniedDestination(mvc, target)).startsWith("/login?")
+  }
+
+  private fun fetchDeniedDestination(mvc: MockMvc, target: RouteTarget): String {
+    val decision = requestDecision(mvc, target)
+      .andExpect {
+        status { isOk() }
+        jsonPath("$.type") { value("denied") }
+      }
+      .andReturn()
+      .response
+      .contentAsString
+
+    return JsonPath.read(decision, "$.destination")
+  }
+
+  private fun requestDecision(mvc: MockMvc, target: RouteTarget): ResultActionsDsl {
+    return mvc.get("/__spa/route-decision") {
+      param("applicationId", target.applicationId)
+      param("routeId", target.routeId)
+      target.parameters.forEach { (name, value) -> param("parameters.$name", value) }
+    }
+  }
+
+  private fun resolveSavedRequest(loginUrl: String?): String? {
+    return savedRequests.resolve(TestSavedRequests.readSavedRequest(loginUrl))
   }
 
   private fun signIn(role: Role?) {

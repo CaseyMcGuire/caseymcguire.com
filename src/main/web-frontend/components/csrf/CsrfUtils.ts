@@ -44,9 +44,9 @@ export async function postWithCsrfAndRedirect(url: string, formData?: FormData):
     throw new Error(`POST ${url} did not redirect`);
   }
 
-  // res.url is safe to navigate to as long as Spring Security's success handler only
-  // resolves to same-origin URLs (the default SavedRequestAwareAuthenticationSuccessHandler
-  // does). If you ever swap that handler for one that accepts arbitrary `?continue=` URLs,
+  // res.url is safe to navigate to as long as the sign-in success handler only
+  // resolves to same-origin URLs (SignInSuccessHandler does: it redirects only to one of
+  // the site's routes). If you ever swap that handler for one that accepts arbitrary URLs,
   // validate res.url against window.location.origin first to avoid an open redirect.
   window.location.href = res.url;
 }

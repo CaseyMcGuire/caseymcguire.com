@@ -1,8 +1,13 @@
 // THIS FILE IS GENERATED. DO NOT EDIT BY HAND.
 // Run './gradlew generateClientRoutes' to regenerate.
 
-import { encodeRouteParam, route, routeWithoutParams } from "./route-runtime.js";
+import { appendQueryString, createRouteParser, createRouteTarget, encodeRouteParam, readQueryString, route, routeWithoutParams } from "./route-runtime.js";
 export type { ParsedRouteValues, RouteTarget } from "./route-runtime.js";
+
+export enum LoginQueryStringKey {
+  RETURNTO = "returnTo",
+}
+export type LoginQueryString = { returnTo?: string };
 
 export const CaseyMcGuireRoutes = {
   BlogIndex: routeWithoutParams("/", { applicationId: "casey_mcguire", routeId: "BlogIndex", hasAccessHandler: false }),
@@ -13,7 +18,17 @@ export const CaseyMcGuireRoutes = {
     [{ name: "id", optional: false }]
   ),
   InternalServerError: routeWithoutParams("/500", { applicationId: "casey_mcguire", routeId: "InternalServerError", hasAccessHandler: false }),
-  Login: routeWithoutParams("/login", { applicationId: "casey_mcguire", routeId: "Login", hasAccessHandler: false }),
+  Login: Object.assign(
+    (queryString: LoginQueryString = {}) => createRouteTarget(
+      appendQueryString(`/login`, queryString, [{ name: LoginQueryStringKey.RETURNTO, optional: true, repeated: false }]),
+      { applicationId: "casey_mcguire", routeId: "Login" }
+    ),
+    {
+      path: "/login", ...{ applicationId: "casey_mcguire", routeId: "Login", hasAccessHandler: false },
+      queryString: (search: URLSearchParams) => readQueryString(search, Object.values(LoginQueryStringKey)),
+      parse: createRouteParser<{  }, LoginQueryString, readonly ["casey_mcguire", "Login"]>([], [{ name: LoginQueryStringKey.RETURNTO, optional: true, repeated: false }])
+    }
+  ),
   NewPost: routeWithoutParams("/posts/new", { applicationId: "casey_mcguire", routeId: "NewPost", hasAccessHandler: true }),
   NftPreview: routeWithoutParams("/nft-preview", { applicationId: "casey_mcguire", routeId: "NftPreview", hasAccessHandler: false }),
   NotFound: routeWithoutParams("/404", { applicationId: "casey_mcguire", routeId: "NotFound", hasAccessHandler: false }),
