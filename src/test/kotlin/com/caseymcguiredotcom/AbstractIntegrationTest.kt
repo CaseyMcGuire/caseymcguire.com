@@ -22,11 +22,11 @@ import org.testcontainers.utility.DockerImageName
  * the fresh container on context startup, so the schema under test matches
  * production.
  *
- * Note: this codebase's [com.caseymcguiredotcom.config.DatabaseConfiguration]
- * builds the jOOQ `DSLContext` from a raw JDBC connection that lives outside
- * Spring's transaction manager, so Spring's `@Transactional` rollback does NOT
- * roll back writes made through repositories. Tests should therefore make their
- * own data unique or clean up after themselves rather than relying on rollback.
+ * Note: the entkt client takes its own connections from the DataSource and runs
+ * its own transactions, outside Spring's transaction manager, so Spring's
+ * `@Transactional` rollback does NOT roll back writes made through it. Tests
+ * should therefore make their own data unique or clean up after themselves
+ * rather than relying on rollback.
  */
 @SpringBootTest
 @TestPropertySource(
@@ -51,10 +51,9 @@ abstract class AbstractIntegrationTest {
         .also { it.start() }
 
     /**
-     * Point Spring at the container. These three properties drive both the
-     * autoconfigured DataSource (used by Flyway and JPA) and the jOOQ DSLContext
-     * bean, which reads `spring.datasource.*` directly. Dynamic properties take
-     * precedence over the root application.properties.
+     * Point Spring at the container. These three properties drive the
+     * autoconfigured DataSource, which Flyway, JPA and the entkt client all use.
+     * Dynamic properties take precedence over the root application.properties.
      */
     @JvmStatic
     @DynamicPropertySource

@@ -17,9 +17,14 @@ In order to rebuild relay:
 ./gradlew buildRelay
 ```
 
-In order to rebuild database models:
+In order to rebuild database models from the schemas in `submodules/ent-schema`:
 ```
-./gradlew jooqCodegen
+./gradlew generateEntkt
+```
+
+In order to generate a database migration after changing a schema (Docker must be running):
+```
+./gradlew generateFlywayMigration -Pdescription=describe_the_change
 ```
 
 In order to regenerate DGS codegen:

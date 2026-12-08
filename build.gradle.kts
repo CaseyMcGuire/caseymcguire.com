@@ -4,7 +4,6 @@ import org.springframework.boot.gradle.tasks.run.BootRun
 
 val springVersion = "4.0.6"
 val kotlinVersion = "2.2.21"
-val jooqVersion = "3.20.8"
 val postgresVersion = "42.7.8"
 val testcontainersVersion = "1.21.4"
 val entktVersion = "0.1.0-alpha.8"
@@ -22,7 +21,6 @@ plugins {
   id("org.springframework.boot") version "4.0.6" // can't use variable here :(
   id("io.spring.dependency-management") version "1.1.7"
   id("com.github.node-gradle.node") version "7.1.0"
-  id("org.jooq.jooq-codegen-gradle") version "3.20.8"
   id("org.flywaydb.flyway") version "11.16.0"
   id("com.netflix.dgs.codegen") version "8.1.1"
   id("io.github.caseymcguire.spa-routing") version "0.6.0"
@@ -59,17 +57,6 @@ dependencies {
   implementation("org.springframework.ai:spring-ai-starter-model-anthropic")
   implementation("org.springframework.ai:spring-ai-starter-model-openai")
   implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
-
-  // for application runtime
-  implementation("org.jooq:jooq:$jooqVersion")
-  implementation("org.jooq:jooq-meta:$jooqVersion")
-  implementation("org.jooq:jooq-codegen:$jooqVersion")
-
-  // This ensures these libraries will be on the classpath for the jooqCodegen gradle task
-  jooqCodegen("org.jooq:jooq-codegen:$jooqVersion")
-  jooqCodegen("org.jooq:jooq-meta:$jooqVersion")
-  jooqCodegen("org.postgresql:postgresql:$postgresVersion")
-  jooqCodegen(project(":customgenerator"))
 
   schemas(project(":ent-schema"))
   entktCodegen("io.entkt:codegen:$entktVersion")
@@ -219,37 +206,6 @@ tasks.getByName<BootRun>("bootRun") {
   dependsOn("herokuBuild")
 }
 
-tasks.register<Exec>("generateDbMigration") {
-  group = "database"
-  description = "Generate a migration based on current state of the schema"
-  environment(envVariables)
-  val migrationNameProvider = providers.gradleProperty("migrationName")
-
-  doFirst {
-    val migrationName = migrationNameProvider.orNull?.trim()
-      ?.takeIf { it.isNotEmpty() }
-      ?: throw GradleException(
-        "Missing required property 'migrationName'. Run: `./gradlew generateDbMigration -PmigrationName={name}` " +
-            "and replace {name} with the name of your migration"
-      )
-    val dbHost = envVariables.getValue("DB_HOST")
-    val dbPort = envVariables.getValue("DB_PORT")
-    val atlasDevDbName = envVariables.getValue("ATLAS_DEV_DB_NAME")
-
-    val atlasDevUrl =
-      "postgres://$dbUser:$dbPassword@$dbHost:$dbPort/$atlasDevDbName?search_path=public&sslmode=disable"
-
-    workingDir = rootProject.projectDir
-
-    environment("MIGRATION_NAME", migrationName)
-    environment("MIGRATIONS_DIR", "src/main/resources/db/migration")
-    environment("TABLES_DIR", "src/main/resources/db/tables")
-    environment("ATLAS_DEV_URL", atlasDevUrl)
-  }
-
-  commandLine("bash", "-lc", "./bin/generate_db_migration.sh")
-}
-
 // For reasons I don't understand, adding this task causes Gradle to bug-out
 /*tasks.register("foo") {
   tasks.findByName("bootRun")?.mustRunAfter("webpack")
@@ -284,40 +240,6 @@ node {
   version.set("24.12.0")
   npmVersion.set("11.7.0")
   download.set(true)
-}
-
-jooq {
-  configuration {
-        jdbc {
-          driver = "org.postgresql.Driver"
-          url = dbUrl
-          user = dbUser
-          password = dbPassword
-        }
-        generator {
-          name = "org.jooq.codegen.KotlinGenerator"
-          target {
-            packageName = "generated.jooq"
-            directory = "src/main/kotlin/com/caseymcguiredotcom/db/codegen"
-          }
-          database {
-            inputSchema = "public"
-            excludes = "flyway_schema_history"
-          }
-          generate {
-            isImmutablePojos = true
-            isKotlinNotNullPojoAttributes = true
-            isKotlinDefaultedNullablePojoAttributes = true
-          }
-         strategy {
-           // Note: In order for this to work, this class must be in a different gradle project and the gradle project
-           // must be included as a dependency of the jooqCodegen gradle task (see above in 'dependencies' block).
-           // See https://github.com/etiennestuder/gradle-jooq-plugin/blob/ac7f25ada8c8a15b0e3692ef038f6dd0fd6a42ac/example/configure_custom_generator_strategy/build.gradle#L12
-           name = "com.caseymcguiredotcom.CustomGeneratorStrategy"
-          }
-        }
-  }
-
 }
 
 entkt {
