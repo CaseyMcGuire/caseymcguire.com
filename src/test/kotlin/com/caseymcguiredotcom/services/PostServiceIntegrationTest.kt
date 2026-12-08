@@ -127,16 +127,6 @@ class PostServiceIntegrationTest @Autowired constructor(
     assertThat(postService.getPostsById(postId)?.title).isEqualTo("old title")
   }
 
-  @Test
-  fun `checks the role stored in the database, not the one captured at sign-in`() {
-    val formerAdmin = testUsers.createUser(role = null)
-    testUsers.logInAs(formerAdmin, sessionRole = Role.ADMIN)
-
-    val post = postService.savePost(id = null, title = "title", content = "contents")
-
-    assertThat(post).isNull()
-  }
-
   private fun createPost(title: String = "title", contents: String = "contents"): Int {
     val author = testUsers.createUser(role = null)
     val post = entClient.posts

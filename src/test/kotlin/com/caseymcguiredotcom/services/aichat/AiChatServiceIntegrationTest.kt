@@ -136,23 +136,11 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a user promoted to admin after signing in can chat`() {
-    val promotedUser = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(promotedUser, sessionRole = null)
+  fun `a user who is not an admin cannot read their own conversation`() {
+    val user = testUsers.createUser(role = null)
+    val chat = testChats.createChat(user)
+    testUsers.logInAs(user)
 
-    val result = aiChatService.sendMessage(conversationId = null, message = "Hello")
-
-    assertThat(testChats.findChat(UUID.fromString(result.conversationId))?.userId).isEqualTo(promotedUser.id)
-  }
-
-  @Test
-  fun `an admin demoted after signing in cannot chat or read their conversations`() {
-    val demotedUser = testUsers.createUser(role = null)
-    val chat = testChats.createChat(demotedUser)
-    testUsers.logInAs(demotedUser, sessionRole = Role.ADMIN)
-
-    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
     assertThat(aiChatService.findByConversationId(chat.conversationId)).isNull()
   }
 

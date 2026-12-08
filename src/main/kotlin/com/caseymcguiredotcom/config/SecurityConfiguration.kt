@@ -38,7 +38,6 @@ open class SecurityConfiguration(private val userDetailsService: UserDetailsServ
 
     http {
       authorizeHttpRequests {
-        authorize("/graphiql/**", hasRole("ADMIN"))
         authorize("/**", permitAll)
       }
       formLogin {

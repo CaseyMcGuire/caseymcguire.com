@@ -55,17 +55,29 @@ class SessionServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a user promoted after signing in is an admin`() {
-    val promotedUser = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(promotedUser, sessionRole = null)
+  fun `a user promoted after signing in becomes an admin without signing in again`() {
+    val user = testUsers.createUser(role = null)
+    testUsers.logInAs(user)
+
+    assertThat(sessionService.isLoggedInUserAdmin()).isFalse()
+    assertThatThrownBy { sessionService.requireAdmin() }
+      .isInstanceOf(PermissionDeniedException::class.java)
+
+    testUsers.changeRole(user, Role.ADMIN)
 
     assertThat(sessionService.isLoggedInUserAdmin()).isTrue()
-    assertThat(sessionService.requireAdmin().id).isEqualTo(promotedUser.id)
+    assertThat(sessionService.requireAdmin().id).isEqualTo(user.id)
   }
 
   @Test
-  fun `a user demoted after signing in is not an admin`() {
-    testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
+  fun `an admin demoted after signing in stops being an admin without signing in again`() {
+    val user = testUsers.createUser(role = Role.ADMIN)
+    testUsers.logInAs(user)
+
+    assertThat(sessionService.isLoggedInUserAdmin()).isTrue()
+    assertThat(sessionService.requireAdmin().id).isEqualTo(user.id)
+
+    testUsers.changeRole(user, null)
 
     assertThat(sessionService.isLoggedInUserAdmin()).isFalse()
     assertThatThrownBy { sessionService.requireAdmin() }

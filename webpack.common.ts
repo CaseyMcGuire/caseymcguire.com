@@ -8,7 +8,6 @@ import MiniCssExtractPlugin from "mini-css-extract-plugin";
 const config : Configuration = {
   entry: mergeUnique(
     {
-      graphiql: './src/main/web-frontend/apps/Graphiql/GraphiqlPage',
       // for some reason, stylex only allows emitting a single CSS file. As such, we use this dummy entry and collate
       // all CSS rules into it below.
       stylex: './src/main/web-frontend/stylex-entry',

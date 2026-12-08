@@ -28,20 +28,20 @@ class QueryDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `the current user is an admin once promoted, without signing in again`() {
-    val promotedUser = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(promotedUser, sessionRole = null)
+  fun `the current user is an admin when their stored role is admin`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    testUsers.logInAs(admin)
 
     val currentUser = queryDataFetcher.getCurrentUser()
 
-    assertThat(currentUser?.id).isEqualTo(promotedUser.id)
-    assertThat(currentUser?.email).isEqualTo(promotedUser.email)
+    assertThat(currentUser?.id).isEqualTo(admin.id)
+    assertThat(currentUser?.email).isEqualTo(admin.email)
     assertThat(currentUser?.isAdmin).isTrue()
   }
 
   @Test
-  fun `the current user stops being an admin once demoted, without signing in again`() {
-    testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
+  fun `the current user is not an admin when they have no role`() {
+    testUsers.logInAs(testUsers.createUser(role = null))
 
     assertThat(queryDataFetcher.getCurrentUser()?.isAdmin).isFalse()
   }

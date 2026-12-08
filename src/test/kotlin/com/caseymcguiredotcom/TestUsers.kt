@@ -42,13 +42,18 @@ class TestUsers(
     return ViewerContext.AsViewer(AppViewer.LoggedIn(user.id))
   }
 
-  fun logInAs(user: User, sessionRole: Role? = user.role) {
-    val principal = UserDetailsImpl(
-      userId = user.id,
-      email = user.email,
-      passwordHash = user.password,
-      roleAtSignIn = sessionRole,
-    )
+  fun changeRole(user: User, role: Role?) {
+    entClient.users
+      .update(user.id) {
+        this.role = role
+      }
+      .saveAndLoad(setupContext)
+      .getOrThrow()
+  }
+
+  fun logInAs(user: User) {
+    val principal = UserDetailsImpl.fromUser(user)
+
     SecurityContextHolder.getContext().authentication =
       UsernamePasswordAuthenticationToken(principal, null, principal.authorities)
   }

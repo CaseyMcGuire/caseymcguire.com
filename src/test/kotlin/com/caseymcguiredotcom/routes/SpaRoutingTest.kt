@@ -6,11 +6,13 @@ import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.generated.spa.routes.AIChatRoutes
 import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRoutes
+import com.caseymcguiredotcom.generated.spa.routes.GraphiQLRoutes
 import com.caseymcguiredotcom.generated.spa.routes.WikiRoutes
 import com.caseymcguiredotcom.generated.spa.routes.WorkoutTrackerRoutes
 import com.caseymcguiredotcom.graphql.query.SpaRouteResponseFetcher
 import com.caseymcguiredotcom.routes.configs.AiChatConfig
 import com.caseymcguiredotcom.routes.configs.BlogConfig
+import com.caseymcguiredotcom.routes.configs.GraphiqlConfig
 import com.caseymcguiredotcom.routes.configs.MovieConfig
 import com.caseymcguiredotcom.routes.configs.RouteFailureConfig
 import com.caseymcguiredotcom.routes.configs.WikiSinglePageApplicationConfig
@@ -46,6 +48,7 @@ class SpaRoutingTest @Autowired constructor(
       WikiSinglePageApplicationConfig::class.java,
       AiChatConfig::class.java,
       WorkoutTrackerConfig::class.java,
+      GraphiqlConfig::class.java,
       MovieConfig::class.java,
       RouteFailureConfig::class.java,
       RequireAdmin::class.java,
@@ -63,7 +66,8 @@ class SpaRoutingTest @Autowired constructor(
       AIChatRoutes.ViewChat("b6756625-15bd-4f5e-9972-e550173fdb33"),
     "/workout_tracker" to WorkoutTrackerRoutes.WorkoutIndex(),
     "/workout_tracker/workout/123" to WorkoutTrackerRoutes.ViewWorkout("123"),
-    "/workout_tracker/workout/123/update" to WorkoutTrackerRoutes.UpdateWorkout("123")
+    "/workout_tracker/workout/123/update" to WorkoutTrackerRoutes.UpdateWorkout("123"),
+    "/graphiql" to GraphiQLRoutes.GraphiqlIndex()
   )
 
   @AfterEach
@@ -122,27 +126,13 @@ class SpaRoutingTest @Autowired constructor(
   }
 
   @Test
-  fun `a user promoted to admin after signing in can load every protected route`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN), sessionRole = null)
+  fun `an admin gets the GraphiQL page with its bundle`() {
+    signIn(Role.ADMIN)
     withRoutes { mvc ->
-      protectedRoutes.forEach { (path, target) ->
-        mvc.get(path).andExpect { status { isOk() } }
-        expectDecision(mvc, target, "allowed")
-      }
-    }
-  }
+      val response = mvc.get("/graphiql").andExpect { status { isOk() } }.andReturn().response
 
-  @Test
-  fun `a user demoted after signing in is sent to not found`() {
-    testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
-    withRoutes { mvc ->
-      protectedRoutes.forEach { (path, target) ->
-        mvc.get(path).andExpect {
-          status { isFound() }
-          header { string("Location", "/404") }
-        }
-        expectDecision(mvc, target, "denied", "/404")
-      }
+      assertThat(response.contentAsString)
+        .contains("/bundles/graphiql.bundle.js", "/bundles/graphiql.css")
     }
   }
 
@@ -187,7 +177,7 @@ class SpaRoutingTest @Autowired constructor(
   private fun withRoutes(assertions: (MockMvc) -> Unit) {
     contextRunner.run { context ->
       assertThat(context).hasNotFailed()
-      assertThat(context.getBeansOfType(SinglePageApplicationConfig::class.java)).hasSize(5)
+      assertThat(context.getBeansOfType(SinglePageApplicationConfig::class.java)).hasSize(6)
       val mvc = MockMvcBuilders.routerFunctions(
         *context.getBeansOfType(RouterFunction::class.java).values.toTypedArray()
       ).build()

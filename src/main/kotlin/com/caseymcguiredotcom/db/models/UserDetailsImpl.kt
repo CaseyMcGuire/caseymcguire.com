@@ -1,16 +1,13 @@
 package models
 
 import com.caseymcguiredotcom.ent.User
-import com.caseymcguiredotcom.ent.schema.Role
 import org.springframework.security.core.GrantedAuthority
-import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.UserDetails
 
 data class UserDetailsImpl(
   val userId: Int,
   private val email: String,
   private val passwordHash: String,
-  private val roleAtSignIn: Role?,
 ) : UserDetails {
 
   companion object {
@@ -19,16 +16,12 @@ data class UserDetailsImpl(
         userId = user.id,
         email = user.email,
         passwordHash = user.password,
-        roleAtSignIn = user.role,
       )
     }
   }
 
   override fun getAuthorities(): MutableCollection<out GrantedAuthority> {
-    if (roleAtSignIn == null) {
-      return mutableListOf()
-    }
-    return mutableListOf(SimpleGrantedAuthority("ROLE_${roleAtSignIn.name}"))
+    return mutableListOf()
   }
 
   override fun isEnabled(): Boolean {

@@ -265,28 +265,6 @@ class WorkoutServiceIntegrationTest @Autowired constructor(
       .isInstanceOf(EntPrivacyDeniedException::class.java)
   }
 
-  @Test
-  fun `a user promoted to admin after signing in can use workouts`() {
-    val promotedUser = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(promotedUser, sessionRole = null)
-
-    val workout = workoutService.createWorkout("Leg day")
-
-    assertThat(workoutService.getWorkouts().map { it.id }).containsExactly(workout.id)
-  }
-
-  @Test
-  fun `an admin demoted after signing in cannot use workouts`() {
-    val demotedUser = testUsers.createUser(role = null)
-    testWorkouts.createWorkout(demotedUser)
-    testUsers.logInAs(demotedUser, sessionRole = Role.ADMIN)
-
-    assertThatThrownBy { workoutService.createWorkout("Leg day") }
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
-    assertThatThrownBy { workoutService.getWorkouts() }
-      .isInstanceOf(EntPrivacyDeniedException::class.java)
-  }
-
   private fun logInAsAdmin(): User {
     val admin = testUsers.createUser(role = Role.ADMIN)
     testUsers.logInAs(admin)

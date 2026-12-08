@@ -101,17 +101,6 @@ class UserServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `an admin demoted after signing in cannot register another user`() {
-    testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
-    val email = testUsers.generateEmail()
-
-    val registered = userService.registerUser(email, "a password")
-
-    assertThat(registered).isFalse()
-    assertThat(testUsers.findUserByEmail(email)).isNull()
-  }
-
-  @Test
   fun `fails for an email that is already registered`() {
     val existingUser = testUsers.createUser(role = null)
 

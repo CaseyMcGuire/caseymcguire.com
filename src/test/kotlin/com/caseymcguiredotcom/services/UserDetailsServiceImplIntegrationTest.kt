@@ -30,19 +30,10 @@ class UserDetailsServiceImplIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `gives an admin the admin authority`() {
+  fun `carries no role into the session, even for an admin`() {
     val admin = testUsers.createUser(role = Role.ADMIN)
 
     val userDetails = userDetailsService.loadUserByUsername(admin.email)
-
-    assertThat(userDetails.authorities.map { it.authority }).containsExactly("ROLE_ADMIN")
-  }
-
-  @Test
-  fun `gives a user with no role no authorities`() {
-    val user = testUsers.createUser(role = null)
-
-    val userDetails = userDetailsService.loadUserByUsername(user.email)
 
     assertThat(userDetails.authorities).isEmpty()
   }

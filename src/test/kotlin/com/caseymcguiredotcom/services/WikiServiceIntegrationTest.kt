@@ -614,19 +614,6 @@ class WikiServiceIntegrationTest @Autowired constructor(
     assertThat(testWikis.findPage(page.id)).isEqualTo(page)
   }
 
-  @Test
-  fun `an admin demoted after signing in cannot change a wiki, and a promoted user can`() {
-    val wiki = testWikis.createWiki()
-    val rootFolder = testWikis.createRootFolder(wiki)
-
-    testUsers.logInAs(testUsers.createUser(role = null), sessionRole = Role.ADMIN)
-    assertThatThrownBy { wikiService.createWikiPage(wiki.id, "page", rootFolder.id) }
-      .isInstanceOf(PermissionDeniedException::class.java)
-
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN), sessionRole = null)
-    assertThat(wikiService.createWikiPage(wiki.id, "page", rootFolder.id).wikiId).isEqualTo(wiki.id)
-  }
-
   private fun runAtTheSameTime(admin: User, vararg moves: () -> Unit): List<Result<Unit>> {
     val startSignal = CountDownLatch(1)
     val executor = Executors.newFixedThreadPool(moves.size)
