@@ -1,6 +1,8 @@
 package com.caseymcguiredotcom
 
+import org.junit.jupiter.api.AfterEach
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.TestPropertySource
@@ -62,5 +64,10 @@ abstract class AbstractIntegrationTest {
       registry.add("spring.datasource.username", postgres::getUsername)
       registry.add("spring.datasource.password", postgres::getPassword)
     }
+  }
+
+  @AfterEach
+  fun logOut() {
+    SecurityContextHolder.clearContext()
   }
 }

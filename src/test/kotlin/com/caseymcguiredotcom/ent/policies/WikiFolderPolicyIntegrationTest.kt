@@ -3,12 +3,13 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.TestWikis
+import com.caseymcguiredotcom.assertRejectedForField
+import com.caseymcguiredotcom.assertWriteDenied
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
-import entkt.runtime.result.EntMutationPrivacyDeniedException
 import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
 import org.assertj.core.api.Assertions.assertThat
@@ -42,7 +43,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
     val result = client.wikiFolders.create(name = "orphan", displayOrder = "a", wikiId = wiki.id).save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
   }
 
   @Test
@@ -55,7 +56,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
       parentFolderId = existingRoot.id
     }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
   }
 
   @Test
@@ -66,7 +67,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
     val result = client.wikiFolders.update(root.id) { parentFolderId = child.id }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
     assertThat(findFolder(root.id).parentFolderId).isNull()
   }
 
@@ -78,7 +79,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
     val result = client.wikiFolders.update(child.id) { parentFolderId = null }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
     assertThat(findFolder(child.id).parentFolderId).isEqualTo(root.id)
   }
 
@@ -126,9 +127,45 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
       .save(userContext)
     val deleteResult = client.wikiFolders.deleteById(userContext, folder.id)
 
-    assertDenied(createResult)
-    assertDenied(renameResult)
-    assertDenied(deleteResult)
+    assertWriteDenied(createResult)
+    assertWriteDenied(renameResult)
+    assertWriteDenied(deleteResult)
+    assertThat(findFolder(folder.id)).isEqualTo(folder)
+  }
+
+  @Test
+  fun `an anonymous viewer can load a folder`() {
+    val wiki = createWiki()
+    val folder = createFolder(wiki, parent = createRootFolder(wiki))
+
+    val loadedFolder = client.wikiFolders
+      .findById(testUsers.anonymousViewerContext, folder.id)
+      .getOrThrow()
+
+    assertThat(loadedFolder).isEqualTo(folder)
+  }
+
+  @Test
+  fun `an anonymous viewer cannot create, rename or delete a folder`() {
+    val wiki = createWiki()
+    val root = createRootFolder(wiki)
+    val folder = createFolder(wiki, parent = root)
+
+    val createResult = client.wikiFolders
+      .create(name = "folder", displayOrder = "b", wikiId = wiki.id) {
+        parentFolderId = root.id
+      }
+      .save(testUsers.anonymousViewerContext)
+    val renameResult = client.wikiFolders
+      .update(folder.id) {
+        name = "renamed"
+      }
+      .save(testUsers.anonymousViewerContext)
+    val deleteResult = client.wikiFolders.deleteById(testUsers.anonymousViewerContext, folder.id)
+
+    assertWriteDenied(createResult)
+    assertWriteDenied(renameResult)
+    assertWriteDenied(deleteResult)
     assertThat(findFolder(folder.id)).isEqualTo(folder)
   }
 
@@ -141,7 +178,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
       parentFolderId = otherWikisRoot.id
     }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
   }
 
   @Test
@@ -152,7 +189,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
       parentFolderId = Int.MAX_VALUE
     }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
   }
 
   @Test
@@ -164,7 +201,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
     val result = client.wikiFolders.update(child.id) { parentFolderId = otherWikisRoot.id }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
     assertThat(findFolder(child.id).parentFolderId).isEqualTo(root.id)
   }
 
@@ -176,7 +213,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
 
     val result = client.wikiFolders.update(folder.id) { parentFolderId = folder.id }.save(viewer)
 
-    assertRejectedForItsParent(result)
+    assertRejectedForField(result, "parentFolderId")
     assertThat(findFolder(folder.id).parentFolderId).isEqualTo(root.id)
   }
 
@@ -208,7 +245,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
     val tooDeep = client.wikiFolders.update(folder.id) { parentFolderId = thirdLevel.id }.save(viewer)
     val threeDeep = client.wikiFolders.update(folder.id) { parentFolderId = secondLevel.id }.save(viewer)
 
-    assertRejectedForItsParent(tooDeep)
+    assertRejectedForField(tooDeep, "parentFolderId")
     assertThat(threeDeep).isInstanceOf(MutationResult.Success::class.java)
     assertThat(findFolder(folder.id).parentFolderId).isEqualTo(secondLevel.id)
   }
@@ -271,21 +308,8 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
   private fun findFolder(id: Int): WikiFolder =
     client.wikiFolders.findById(viewer, id).getOrThrow() ?: error("Folder $id not found")
 
-  private fun assertDenied(result: MutationResult<*>) {
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    assertThat((result as MutationResult.Failed).exception)
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
-  }
-
   private fun assertInvalid(result: MutationResult<*>) {
     assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
     assertThat((result as MutationResult.Failed).exception).isInstanceOf(EntValidationException::class.java)
-  }
-
-  private fun assertRejectedForItsParent(result: MutationResult<Unit>) {
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    val exception = (result as MutationResult.Failed).exception
-    assertThat(exception).isInstanceOf(EntValidationException::class.java)
-    assertThat((exception as EntValidationException).violations.map { it.field }).containsExactly("parentFolderId")
   }
 }

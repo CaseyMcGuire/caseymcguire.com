@@ -6,7 +6,6 @@ import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
-import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
@@ -15,12 +14,10 @@ import com.caseymcguiredotcom.services.SessionService
 import entkt.runtime.result.EntMutationPrivacyDeniedException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.messages.MessageType
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.context.SecurityContextHolder
 import java.time.Instant
 import java.util.UUID
 
@@ -36,14 +33,9 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
-
   @Test
   fun `starts a conversation titled with the first message and saves both messages`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
 
     val result = aiChatService.sendMessage(conversationId = null, message = "Hello")
 
@@ -59,7 +51,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `cuts the title to the first 80 characters of the first message`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
     val longMessage = "a".repeat(81)
 
     val result = aiChatService.sendMessage(conversationId = null, message = longMessage)
@@ -71,7 +63,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `continues a conversation and replays its history to the model`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
     val conversationId = aiChatService.sendMessage(conversationId = null, message = "first").conversationId
 
     val result = aiChatService.sendMessage(conversationId = conversationId, message = "second")
@@ -89,7 +81,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `a new message moves the chat's updated-at forward`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin, updatedAt = firstMoment)
 
     aiChatService.sendMessage(conversationId = chat.conversationId.toString(), message = "Hello")
@@ -100,7 +92,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   @Test
   fun `refuses to send into another user's conversation`() {
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     assertThatThrownBy { aiChatService.sendMessage(otherUsersChat.conversationId.toString(), "Hello") }
       .isInstanceOf(EntityNotFoundException::class.java)
@@ -110,7 +102,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `refuses a conversation that does not exist`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     assertThatThrownBy { aiChatService.sendMessage(UUID.randomUUID().toString(), "Hello") }
       .isInstanceOf(EntityNotFoundException::class.java)
@@ -146,7 +138,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `lists the viewer's conversations most recently updated first`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
@@ -158,7 +150,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `lists conversations least recently updated first when asked`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
 
@@ -170,7 +162,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   @Test
   fun `leaves out other users' conversations`() {
     testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val ownChat = testChats.createChat(admin)
 
     assertThat(aiChatService.getConversationsForCurrentUser()).containsExactly(ownChat)
@@ -178,7 +170,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `returns no more conversations than the limit`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     testChats.createChat(admin, updatedAt = firstMoment)
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
 
@@ -187,7 +179,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `pages past a cursor in either direction`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
@@ -207,7 +199,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `pages through chats updated at the same moment without skipping or repeating any`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chats = List(4) { testChats.createChat(admin, updatedAt = firstMoment) }
 
     val pagedConversationIds = pageThroughConversations(pageSize = 1)
@@ -217,7 +209,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `orders chats updated at the same moment by conversation id in the database's order`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val aboveBoundaryChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('8'))
     val lowestChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('0'))
     val highestChat = testChats.createChat(admin, firstMoment, conversationIdStartingWith('f'))
@@ -240,7 +232,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `keeps its place when the cursor's chat is updated after the page was returned`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
@@ -260,7 +252,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
       owner = testUsers.createUser(role = Role.ADMIN),
       updatedAt = firstMoment.plusSeconds(1),
     )
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
     val olderChat = testChats.createChat(admin, updatedAt = firstMoment)
 
@@ -284,7 +276,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `lists a conversation's messages oldest first`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     val firstMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "first")
     val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
@@ -296,7 +288,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `pages messages after and before a cursor`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     val firstMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "first")
     val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
@@ -319,7 +311,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `leaves out the messages of the viewer's other conversations`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     val message = testChats.createMessage(chat, AiChatMessageRole.USER, "in this chat")
     testChats.createMessage(testChats.createChat(admin), AiChatMessageRole.USER, "in another chat")
@@ -331,7 +323,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   fun `refuses to list the messages of another user's conversation`() {
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
     testChats.createMessage(otherUsersChat, AiChatMessageRole.USER, "private")
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     assertThatThrownBy { aiChatService.getMessagesForConversation(otherUsersChat.conversationId) }
       .isInstanceOf(EntityNotFoundException::class.java)
@@ -339,7 +331,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `finds the viewer's conversation by its id`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
 
     assertThat(aiChatService.findByConversationId(chat.conversationId)).isEqualTo(chat)
@@ -352,7 +344,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     assertThat(aiChatService.findByConversationId(otherUsersChat.conversationId)).isNull()
     assertThat(aiChatService.findByConversationId(UUID.randomUUID())).isNull()
 
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     assertThat(aiChatService.findByConversationId(otherUsersChat.conversationId)).isNull()
     assertThat(aiChatService.findByConversationId(UUID.randomUUID())).isNull()
@@ -381,11 +373,5 @@ class AiChatServiceIntegrationTest @Autowired constructor(
       updatedAt = chat.updatedAt,
       conversationId = chat.conversationId,
     )
-  }
-
-  private fun logInAsAdmin(): User {
-    val admin = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(admin)
-    return admin
   }
 }

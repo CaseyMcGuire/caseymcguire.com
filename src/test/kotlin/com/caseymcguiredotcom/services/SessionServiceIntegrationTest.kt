@@ -8,10 +8,8 @@ import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.context.SecurityContextHolder
 
 class SessionServiceIntegrationTest @Autowired constructor(
   private val sessionService: SessionService,
@@ -19,11 +17,6 @@ class SessionServiceIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   private val testUsers = TestUsers(entClient)
-
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
 
   @Test
   fun `an anonymous viewer has no user`() {
@@ -49,7 +42,7 @@ class SessionServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `a user whose stored role is admin is an admin`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
 
     assertThat(sessionService.isLoggedInUserAdmin()).isTrue()
   }
@@ -71,8 +64,7 @@ class SessionServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `an admin demoted after signing in stops being an admin without signing in again`() {
-    val user = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(user)
+    val user = testUsers.logInAsAdmin()
 
     assertThat(sessionService.isLoggedInUserAdmin()).isTrue()
     assertThat(sessionService.requireAdmin().id).isEqualTo(user.id)

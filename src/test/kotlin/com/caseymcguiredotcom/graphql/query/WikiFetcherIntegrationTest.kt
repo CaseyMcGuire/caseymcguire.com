@@ -6,7 +6,10 @@ import com.caseymcguiredotcom.TestWikis
 import com.caseymcguiredotcom.codegen.graphql.types.FailedWikiResponse
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiNode
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCreateWikiFolderResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCreateWikiPageResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCreateWikiResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteWikiItem
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulMoveWikiItemResponse
@@ -16,15 +19,16 @@ import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
 import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
-import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.graphql.dataloaders.FolderIdToChildrenDataLoader
+import com.caseymcguiredotcom.graphql.fromGlobalIdOrThrow
 import com.caseymcguiredotcom.graphql.toGlobalId
 import com.caseymcguiredotcom.services.WikiService
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import entkt.runtime.privacy.ViewerContext
 import graphql.schema.DataFetchingEnvironmentImpl
+import org.dataloader.DataLoaderFactory
+import org.dataloader.DataLoaderRegistry
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
@@ -42,11 +46,6 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
   private val testUsers = TestUsers(entClient)
   private val testWikis = TestWikis(entClient)
-
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
 
   @Test
   fun `wikiById returns the wiki with its creation date in Pacific time`() {
@@ -125,8 +124,36 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `a folder's children load in display order`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+    val innerFolder = wikiService.createWikiFolder(wiki.id, "inner folder", folder.id)
+    val page = wikiService.createWikiPage(wiki.id, "page", folder.id)
+    SecurityContextHolder.clearContext()
+
+    val children = fetchChildren(
+      GqlWikiFolder(
+        id = toGlobalId(GqlWikiFolder::class, folder.id),
+        name = "folder",
+      )
+    )
+
+    assertThat(children).containsExactly(
+      GqlWikiFolder(
+        id = toGlobalId(GqlWikiFolder::class, innerFolder.id),
+        name = "inner folder",
+      ),
+      GqlWikiPage(
+        id = toGlobalId(GqlWikiPage::class, page.id),
+        name = "page",
+        content = "",
+      ),
+    )
+  }
+
+  @Test
   fun `createWiki returns the new wiki to an admin`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
     val name = generateWikiName()
 
     val response = wikiFetcher.createWiki(name)
@@ -199,6 +226,45 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `createWikiPage creates a page in the given folder and returns it with its wiki`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+
+    val response = wikiFetcher.createWikiPage(
+      pageName = "page",
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      folderId = toGlobalId(GqlWikiFolder::class, folder.id),
+    )
+
+    val createdPage = testWikis.fetchPagesIn(folder).single()
+    assertThat((response as SuccessfulCreateWikiPageResponse).wikiPage).isEqualTo(
+      GqlWikiPage(
+        id = toGlobalId(GqlWikiPage::class, createdPage.id),
+        name = "page",
+        content = "",
+      )
+    )
+    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+  }
+
+  @Test
+  fun `createWikiFolder creates a folder at the top of the wiki and returns it with its wiki`() {
+    val wiki = createWikiAsAdmin()
+    val rootFolder = wikiService.getRootFolderByWikiId(wiki.id)!!
+
+    val response = wikiFetcher.createWikiFolder(
+      folderName = "folder",
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      folderId = null,
+    )
+
+    val createdFolder = checkNotNull((response as SuccessfulCreateWikiFolderResponse).wikiFolder)
+    assertThat(createdFolder.name).isEqualTo("folder")
+    assertThat(testWikis.findFolder(fromGlobalIdOrThrow(createdFolder.id))?.parentFolderId).isEqualTo(rootFolder.id)
+    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+  }
+
+  @Test
   fun `updateWikiPageContent and updateWikiPageOrFolderName return what they changed`() {
     val wiki = createWikiAsAdmin()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
@@ -230,6 +296,26 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `updateWikiPageOrFolderName renames a page and returns it with its wiki`() {
+    val wiki = createWikiAsAdmin()
+    val page = wikiService.createWikiPage(wiki.id, "page", null)
+
+    val response = wikiFetcher.updateWikiPageOrFolderName(
+      id = toGlobalId(GqlWikiPage::class, page.id),
+      name = "renamed page",
+    )
+
+    assertThat((response as SuccessfulUpdateWikiPageNameResponse).wikiNode).isEqualTo(
+      GqlWikiPage(
+        id = toGlobalId(GqlWikiPage::class, page.id),
+        name = "renamed page",
+        content = "",
+      )
+    )
+    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+  }
+
+  @Test
   fun `deleteWikiItem deletes a page and returns its wiki`() {
     val wiki = createWikiAsAdmin()
     val page = wikiService.createWikiPage(wiki.id, "page", null)
@@ -238,6 +324,17 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
     assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
     assertThat(testWikis.findPage(page.id)).isNull()
+  }
+
+  @Test
+  fun `deleteWikiItem deletes an empty folder and returns its wiki`() {
+    val wiki = createWikiAsAdmin()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
+
+    val response = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, folder.id))
+
+    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(testWikis.findFolder(folder.id)).isNull()
   }
 
   @Test
@@ -337,12 +434,29 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   }
 
   private fun createWikiAsAdmin(): Wiki {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
     return wikiService.createWiki(generateWikiName())
   }
 
   private fun generateWikiName(): String {
     return "wiki-${UUID.randomUUID()}"
+  }
+
+  private fun fetchChildren(folder: GqlWikiFolder): List<GqlWikiNode> {
+    val dataLoaders = DataLoaderRegistry()
+    dataLoaders.register(
+      FolderIdToChildrenDataLoader::class.java.simpleName,
+      DataLoaderFactory.newMappedDataLoader(folderIdToChildrenDataLoader),
+    )
+    val environment = DataFetchingEnvironmentImpl.newDataFetchingEnvironment()
+      .source(folder)
+      .dataLoaderRegistry(dataLoaders)
+      .build()
+
+    val children = wikiFetcher.getWikiFolderChildren(DgsDataFetchingEnvironment(environment, applicationContext))
+    dataLoaders.dispatchAll()
+
+    return children.get()
   }
 
   private fun environmentWithSource(source: Any): DgsDataFetchingEnvironment {

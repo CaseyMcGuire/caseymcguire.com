@@ -3,13 +3,10 @@ package com.caseymcguiredotcom.services
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.EntClient
-import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.context.SecurityContextHolder
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -21,11 +18,6 @@ class PostServiceIntegrationTest @Autowired constructor(
   private val testUsers = TestUsers(entClient)
 
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("PostServiceIntegrationTest setup")
-
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
 
   @Test
   fun `returns a post by id to an anonymous viewer`() {
@@ -65,8 +57,7 @@ class PostServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `creates a post for an admin and returns it`() {
-    val admin = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(admin)
+    val admin = testUsers.logInAsAdmin()
 
     val post = postService.savePost(id = null, title = "title", content = "contents")
 
@@ -77,7 +68,7 @@ class PostServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `dates a new post today in US Pacific time`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
     val pacific = ZoneId.of("America/Los_Angeles")
 
     val before = LocalDate.now(pacific)
@@ -90,7 +81,7 @@ class PostServiceIntegrationTest @Autowired constructor(
   @Test
   fun `updates a post for an admin and returns it`() {
     val postId = createPost(title = "old title", contents = "old contents")
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
 
     val post = postService.savePost(id = postId, title = "new title", content = "new contents")
 
@@ -101,7 +92,7 @@ class PostServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `returns null when an admin updates a post that does not exist`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
 
     val post = postService.savePost(id = Int.MAX_VALUE, title = "title", content = "contents")
 

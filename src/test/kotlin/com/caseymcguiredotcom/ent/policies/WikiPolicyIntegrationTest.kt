@@ -3,13 +3,10 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.TestWikis
-import com.caseymcguiredotcom.auth.AppViewer
+import com.caseymcguiredotcom.assertRejectedForField
+import com.caseymcguiredotcom.assertWriteDenied
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
-import entkt.runtime.privacy.ViewerContext
-import entkt.runtime.result.EntMutationPrivacyDeniedException
-import entkt.runtime.result.EntValidationException
-import entkt.runtime.result.MutationResult
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,6 +17,17 @@ class WikiPolicyIntegrationTest @Autowired constructor(
 
   private val testUsers = TestUsers(entClient)
   private val testWikis = TestWikis(entClient)
+
+  @Test
+  fun `an anonymous viewer can load a wiki`() {
+    val wiki = testWikis.createWiki()
+
+    val loadedWiki = entClient.wikis
+      .findById(testUsers.anonymousViewerContext, wiki.id)
+      .getOrThrow()
+
+    assertThat(loadedWiki).isEqualTo(wiki)
+  }
 
   @Test
   fun `an admin can create a wiki`() {
@@ -43,7 +51,7 @@ class WikiPolicyIntegrationTest @Autowired constructor(
       .create(name = name)
       .save(testUsers.viewerContextFor(user))
 
-    assertDenied(result)
+    assertWriteDenied(result)
     assertThat(testWikis.fetchWikisNamed(name)).isEmpty()
   }
 
@@ -53,9 +61,9 @@ class WikiPolicyIntegrationTest @Autowired constructor(
 
     val result = entClient.wikis
       .create(name = name)
-      .save(ViewerContext.AsViewer<AppViewer>(AppViewer.Anonymous))
+      .save(testUsers.anonymousViewerContext)
 
-    assertDenied(result)
+    assertWriteDenied(result)
     assertThat(testWikis.fetchWikisNamed(name)).isEmpty()
   }
 
@@ -68,10 +76,7 @@ class WikiPolicyIntegrationTest @Autowired constructor(
       .create(name = existingWiki.name)
       .save(testUsers.viewerContextFor(admin))
 
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    val exception = (result as MutationResult.Failed).exception
-    assertThat(exception).isInstanceOf(EntValidationException::class.java)
-    assertThat((exception as EntValidationException).violations.map { it.field }).containsExactly("name")
+    assertRejectedForField(result, "name")
     assertThat(testWikis.fetchWikisNamed(existingWiki.name)).hasSize(1)
   }
 
@@ -87,14 +92,8 @@ class WikiPolicyIntegrationTest @Autowired constructor(
       .save(testUsers.viewerContextFor(admin))
     val deleteResult = entClient.wikis.deleteById(testUsers.viewerContextFor(admin), wiki.id)
 
-    assertDenied(renameResult)
-    assertDenied(deleteResult)
+    assertWriteDenied(renameResult)
+    assertWriteDenied(deleteResult)
     assertThat(testWikis.findWiki(wiki.id)).isEqualTo(wiki)
-  }
-
-  private fun assertDenied(result: MutationResult<*>) {
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    assertThat((result as MutationResult.Failed).exception)
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
   }
 }

@@ -2,15 +2,10 @@ package com.caseymcguiredotcom.ent.policies
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.auth.AppViewer
+import com.caseymcguiredotcom.assertLoadDenied
+import com.caseymcguiredotcom.assertWriteDenied
 import com.caseymcguiredotcom.ent.EntClient
-import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.Role
-import entkt.runtime.privacy.ViewerContext
-import entkt.runtime.result.EntMutationPrivacyDeniedException
-import entkt.runtime.result.EntPrivacyDeniedException
-import entkt.runtime.result.MutationResult
-import entkt.runtime.result.ReadResult
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,8 +15,6 @@ class UserPolicyIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   private val testUsers = TestUsers(entClient)
-
-  private val anonymousViewer = ViewerContext.AsViewer<AppViewer>(AppViewer.Anonymous)
 
   @Test
   fun `a signed-in viewer can load their own user`() {
@@ -41,16 +34,26 @@ class UserPolicyIntegrationTest @Autowired constructor(
 
     val result = entClient.users.findById(testUsers.viewerContextFor(viewer), otherUser.id)
 
-    assertDenied(result)
+    assertLoadDenied(result)
+  }
+
+  @Test
+  fun `an admin cannot load another user`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val otherUser = testUsers.createUser(role = null)
+
+    val result = entClient.users.findById(testUsers.viewerContextFor(admin), otherUser.id)
+
+    assertLoadDenied(result)
   }
 
   @Test
   fun `an anonymous viewer cannot load a user by id`() {
     val user = testUsers.createUser(role = null)
 
-    val result = entClient.users.findById(anonymousViewer, user.id)
+    val result = entClient.users.findById(testUsers.anonymousViewerContext, user.id)
 
-    assertDenied(result)
+    assertLoadDenied(result)
   }
 
   @Test
@@ -59,9 +62,9 @@ class UserPolicyIntegrationTest @Autowired constructor(
 
     val result = entClient.users.indexes
       .email(user.email)
-      .find(anonymousViewer)
+      .find(testUsers.anonymousViewerContext)
 
-    assertDenied(result)
+    assertLoadDenied(result)
   }
 
   @Test
@@ -73,7 +76,7 @@ class UserPolicyIntegrationTest @Autowired constructor(
         password = "hashed-password",
         email = email,
       )
-      .save(anonymousViewer)
+      .save(testUsers.anonymousViewerContext)
 
     result.getOrThrow()
     assertThat(testUsers.findUserByEmail(email)).isNotNull
@@ -90,9 +93,9 @@ class UserPolicyIntegrationTest @Autowired constructor(
       ) {
         role = Role.ADMIN
       }
-      .save(anonymousViewer)
+      .save(testUsers.anonymousViewerContext)
 
-    assertCreateDenied(result)
+    assertWriteDenied(result)
     assertThat(testUsers.findUserByEmail(email)).isNull()
   }
 
@@ -114,14 +117,52 @@ class UserPolicyIntegrationTest @Autowired constructor(
     assertThat(testUsers.findUserByEmail(email)?.role).isEqualTo(Role.ADMIN)
   }
 
-  private fun assertDenied(result: ReadResult<User?>) {
-    assertThat(result).isInstanceOf(ReadResult.Failed::class.java)
-    assertThat((result as ReadResult.Failed).exception).isInstanceOf(EntPrivacyDeniedException::class.java)
+  @Test
+  fun `a signed-in user who is not an admin cannot create a user`() {
+    val user = testUsers.createUser(role = null)
+    val email = testUsers.generateEmail()
+
+    val result = entClient.users
+      .create(
+        password = "hashed-password",
+        email = email,
+      )
+      .save(testUsers.viewerContextFor(user))
+
+    assertWriteDenied(result)
+    assertThat(testUsers.findUserByEmail(email)).isNull()
   }
 
-  private fun assertCreateDenied(result: MutationResult<Unit>) {
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    assertThat((result as MutationResult.Failed).exception)
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
+  @Test
+  fun `a user cannot give themselves a role`() {
+    val user = testUsers.createUser(role = null)
+
+    val result = entClient.users
+      .update(user.id) {
+        role = Role.ADMIN
+      }
+      .save(testUsers.viewerContextFor(user))
+
+    assertWriteDenied(result)
+    assertThat(testUsers.findUserByEmail(user.email)?.role).isNull()
+  }
+
+  @Test
+  fun `nobody can change or delete a user, not even an admin`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val user = testUsers.createUser(role = null)
+
+    val changeResult = entClient.users
+      .update(user.id) {
+        role = Role.ADMIN
+      }
+      .save(testUsers.viewerContextFor(admin))
+    val deleteResult = entClient.users.deleteById(testUsers.viewerContextFor(admin), user.id)
+    val deleteOwnAccountResult = entClient.users.deleteById(testUsers.viewerContextFor(user), user.id)
+
+    assertWriteDenied(changeResult)
+    assertWriteDenied(deleteResult)
+    assertWriteDenied(deleteOwnAccountResult)
+    assertThat(testUsers.findUserByEmail(user.email)).isEqualTo(user)
   }
 }

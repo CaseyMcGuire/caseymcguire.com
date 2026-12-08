@@ -19,7 +19,6 @@ import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.result.EntTargetAbsentException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -39,12 +38,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @BeforeEach
   fun logInAsAdmin() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
-  }
-
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
+    testUsers.logInAsAdmin()
   }
 
   @Test

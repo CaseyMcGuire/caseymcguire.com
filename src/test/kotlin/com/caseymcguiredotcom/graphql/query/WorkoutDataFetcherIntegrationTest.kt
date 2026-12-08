@@ -9,13 +9,11 @@ import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulWorkoutMutationRes
 import com.caseymcguiredotcom.codegen.graphql.types.Workout
 import com.caseymcguiredotcom.codegen.graphql.types.WorkoutSet
 import com.caseymcguiredotcom.ent.EntClient
-import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.Role
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.context.SecurityContextHolder
 
 class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   private val workoutDataFetcher: WorkoutDataFetcher,
@@ -25,14 +23,9 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   private val testUsers = TestUsers(entClient)
   private val testWorkouts = TestWorkouts(entClient)
 
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
-
   @Test
   fun `workouts come back with their sets and each set's exercise`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val exercise = testWorkouts.createExercise()
     val workout = testWorkouts.createWorkout(admin)
     val set = testWorkouts.createSet(workout, exercise)
@@ -60,7 +53,7 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `a workout by id comes back with its sets`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val workout = testWorkouts.createWorkout(admin)
     val set = testWorkouts.createSet(workout, testWorkouts.createExercise())
 
@@ -73,9 +66,17 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `workoutById returns null for a workout the viewer cannot load`() {
     val otherUsersWorkout = testWorkouts.createWorkout(testUsers.createUser(role = Role.ADMIN))
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     assertThat(workoutDataFetcher.getWorkoutById(otherUsersWorkout.id.toString())).isNull()
+  }
+
+  @Test
+  fun `workoutById rejects an id that is not a number`() {
+    testUsers.logInAsAdmin()
+
+    assertThatThrownBy { workoutDataFetcher.getWorkoutById("not-a-number") }
+      .isInstanceOf(IllegalArgumentException::class.java)
   }
 
   @Test
@@ -86,8 +87,39 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `exerciseByName returns the exercise with that name to an admin`() {
+    testUsers.logInAsAdmin()
+    val exercise = testWorkouts.createExercise()
+
+    assertThat(workoutDataFetcher.getExerciseByName(exercise.name)).isEqualTo(
+      Exercise(
+        id = exercise.id.toString(),
+        name = exercise.name,
+      )
+    )
+  }
+
+  @Test
+  fun `exercises lists every exercise for an admin`() {
+    testUsers.logInAsAdmin()
+    val firstExercise = testWorkouts.createExercise()
+    val secondExercise = testWorkouts.createExercise()
+
+    assertThat(workoutDataFetcher.getExercises()).contains(
+      Exercise(
+        id = firstExercise.id.toString(),
+        name = firstExercise.name,
+      ),
+      Exercise(
+        id = secondExercise.id.toString(),
+        name = secondExercise.name,
+      ),
+    )
+  }
+
+  @Test
   fun `createWorkout returns the new workout with no sets`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val response = workoutDataFetcher.createWorkout("Leg day")
 
@@ -108,7 +140,7 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `addWorkoutSet returns the workout with the new set`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val workout = testWorkouts.createWorkout(admin)
     val exercise = testWorkouts.createExercise()
 
@@ -130,7 +162,7 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   fun `addWorkoutSet returns the failure response for another user's workout`() {
     val otherUsersWorkout = testWorkouts.createWorkout(testUsers.createUser(role = Role.ADMIN))
     val exercise = testWorkouts.createExercise()
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val response = workoutDataFetcher.addWorkoutSet(
       workoutId = otherUsersWorkout.id.toString(),
@@ -145,7 +177,7 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `createExercise returns the new exercise`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
     val name = testWorkouts.generateExerciseName()
 
     val response = workoutDataFetcher.createExercise(name)
@@ -155,17 +187,11 @@ class WorkoutDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `createExercise returns the failure response for a name that is taken`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
     val existingExercise = testWorkouts.createExercise()
 
     val response = workoutDataFetcher.createExercise(existingExercise.name)
 
     assertThat(response).isEqualTo(WorkoutDataFetcher.DEFAULT_FAILED_EXERCISE_RESPONSE)
-  }
-
-  private fun logInAsAdmin(): User {
-    val admin = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(admin)
-    return admin
   }
 }

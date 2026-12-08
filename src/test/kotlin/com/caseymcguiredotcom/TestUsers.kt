@@ -15,6 +15,8 @@ class TestUsers(
 ) {
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test user setup")
 
+  val anonymousViewerContext: ViewerContext<AppViewer> = ViewerContext.AsViewer(AppViewer.Anonymous)
+
   fun generateEmail(): String {
     return "user-${UUID.randomUUID()}@example.com"
   }
@@ -49,6 +51,13 @@ class TestUsers(
       }
       .saveAndLoad(setupContext)
       .getOrThrow()
+  }
+
+  fun logInAsAdmin(): User {
+    val admin = createUser(role = Role.ADMIN)
+    logInAs(admin)
+
+    return admin
   }
 
   fun logInAs(user: User) {

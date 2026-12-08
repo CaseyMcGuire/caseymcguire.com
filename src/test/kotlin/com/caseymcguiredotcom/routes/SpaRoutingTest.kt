@@ -22,12 +22,10 @@ import com.sparouting.contract.RouteTarget
 import com.sparouting.contract.SinglePageApplicationConfig
 import com.sparouting.spring.autoconfigure.RoutingAutoConfiguration
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner
-import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -69,11 +67,6 @@ class SpaRoutingTest @Autowired constructor(
     "/workout_tracker/workout/123/update" to WorkoutTrackerRoutes.UpdateWorkout("123"),
     "/graphiql" to GraphiQLRoutes.GraphiqlIndex()
   )
-
-  @AfterEach
-  fun clearSession() {
-    SecurityContextHolder.clearContext()
-  }
 
   @Test
   fun `public applications render their bundles and React import maps`() = withRoutes { mvc ->

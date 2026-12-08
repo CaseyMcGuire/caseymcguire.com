@@ -17,7 +17,6 @@ import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
-import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.InvalidCursorException
@@ -28,13 +27,11 @@ import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.messages.MessageType
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
-import org.springframework.security.core.context.SecurityContextHolder
 import java.time.Instant
 import java.util.UUID
 
@@ -55,14 +52,9 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
-
   @Test
   fun `sendMessage returns the conversation and both messages`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello") as SuccessfulChatResponse
 
@@ -75,7 +67,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `a message's created-at is UTC text`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello") as SuccessfulChatResponse
 
@@ -99,7 +91,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `sendMessage reports a conversation the viewer cannot load as not found`() {
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val response = chatDataFetcher.sendMessage(otherUsersChat.conversationId.toString(), "Hello")
 
@@ -117,7 +109,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `aiConversations pages most recently updated first with cursors`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
@@ -137,8 +129,20 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `aiConversations returns the ten most recently updated when no page size is given`() {
+    val admin = testUsers.logInAsAdmin()
+    val elevenChats = (0L..10L).map { testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(it)) }
+
+    val page = chatDataFetcher.getAiChatConversations(first = null, after = null, last = null, before = null)
+
+    assertThat(page.edges.map { it.node.id })
+      .containsExactlyElementsOf(elevenChats.reversed().take(10).map { it.publicId() })
+    assertThat(page.pageInfo.hasNextPage).isTrue()
+  }
+
+  @Test
   fun `aiConversations pages backward before a cursor`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
@@ -155,7 +159,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `the next page resumes where the last one ended even if that chat has been updated since`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val newestChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(2))
     val middleChat = testChats.createChat(admin, updatedAt = firstMoment.plusSeconds(1))
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
@@ -175,7 +179,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `pages chats that share an updated-at down to the microsecond exactly once`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val sameMoment = Instant.parse("2026-01-01T00:00:00.123456Z")
     val chats = listOf(
       testChats.createChat(admin, updatedAt = sameMoment),
@@ -203,7 +207,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects a cursor that carries no updated-at`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
     val cursorWithoutUpdatedAt = cursorService.encode(mapOf("conversationId" to UUID.randomUUID().toString()))
 
     assertThatThrownBy {
@@ -214,7 +218,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `aiConversation returns the viewer's conversation and null for one they cannot load`() {
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val ownChat = testChats.createChat(admin)
 
     assertThat(chatDataFetcher.getAiConversation(ownChat.publicId()))
@@ -224,7 +228,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `messages page forward with cursors`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     val firstMessage = testChats.createMessage(chat, AiChatMessageRole.USER, "first")
     val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
@@ -241,8 +245,21 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `messages come ten at a time from the start when no page size is given`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    val elevenMessages = (1..11).map { testChats.createMessage(chat, AiChatMessageRole.USER, "message $it") }
+
+    val page = fetchMessages(chat)
+
+    assertThat(page.edges.map { it.node.id })
+      .containsExactlyElementsOf(elevenMessages.take(10).map { it.id.toString() })
+    assertThat(page.pageInfo.hasNextPage).isTrue()
+  }
+
+  @Test
   fun `messages page backward from the end in their original order`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     testChats.createMessage(chat, AiChatMessageRole.USER, "first")
     val secondMessage = testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "second")
@@ -257,7 +274,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `streams a reply into a new conversation and saves both messages`() {
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val events = collectStream(conversationId = null, message = "Hello")
 
@@ -276,7 +293,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `streams into an existing conversation with its history`() {
-    val admin = logInAsAdmin()
+    val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin, updatedAt = firstMoment)
     testChats.createMessage(chat, AiChatMessageRole.USER, "earlier question")
     testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "earlier answer")
@@ -309,7 +326,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `the stream reports a conversation the viewer cannot load as not found`() {
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    logInAsAdmin()
+    testUsers.logInAsAdmin()
 
     val events = collectStream(conversationId = otherUsersChat.publicId(), message = "Hello")
 
@@ -344,11 +361,5 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   private fun AiChat.publicId(): String {
     return conversationId.toString()
-  }
-
-  private fun logInAsAdmin(): User {
-    val admin = testUsers.createUser(role = Role.ADMIN)
-    testUsers.logInAs(admin)
-    return admin
   }
 }

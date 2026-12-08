@@ -3,17 +3,17 @@ package com.caseymcguiredotcom.ent.policies
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.assertLoadDenied
+import com.caseymcguiredotcom.assertRejectedForField
+import com.caseymcguiredotcom.assertWriteDenied
 import com.caseymcguiredotcom.auth.AppViewer
+import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
-import entkt.runtime.result.EntMutationPrivacyDeniedException
-import entkt.runtime.result.EntPrivacyDeniedException
-import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
-import entkt.runtime.result.ReadResult
 import entkt.runtime.result.deniedAsNull
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -66,7 +66,7 @@ class AiChatMessagePolicyIntegrationTest @Autowired constructor(
     val owner = testUsers.createUser(role = Role.ADMIN)
     val message = testChats.createMessage(testChats.createChat(owner), AiChatMessageRole.USER, "hello")
 
-    val result = entClient.aiChatMessages.findById(ViewerContext.AsViewer<AppViewer>(AppViewer.Anonymous), message.id)
+    val result = entClient.aiChatMessages.findById(testUsers.anonymousViewerContext, message.id)
 
     assertLoadDenied(result)
   }
@@ -104,10 +104,59 @@ class AiChatMessagePolicyIntegrationTest @Autowired constructor(
       )
       .save(testUsers.viewerContextFor(admin))
 
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    assertThat((result as MutationResult.Failed).exception)
-      .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
+    assertWriteDenied(result)
     assertThat(testChats.fetchMessages(otherUsersChat)).isEmpty()
+  }
+
+  @Test
+  fun `an admin can add a user message and an assistant message to their own chat`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+
+    saveMessageIn(chat, AiChatMessageRole.USER, testUsers.viewerContextFor(admin)).getOrThrow()
+    saveMessageIn(chat, AiChatMessageRole.ASSISTANT, testUsers.viewerContextFor(admin)).getOrThrow()
+
+    assertThat(testChats.fetchMessages(chat).map { it.role })
+      .containsExactly(AiChatMessageRole.USER, AiChatMessageRole.ASSISTANT)
+  }
+
+  @Test
+  fun `a user who is not an admin cannot add a message to their own chat`() {
+    val user = testUsers.createUser(role = null)
+    val chat = testChats.createChat(user)
+
+    val result = saveMessageIn(chat, AiChatMessageRole.USER, testUsers.viewerContextFor(user))
+
+    assertWriteDenied(result)
+    assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  @Test
+  fun `an anonymous viewer cannot add a message`() {
+    val chat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+
+    val result = saveMessageIn(chat, AiChatMessageRole.USER, testUsers.anonymousViewerContext)
+
+    assertWriteDenied(result)
+    assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  @Test
+  fun `nobody can change or delete a message, not even the admin who owns the chat`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+    val message = testChats.createMessage(chat, AiChatMessageRole.USER, "hello")
+
+    val changeResult = entClient.aiChatMessages
+      .update(message.id) {
+        content = "changed"
+      }
+      .save(testUsers.viewerContextFor(admin))
+    val deleteResult = entClient.aiChatMessages.deleteById(testUsers.viewerContextFor(admin), message.id)
+
+    assertWriteDenied(changeResult)
+    assertWriteDenied(deleteResult)
+    assertThat(testChats.fetchMessages(chat)).containsExactly(message)
   }
 
   @ParameterizedTest
@@ -124,15 +173,21 @@ class AiChatMessagePolicyIntegrationTest @Autowired constructor(
       )
       .save(testUsers.viewerContextFor(admin))
 
-    assertThat(result).isInstanceOf(MutationResult.Failed::class.java)
-    val exception = (result as MutationResult.Failed).exception
-    assertThat(exception).isInstanceOf(EntValidationException::class.java)
-    assertThat((exception as EntValidationException).violations.map { it.field }).containsExactly("role")
+    assertRejectedForField(result, "role")
     assertThat(testChats.fetchMessages(chat)).isEmpty()
   }
 
-  private fun assertLoadDenied(result: ReadResult<AiChatMessage?>) {
-    assertThat(result).isInstanceOf(ReadResult.Failed::class.java)
-    assertThat((result as ReadResult.Failed).exception).isInstanceOf(EntPrivacyDeniedException::class.java)
+  private fun saveMessageIn(
+    chat: AiChat,
+    role: AiChatMessageRole,
+    viewerContext: ViewerContext<AppViewer>,
+  ): MutationResult<Unit> {
+    return entClient.aiChatMessages
+      .create(
+        role = role,
+        content = "hello",
+        chatId = chat.id,
+      )
+      .save(viewerContext)
   }
 }

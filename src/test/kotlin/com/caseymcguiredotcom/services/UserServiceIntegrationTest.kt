@@ -4,18 +4,15 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
-import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.result.EntConstraintViolationException
 import models.UserDetailsImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
-import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 
 class UserServiceIntegrationTest @Autowired constructor(
@@ -26,11 +23,6 @@ class UserServiceIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   private val testUsers = TestUsers(entClient)
-
-  @AfterEach
-  fun logOut() {
-    SecurityContextHolder.clearContext()
-  }
 
   @Test
   fun `an anonymous viewer can register and gets no role`() {
@@ -91,7 +83,7 @@ class UserServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `a signed-in admin can register another user`() {
-    testUsers.logInAs(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
     val email = testUsers.generateEmail()
 
     val registered = userService.registerUser(email, "a password")
