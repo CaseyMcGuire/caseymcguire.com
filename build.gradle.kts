@@ -210,7 +210,7 @@ tasks.getByName<BootRun>("bootRun") {
 }*/
 
 tasks.register("herokuBuild") {
-  val taskList = listOf("build", "npm_install")
+  val taskList = listOf("assemble", "npm_install")
   taskList.forEachIndexed { index, task ->
     if (index < taskList.size - 1) {
       tasks.findByName(task)?.mustRunAfter(taskList[index + 1])
