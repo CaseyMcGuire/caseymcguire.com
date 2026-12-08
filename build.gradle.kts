@@ -53,8 +53,6 @@ dependencies {
   implementation("com.jayway.jsonpath:json-path:3.0.0")
   implementation("org.springframework.boot:spring-boot-starter-webflux")
   implementation("org.springframework.ai:spring-ai-starter-model-anthropic")
-  implementation("org.springframework.ai:spring-ai-starter-model-openai")
-  implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
 
   schemas(project(":ent-schema"))
   entktCodegen("io.entkt:codegen:$entktVersion")
