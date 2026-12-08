@@ -1,5 +1,8 @@
 package com.caseymcguiredotcom.db.models.wiki
 
+import com.caseymcguiredotcom.ent.WikiFolder
+import com.caseymcguiredotcom.ent.WikiPage
+
 sealed interface WikiNode {
   val id: Int
   val wikiId: Int
@@ -20,4 +23,10 @@ data class WikiNodePage(val page: WikiPage) : WikiNode {
   override val wikiId = page.wikiId
 }
 
+fun WikiFolder.toWikiNode(): WikiNode {
+  return WikiNodeFolder(this)
+}
 
+fun WikiPage.toWikiNode(): WikiNode {
+  return WikiNodePage(this)
+}

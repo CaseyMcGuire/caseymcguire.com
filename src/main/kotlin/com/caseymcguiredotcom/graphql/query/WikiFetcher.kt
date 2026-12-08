@@ -27,6 +27,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
 import com.caseymcguiredotcom.db.models.wiki.toGqlWikiNode
 import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
+import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.graphql.GlobalId
 import com.caseymcguiredotcom.graphql.dataloaders.FolderIdToChildrenDataLoader
 import com.caseymcguiredotcom.graphql.fromGlobalIdOrNull

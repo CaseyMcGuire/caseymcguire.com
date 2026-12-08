@@ -1,10 +1,6 @@
 package com.caseymcguiredotcom.repositories.wiki
 
-import com.caseymcguiredotcom.db.models.wiki.Wiki
-import com.caseymcguiredotcom.db.models.wiki.WikiFolder
-import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
-import com.caseymcguiredotcom.db.models.wiki.WikiPage
 import com.caseymcguiredotcom.graphql.query.WikiFetcher
 import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.lib.LexoRank
@@ -39,7 +35,7 @@ class WikiRepository(
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
-  fun createWiki(name: String): Wiki {
+  fun createWiki(name: String): Int {
     val wiki = context
       .insertInto(WIKIS)
       .set(WIKIS.NAME, name)
@@ -47,7 +43,7 @@ class WikiRepository(
       .fetchOneInto(WikisTableRow::class.java)
       ?: error("Unable to create wiki")
 
-    return Wiki.fromRows(wiki)
+    return wiki.id ?: error("Wiki ID is null")
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -75,8 +71,8 @@ class WikiRepository(
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
-  fun createRootFolder(name: String, wikiId: Int): WikiFolder {
-    val folder = context
+  fun createRootFolder(name: String, wikiId: Int) {
+    context
       .insertInto(WIKI_FOLDERS)
       .set(WIKI_FOLDERS.NAME, name)
       .set(WIKI_FOLDERS.WIKI_ID, wikiId)
@@ -85,52 +81,10 @@ class WikiRepository(
       .returning()
       .fetchOneInto(WikiFoldersTableRow::class.java)
       ?: error("Unable to create root folder")
-
-    return WikiFolder.fromTableRow(folder)
-  }
-
-  fun getFolderById(id: Int): WikiFolder? {
-    val folderRow = context
-      .selectFrom(WIKI_FOLDERS)
-      .where(WIKI_FOLDERS.ID.eq(id))
-      .fetchOneInto(WikiFoldersTableRow::class.java)
-    ?: return null
-
-    return WikiFolder.fromTableRow(folderRow)
-  }
-
-  fun getWikiById(wikiId: Int): Wiki? {
-    val wiki = context
-      .selectFrom(WIKIS)
-      .where(WIKIS.ID.eq(wikiId))
-      .fetchOneInto(WikisTableRow::class.java)
-      ?: return null
-
-    return Wiki.fromRows(wiki)
-  }
-
-  fun getWikiPageById(id: Int): WikiPage? {
-    val page = context.selectFrom(WIKI_PAGES)
-      .where(WIKI_PAGES.ID.eq(id))
-      .fetchOneInto(WikiPagesTableRow::class.java)
-      ?: return null
-    return WikiPage.fromTableRow(page)
-  }
-
-  fun getRootFolderByWikiId(wikiId: Int): WikiFolder? {
-    val row = context.selectFrom(WIKI_FOLDERS)
-      .where(
-        WIKI_FOLDERS.WIKI_ID.eq(wikiId),
-        WIKI_FOLDERS.IS_ROOT.eq(true)
-      )
-      .fetchOneInto(WikiFoldersTableRow::class.java)
-      ?: return null
-
-    return WikiFolder.fromTableRow(row)
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
-  fun createWikiFolder(wikiId: Int, folderName: String, parentFolderId: Int): WikiFolder {
+  fun createWikiFolder(wikiId: Int, folderName: String, parentFolderId: Int): Int {
     lockFolder(wikiId, parentFolderId)
 
     val nextOrder = getNextDisplayOrderForFolder(wikiId, parentFolderId)
@@ -144,53 +98,46 @@ class WikiRepository(
       .fetchOneInto(WikiFoldersTableRow::class.java)
       ?: error("Wiki folder not found")
 
-    return WikiFolder.fromTableRow(folder)
+    return folder.id ?: error("Wiki folder ID is null")
   }
 
   fun updateWikiPageContent(
     pageId: Int,
     name: String,
     content: String
-  ): WikiPage {
-    return context.update(WIKI_PAGES)
+  ) {
+    context.update(WIKI_PAGES)
       .set(WIKI_PAGES.CONTENT, content)
       .set(WIKI_PAGES.NAME, name)
       .set(WIKI_PAGES.UPDATED_AT, time.now())
       .where(WIKI_PAGES.ID.eq(pageId))
       .returning()
       .fetchOneInto(WikiPagesTableRow::class.java)
-      ?.let {
-        WikiPage.fromTableRow(it)
-      }
       ?: error("Unable to update content for page: $pageId")
   }
 
   fun updateWikiPageName(
     pageId: Int,
     title: String
-  ): WikiPage {
-    return context.update(WIKI_PAGES)
+  ) {
+    context.update(WIKI_PAGES)
       .set(WIKI_PAGES.NAME, title)
       .where(WIKI_PAGES.ID.eq(pageId))
       .returning()
       .fetchOneInto(WikiPagesTableRow::class.java)
-      ?.let {
-        WikiPage.fromTableRow(it)
-      } ?: error("Unable to update content for page: $pageId")
+      ?: error("Unable to update content for page: $pageId")
   }
 
   fun updateWikiFolderName(
     folderId: Int,
     title: String
-  ): WikiFolder {
-    return context.update(WIKI_FOLDERS)
+  ) {
+    context.update(WIKI_FOLDERS)
       .set(WIKI_FOLDERS.NAME, title)
       .where(WIKI_FOLDERS.ID.eq(folderId))
       .returning()
       .fetchOneInto(WikiFoldersTableRow::class.java)
-      ?.let {
-        WikiFolder.fromTableRow(it)
-      } ?: error("Unable to update content for page: $folderId")
+      ?: error("Unable to update content for page: $folderId")
   }
 
   fun getNextDisplayOrderForFolder(wikiId: Int, parentFolderId: Int): String {
@@ -215,7 +162,7 @@ class WikiRepository(
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
-  fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int): WikiPage {
+  fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int): Int {
     validateFolderIsInWiki(wikiId, parentFolderId)
 
     lockFolder(wikiId, parentFolderId)
@@ -234,17 +181,7 @@ class WikiRepository(
       .returning()
       .fetchOneInto(WikiPagesTableRow::class.java)
       ?: error("Wiki page not found")
-    return WikiPage.fromTableRow(page)
-  }
-
-  fun getWikiByName(name: String): Wiki? {
-    val wiki = context
-      .selectFrom(WIKIS)
-      .where(WIKIS.NAME.eq(name))
-      .fetchOneInto(WikisTableRow::class.java)
-      ?: return null
-
-    return Wiki.fromRows(wiki)
+    return page.id ?: error("Wiki page ID is null")
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -254,7 +191,7 @@ class WikiRepository(
     destinationFolderId: Int,
     beforeSiblingId: WikiGlobalId?,
     afterSiblingId: WikiGlobalId?
-  ): WikiFolder {
+  ) {
     listOf(destinationFolderId, folderId).sorted().forEach {
       lockFolder(wikiId, it)
     }
@@ -285,7 +222,7 @@ class WikiRepository(
       afterSiblingId
     )
 
-    val folder = context.update(WIKI_FOLDERS)
+    context.update(WIKI_FOLDERS)
       .set(WIKI_FOLDERS.PARENT_FOLDER_ID, destinationFolderId)
       .set(WIKI_FOLDERS.DISPLAY_ORDER, displayOrder)
       .where(
@@ -295,10 +232,6 @@ class WikiRepository(
       .returning()
       .fetchOneInto(WikiFoldersTableRow::class.java)
       ?: error("Unable to update folder: $folderId")
-
-    return WikiFolder.fromTableRow(
-      folder
-    )
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -308,7 +241,7 @@ class WikiRepository(
     destinationFolderId: Int,
     beforeSiblingId: WikiGlobalId?,
     afterSiblingId: WikiGlobalId?
-  ): WikiPage {
+  ) {
     val pageRow = context.selectFrom(WIKI_PAGES)
       .where(
         WIKI_PAGES.WIKI_ID.eq(wikiId),
@@ -325,7 +258,7 @@ class WikiRepository(
     }
 
     val nextDisplayOrder = getMiddleDisplayOrder(wikiId, destinationFolderId, beforeSiblingId, afterSiblingId)
-    val page = context.update(WIKI_PAGES)
+    context.update(WIKI_PAGES)
       .set(WIKI_PAGES.PARENT_FOLDER_FK_ID, destinationFolderId)
       .set(WIKI_PAGES.DISPLAY_ORDER, nextDisplayOrder)
       .where(
@@ -335,17 +268,6 @@ class WikiRepository(
       .returning()
       .fetchOneInto(WikiPagesTableRow::class.java)
       ?: error("Unable to move page: $pageId")
-
-    return WikiPage.fromTableRow(page)
-  }
-
-  fun getWikis(afterId: Int?, num: Int): List<Wiki> {
-    return context.selectFrom(WIKIS)
-      .apply { afterId?.let { where(WIKIS.ID.lt(it)) } }
-      .orderBy(WIKIS.ID.desc())
-      .limit(num)
-      .fetchInto(WikisTableRow::class.java)
-      .map { Wiki.fromRows(it) }
   }
 
   private fun getMiddleDisplayOrder(
@@ -357,13 +279,13 @@ class WikiRepository(
     val nodes = getChildrenOfParentFolder(destinationFolderId)
     val beforeResult =
       beforeSiblingId?.let { siblingId ->
-        nodes.withIndex().find { it.value.id == siblingId.id && it.value.type == siblingId.type }
+        nodes.withIndex().find { it.value.isNode(siblingId) }
           ?: error("No node found for before sibling: $siblingId")
       }
 
     val afterResult =
       afterSiblingId?.let { siblingId ->
-        nodes.withIndex().find { it.value.id == siblingId.id && it.value.type == siblingId.type }
+        nodes.withIndex().find { it.value.isNode(siblingId) }
           ?: error("No node found for after sibling: $siblingId")
       }
 
@@ -449,7 +371,7 @@ class WikiRepository(
 
       return (
           getChildrenOfParentFolder(id)
-            .filter { it.type == WikiNodeType.FOLDER }
+            .filterIsInstance<WikiFolderTableRowNode>()
             .maxOfOrNull { recurse(it.id, depth + 1) } ?: 0
           ) + 1
     }
@@ -486,67 +408,41 @@ class WikiRepository(
     error("Folder $startFolderId has depth greater than max traversal limit: $MAX_TRAVERSAL_LIMIT")
   }
 
-  fun getChildrenOfParentFolder(
+  private fun getChildrenOfParentFolder(
     folderId: Int
-  ): List<WikiNode> {
-    val folderIdToChildren = getChildrenOfParentFolders(setOf(folderId))
-    if (folderIdToChildren.size > 1) {
-      error("More than one folder found for ID: $folderId")
-    }
-    return folderIdToChildren.entries.singleOrNull()?.value ?: emptyList()
-  }
-
-
-  fun getChildrenOfParentFolders(
-    folderIds: Set<Int>
-  ): Map<Int, List<WikiNode>> {
-    val pages = context.select()
-      .from(WIKI_PAGES)
-      .where(
-        WIKI_PAGES.PARENT_FOLDER_FK_ID
-          .`in`(folderIds)
-      )
-      .orderBy(WIKI_PAGES.DISPLAY_ORDER)
-      .fetchInto(WikiPagesTableRow::class.java)
-      .map { WikiPage.fromTableRow(it) }
-
+  ): List<WikiTableRowNode> {
     val folders = context.select()
       .from(WIKI_FOLDERS)
-      .where(
-        WIKI_FOLDERS.PARENT_FOLDER_ID
-          .`in`(folderIds)
-      )
+      .where(WIKI_FOLDERS.PARENT_FOLDER_ID.eq(folderId))
       .orderBy(WIKI_FOLDERS.DISPLAY_ORDER)
       .fetchInto(WikiFoldersTableRow::class.java)
-      .map { WikiFolder.fromTableRow(it) }
+      .map { it.toWikiNode() }
 
-    val parentFolderIdToChildrenNodes = mutableMapOf<Int, MutableList<WikiNode>>()
+    val pages = context.select()
+      .from(WIKI_PAGES)
+      .where(WIKI_PAGES.PARENT_FOLDER_FK_ID.eq(folderId))
+      .orderBy(WIKI_PAGES.DISPLAY_ORDER)
+      .fetchInto(WikiPagesTableRow::class.java)
+      .map { it.toWikiNode() }
 
-    for (folder in folders) {
-      val parentFolderId = folder.parentFolderId ?: error("Folder ${folder.id} has no parent folder ID")
-      val nodes = parentFolderIdToChildrenNodes.getOrPut(parentFolderId) { mutableListOf() }
-      nodes.add(folder.toWikiNode())
+    return (folders + pages).sortedBy { it.displayOrder }
+  }
+
+  private fun WikiTableRowNode.isNode(globalId: WikiGlobalId): Boolean {
+    val type = when (this) {
+      is WikiFolderTableRowNode -> WikiNodeType.FOLDER
+      is WikiPageTableRowNode -> WikiNodeType.PAGE
     }
-
-    for (page in pages) {
-      val nodes = parentFolderIdToChildrenNodes.getOrPut(page.parentFolderId) { mutableListOf() }
-      nodes.add(page.toWikiNode())
-    }
-
-    folderIds.forEach {
-      parentFolderIdToChildrenNodes.getOrPut(it) {
-        mutableListOf()
-      }
-    }
-
-    return parentFolderIdToChildrenNodes.entries.associate { entry ->
-      entry.key to entry.value.sortedBy { it.displayOrder }
-    }
+    return id == globalId.id && type == globalId.type
   }
 
   private fun validateFolderIsInWiki(wikiId: Int, folderId: Int) {
-    val folder = getFolderById(folderId) ?: throw EntityNotFoundException("Folder $folderId not found")
-    if (folder.wikiId != wikiId) {
+    val folderWikiId = context.select(WIKI_FOLDERS.WIKI_ID)
+      .from(WIKI_FOLDERS)
+      .where(WIKI_FOLDERS.ID.eq(folderId))
+      .fetchOne(WIKI_FOLDERS.WIKI_ID)
+      ?: throw EntityNotFoundException("Folder $folderId not found")
+    if (folderWikiId != wikiId) {
       throw InvalidInputException("Folder $folderId does not belong to wiki $wikiId")
     }
   }

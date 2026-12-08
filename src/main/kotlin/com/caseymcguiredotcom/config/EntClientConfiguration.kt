@@ -7,6 +7,8 @@ import com.caseymcguiredotcom.ent.policies.ExercisePolicy
 import com.caseymcguiredotcom.ent.policies.PostPolicy
 import com.caseymcguiredotcom.ent.policies.UserPolicy
 import com.caseymcguiredotcom.ent.policies.WikiFolderPolicy
+import com.caseymcguiredotcom.ent.policies.WikiPagePolicy
+import com.caseymcguiredotcom.ent.policies.WikiPolicy
 import com.caseymcguiredotcom.ent.policies.WorkoutPolicy
 import com.caseymcguiredotcom.ent.policies.WorkoutSetPolicy
 import entkt.postgres.PostgresDriver
@@ -26,6 +28,8 @@ class EntClientConfiguration {
     postPolicy: PostPolicy,
     userPolicy: UserPolicy,
     wikiFolderPolicy: WikiFolderPolicy,
+    wikiPagePolicy: WikiPagePolicy,
+    wikiPolicy: WikiPolicy,
     workoutPolicy: WorkoutPolicy,
     workoutSetPolicy: WorkoutSetPolicy,
   ): EntClient {
@@ -37,6 +41,8 @@ class EntClientConfiguration {
         posts(postPolicy)
         users(userPolicy)
         wikiFolders(wikiFolderPolicy)
+        wikiPages(wikiPagePolicy)
+        wikis(wikiPolicy)
         workouts(workoutPolicy)
         workoutSets(workoutSetPolicy)
       }

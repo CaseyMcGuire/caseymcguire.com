@@ -2,9 +2,10 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.db.models.wiki.Wiki
-import com.caseymcguiredotcom.db.models.wiki.WikiFolder
+import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.Wiki
+import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.ent.schema.Role
 import org.assertj.core.api.Assertions.assertThat
@@ -80,6 +81,93 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
     assertThat(wikiService.getWikiPageById(page.id)?.parentFolderId).isEqualTo(rootFolder.id)
     assertThat(wikiService.getChildrenOfRootFolder(otherWiki.id)).isEmpty()
+  }
+
+  @Test
+  fun `finds a wiki by id and by name`() {
+    val (wiki, _) = createWikiWithRootFolder()
+
+    assertThat(wikiService.getWikiById(wiki.id)).isEqualTo(wiki)
+    assertThat(wikiService.getWikiByName(wiki.name)).isEqualTo(wiki)
+  }
+
+  @Test
+  fun `returns null for a wiki, a page or a folder that does not exist`() {
+    assertThat(wikiService.getWikiById(Int.MAX_VALUE)).isNull()
+    assertThat(wikiService.getWikiByName("wiki-${UUID.randomUUID()}")).isNull()
+    assertThat(wikiService.getWikiPageById(Int.MAX_VALUE)).isNull()
+    assertThat(wikiService.getFolderById(Int.MAX_VALUE)).isNull()
+    assertThat(wikiService.getRootFolderByWikiId(Int.MAX_VALUE)).isNull()
+  }
+
+  @Test
+  fun `lists wikis newest first and pages back from an id`() {
+    val (oldestWiki, _) = createWikiWithRootFolder()
+    val (middleWiki, _) = createWikiWithRootFolder()
+    val (newestWiki, _) = createWikiWithRootFolder()
+
+    val newestTwo = wikiService.getWikis(afterId = null, num = 2)
+    val beforeMiddle = wikiService.getWikis(afterId = middleWiki.id, num = 1)
+
+    assertThat(newestTwo).containsExactly(newestWiki, middleWiki)
+    assertThat(beforeMiddle).containsExactly(oldestWiki)
+  }
+
+  @Test
+  fun `finds a page, a folder and a wiki's root folder`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", rootFolder.id)
+    val page = wikiService.createWikiPage(wiki.id, "page", folder.id)
+
+    assertThat(wikiService.getWikiPageById(page.id)).isEqualTo(page)
+    assertThat(wikiService.getFolderById(folder.id)).isEqualTo(folder)
+    assertThat(wikiService.getRootFolderByWikiId(wiki.id)).isEqualTo(rootFolder)
+    assertThat(rootFolder.isRoot).isTrue()
+    assertThat(folder.isRoot).isFalse()
+  }
+
+  @Test
+  fun `lists a folder's folders and pages together in display order`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val firstFolder = wikiService.createWikiFolder(wiki.id, "first folder", rootFolder.id)
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
+    val secondFolder = wikiService.createWikiFolder(wiki.id, "second folder", rootFolder.id)
+
+    val children = wikiService.getChildrenOfRootFolder(wiki.id)
+
+    assertThat(children).containsExactly(
+      firstFolder.toWikiNode(),
+      page.toWikiNode(),
+      secondFolder.toWikiNode(),
+    )
+  }
+
+  @Test
+  fun `groups children by parent folder and includes a folder with none`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val folder = wikiService.createWikiFolder(wiki.id, "folder", rootFolder.id)
+    val emptyFolder = wikiService.createWikiFolder(wiki.id, "empty folder", rootFolder.id)
+    val nestedPage = wikiService.createWikiPage(wiki.id, "nested page", folder.id)
+
+    val children = wikiService.getChildrenOfParentFolders(setOf(rootFolder.id, folder.id, emptyFolder.id))
+
+    assertThat(children).containsOnlyKeys(rootFolder.id, folder.id, emptyFolder.id)
+    assertThat(children[rootFolder.id]).containsExactly(folder.toWikiNode(), emptyFolder.toWikiNode())
+    assertThat(children[folder.id]).containsExactly(nestedPage.toWikiNode())
+    assertThat(children[emptyFolder.id]).isEmpty()
+  }
+
+  @Test
+  fun `an anonymous viewer can read a wiki, its folders and its pages`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
+    SecurityContextHolder.clearContext()
+
+    assertThat(wikiService.getWikiById(wiki.id)).isEqualTo(wiki)
+    assertThat(wikiService.getWikis(afterId = null, num = 1)).containsExactly(wiki)
+    assertThat(wikiService.getRootFolderByWikiId(wiki.id)).isEqualTo(rootFolder)
+    assertThat(wikiService.getWikiPageById(page.id)).isEqualTo(page)
+    assertThat(wikiService.getChildrenOfRootFolder(wiki.id)).containsExactly(page.toWikiNode())
   }
 
   private fun createWikiWithRootFolder(): Pair<Wiki, WikiFolder> {

@@ -1,9 +1,11 @@
 package com.caseymcguiredotcom.services
 
-import com.caseymcguiredotcom.db.models.wiki.Wiki
-import com.caseymcguiredotcom.db.models.wiki.WikiFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
-import com.caseymcguiredotcom.db.models.wiki.WikiPage
+import com.caseymcguiredotcom.db.models.wiki.toWikiNode
+import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.Wiki
+import com.caseymcguiredotcom.ent.WikiFolder
+import com.caseymcguiredotcom.ent.WikiPage
 import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.lib.exceptions.DuplicateEntityException
 import com.caseymcguiredotcom.repositories.wiki.WikiRepository
@@ -13,17 +15,21 @@ import java.util.UUID
 
 @Service
 class WikiService(
+  private val entClient: EntClient,
   private val wikiRepository: WikiRepository,
   private val sessionService: SessionService
 ) {
-  @Transactional(readOnly = true)
   fun getWikiByName(name: String): Wiki? {
-    return wikiRepository.getWikiByName(name)
+    return entClient.wikis.indexes
+      .name(name)
+      .find(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
-  @Transactional(readOnly = true)
   fun getWikiById(id: Int): Wiki? {
-    return wikiRepository.getWikiById(id)
+    return entClient.wikis
+      .findById(sessionService.getViewerContext(), id)
+      .getOrThrow()
   }
 
   @Transactional
@@ -33,7 +39,8 @@ class WikiService(
     content: String
   ): WikiPage {
     checkUserHasPermission()
-    return wikiRepository.updateWikiPageContent(pageId, name, content)
+    wikiRepository.updateWikiPageContent(pageId, name, content)
+    return fetchWikiPage(pageId)
   }
 
   @Transactional
@@ -42,7 +49,8 @@ class WikiService(
     name: String
   ): WikiPage {
     checkUserHasPermission()
-    return wikiRepository.updateWikiPageName(pageId, name)
+    wikiRepository.updateWikiPageName(pageId, name)
+    return fetchWikiPage(pageId)
   }
 
   @Transactional
@@ -51,38 +59,41 @@ class WikiService(
     name: String
   ): WikiFolder {
     checkUserHasPermission()
-    return wikiRepository.updateWikiFolderName(folderId, name)
+    wikiRepository.updateWikiFolderName(folderId, name)
+    return fetchFolder(folderId)
   }
 
   @Transactional
   fun createWiki(name: String): Wiki {
     checkUserHasPermission()
-    val existingWiki = wikiRepository.getWikiByName(name)
+    val existingWiki = getWikiByName(name)
     if (existingWiki != null) {
       throw DuplicateEntityException("Wiki with name \"$name\" already exists")
     }
-    val wiki = wikiRepository.createWiki(name)
+    val wikiId = wikiRepository.createWiki(name)
     val uuid = UUID.randomUUID().toString()
-    wikiRepository.createRootFolder(uuid, wiki.id)
-    return wiki
+    wikiRepository.createRootFolder(uuid, wikiId)
+    return fetchWiki(wikiId)
   }
 
   @Transactional
   fun createWikiFolder(wikiId: Int, folderName: String, parentFolderId: Int?): WikiFolder {
     checkUserHasPermission()
-    return wikiRepository.createWikiFolder(wikiId, folderName, resolveFolderId(wikiId, parentFolderId))
+    val folderId = wikiRepository.createWikiFolder(wikiId, folderName, resolveFolderId(wikiId, parentFolderId))
+    return fetchFolder(folderId)
   }
 
   @Transactional
   fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int?): WikiPage {
     checkUserHasPermission()
-    return wikiRepository.createWikiPage(wikiId, pageName, resolveFolderId(wikiId, parentFolderId))
+    val pageId = wikiRepository.createWikiPage(wikiId, pageName, resolveFolderId(wikiId, parentFolderId))
+    return fetchWikiPage(pageId)
   }
 
   @Transactional
   fun deleteFolder(folderId: Int) {
     checkUserHasPermission()
-    val isRoot = wikiRepository.getFolderById(folderId)?.isRoot
+    val isRoot = getFolderById(folderId)?.isRoot
       ?: return
     if (isRoot) {
       error("Attempting to delete root folder $folderId")
@@ -105,13 +116,14 @@ class WikiService(
     afterSiblingId: WikiGlobalId?
   ): WikiFolder {
     checkUserHasPermission()
-    return wikiRepository.moveWikiFolder(
+    wikiRepository.moveWikiFolder(
       wikiId,
       folderId,
       destinationFolderId,
       beforeSiblingId,
       afterSiblingId
     )
+    return fetchFolder(folderId)
   }
 
   @Transactional
@@ -123,51 +135,107 @@ class WikiService(
     afterSiblingId: WikiGlobalId?
   ): WikiPage {
     checkUserHasPermission()
-    return wikiRepository.moveWikiPage(
+    wikiRepository.moveWikiPage(
       wikiId,
       pageId,
       destinationFolderId,
       beforeSiblingId,
       afterSiblingId
     )
+    return fetchWikiPage(pageId)
   }
 
-  @Transactional(readOnly = true)
-  fun getChildrenOfParentFolders(folderIds: Set<Int>): Map<Int, List<WikiNode>>  {
-    return wikiRepository.getChildrenOfParentFolders(folderIds)
+  fun getChildrenOfParentFolders(folderIds: Set<Int>): Map<Int, List<WikiNode>> {
+    val foldersByParentId = fetchChildFolders(folderIds).groupBy { it.parentFolderId }
+    val pagesByParentId = fetchChildPages(folderIds).groupBy { it.parentFolderId }
+    return folderIds.associateWith { folderId ->
+      val folderNodes = foldersByParentId[folderId].orEmpty().map { it.toWikiNode() }
+      val pageNodes = pagesByParentId[folderId].orEmpty().map { it.toWikiNode() }
+      (folderNodes + pageNodes).sortedBy { it.displayOrder }
+    }
   }
 
-  @Transactional(readOnly = true)
   fun getFolderById(folderId: Int): WikiFolder? {
-    return wikiRepository.getFolderById(folderId)
+    return entClient.wikiFolders
+      .findById(sessionService.getViewerContext(), folderId)
+      .getOrThrow()
   }
 
-  @Transactional(readOnly = true)
   fun getChildrenOfRootFolder(wikiId: Int): List<WikiNode> {
-    val rootFolder = wikiRepository.getRootFolderByWikiId(wikiId) ?:
+    val rootFolder = getRootFolderByWikiId(wikiId) ?:
       error("No root folder found for wiki $wikiId")
-    return wikiRepository.getChildrenOfParentFolder(rootFolder.id)
+    return getChildrenOfParentFolders(setOf(rootFolder.id)).getValue(rootFolder.id)
   }
 
-  @Transactional(readOnly = true)
   fun getRootFolderByWikiId(wikiId: Int): WikiFolder? {
-    return wikiRepository.getRootFolderByWikiId(wikiId)
+    return entClient.wikiFolders
+      .query {
+        where(WikiFolder.wikiId eq wikiId)
+        where(WikiFolder.isRoot eq true)
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .getOrThrow()
   }
 
-  @Transactional(readOnly = true)
   fun getWikiPageById(pageId: Int): WikiPage? {
-    return wikiRepository.getWikiPageById(pageId)
+    return entClient.wikiPages
+      .findById(sessionService.getViewerContext(), pageId)
+      .getOrThrow()
   }
 
   fun getWikis(afterId: Int?, num: Int): List<Wiki> {
-    return wikiRepository.getWikis(afterId, num)
+    return entClient.wikis
+      .query {
+        if (afterId != null) {
+          where(Wiki.id lt afterId)
+        }
+        orderBy(Wiki.id.desc())
+        limit(num)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
+  private fun fetchChildFolders(parentFolderIds: Set<Int>): List<WikiFolder> {
+    return entClient.wikiFolders
+      .query {
+        where(WikiFolder.parentFolderId `in` parentFolderIds)
+        orderBy(WikiFolder.id.asc())
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
+  private fun fetchChildPages(parentFolderIds: Set<Int>): List<WikiPage> {
+    return entClient.wikiPages
+      .query {
+        where(WikiPage.parentFolderId `in` parentFolderIds)
+        orderBy(WikiPage.id.asc())
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
+  private fun fetchWiki(wikiId: Int): Wiki {
+    return getWikiById(wikiId)
+      ?: error("Wiki $wikiId not found")
+  }
+
+  private fun fetchFolder(folderId: Int): WikiFolder {
+    return getFolderById(folderId)
+      ?: error("Wiki folder $folderId not found")
+  }
+
+  private fun fetchWikiPage(pageId: Int): WikiPage {
+    return getWikiPageById(pageId)
+      ?: error("Wiki page $pageId not found")
   }
 
   private fun resolveFolderId(wikiId: Int, providedFolderId: Int?): Int {
     return if (providedFolderId != null) {
       providedFolderId
     } else {
-      wikiRepository.getRootFolderByWikiId(wikiId)?.id
+      getRootFolderByWikiId(wikiId)?.id
         ?: error("Integrity Error: Wiki $wikiId has no root folder")
     }
   }

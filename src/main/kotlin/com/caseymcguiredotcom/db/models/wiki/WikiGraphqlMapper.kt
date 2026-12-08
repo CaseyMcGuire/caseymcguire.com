@@ -4,8 +4,11 @@ import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiNode
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
+import com.caseymcguiredotcom.ent.Wiki
+import com.caseymcguiredotcom.ent.WikiFolder
+import com.caseymcguiredotcom.ent.WikiPage
 import com.caseymcguiredotcom.graphql.toGlobalId
-import java.time.OffsetDateTime
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -51,8 +54,8 @@ fun WikiFolder.toGraphqlType(): GqlWikiFolder {
   )
 }
 
-private fun formatDate(createdAt: OffsetDateTime): String {
+private fun formatDate(createdAt: Instant): String {
   return createdAt
-    .atZoneSameInstant(ZoneId.of("America/Los_Angeles"))
+    .atZone(ZoneId.of("America/Los_Angeles"))
     .format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH))
 }
