@@ -42,7 +42,7 @@ function EditPostPageImpl(props: {id: number}) {
     <Page>
       <div>
         <PostCreationContainer title={title} content={contents} onSubmit={(title, content) => {
-          CreateOrEditPostMutation.commit(id, title, content, (id: number | null) => {
+          CreateOrEditPostMutation.commit(id, title, content, (id: number | null | undefined) => {
             if (id == null) {
               console.log("error... ")
             }

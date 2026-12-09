@@ -69,7 +69,7 @@
     "highlight.js": "^11.12.0",
     "relay-compiler": "^21.0.1",
     "rolldown": "~1.4.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-checker": "^1.1.0"
   },

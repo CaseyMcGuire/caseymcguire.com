@@ -12,7 +12,7 @@ export default function CreatePostPage() {
     <Page>
     <div>
       <PostCreationContainer onSubmit={(title, content) => {
-        commit(null, title, content, (id: number | null) => {
+        commit(null, title, content, (id: number | null | undefined) => {
           if (id == null) {
             console.log("error... ")
           }
