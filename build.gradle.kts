@@ -5,7 +5,6 @@ import org.springframework.boot.gradle.tasks.run.BootRun
 val springVersion = "4.2.0"
 val kotlinVersion = "2.5.0"
 val postgresVersion = "42.7.15"
-val testcontainersVersion = "1.21.4"
 val entktVersion = "0.1.0-alpha.8"
 
 plugins {
@@ -69,11 +68,8 @@ dependencies {
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
 
-  // Spring Boot 4.0's BOM does not manage Testcontainers versions, so pin them
-  // ourselves via the Testcontainers BOM platform (keeps all modules in sync).
   testImplementation("org.springframework.boot:spring-boot-starter-test")
-  testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
-  testImplementation("org.testcontainers:postgresql")
+  testImplementation("org.testcontainers:testcontainers-postgresql")
 }
 
 val herokuEnvironmentMap = mapOf(

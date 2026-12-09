@@ -6,7 +6,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.TestPropertySource
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 
 /**
@@ -48,7 +48,7 @@ abstract class AbstractIntegrationTest {
 
   companion object {
     @JvmStatic
-    private val postgres: PostgreSQLContainer<*> =
+    private val postgres: PostgreSQLContainer =
       PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
         .also { it.start() }
 
