@@ -5,10 +5,10 @@ In order to start:
 ./gradlew bootRun
 ```
 
-In order to run webpack in development mode:
+In order to rebuild the frontend as files change:
 
 ```
-./gradlew webpackDevelopment
+./gradlew watchFrontend
 ```
 
 In order to rebuild relay: 
@@ -66,7 +66,7 @@ Focused routing validation (does not require a database or Docker):
 
 ```sh
 ./gradlew test --tests com.caseymcguiredotcom.routes.SpaRoutingTest
-npm run webpack
+npm run build
 ```
 
 

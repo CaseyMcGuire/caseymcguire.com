@@ -12,8 +12,5 @@ src/main/resources/static/bundles
 
 .env
 
-# generated for webpack bundle analyzer
-stats.json
-
 .kotlin
 .claude
