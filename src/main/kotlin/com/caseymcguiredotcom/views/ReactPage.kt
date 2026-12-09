@@ -9,7 +9,7 @@ class ReactPage(
 ) : RenderablePage {
 
   companion object {
-    const val REACT_VER = "19.2.3"
+    const val REACT_VER = "19.3.1"
 
     val REACT_INPUT = ImportMapInput("react", "https://esm.sh/react@$REACT_VER")
     val REACT_DOM_INPUT = ImportMapInput("react-dom", "https://esm.sh/react-dom@$REACT_VER")

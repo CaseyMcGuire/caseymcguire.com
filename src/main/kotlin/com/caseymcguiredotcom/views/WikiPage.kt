@@ -9,8 +9,8 @@ class WikiPage(private val config: SinglePageApplicationConfig) : RenderablePage
   override fun render(): String {
     return ReactPage(config.bundleName, config.name)
       .importMapInputs(
-        ImportMapInput("highlight.js", "https://esm.sh/highlight.js@11.11.1"),
-        ImportMapInput("sanitize-html", "https://esm.sh/sanitize-html@2.13.0")
+        ImportMapInput("highlight.js", "https://esm.sh/highlight.js@11.12.0"),
+        ImportMapInput("sanitize-html", "https://esm.sh/sanitize-html@2.18.2")
       )
       .customHead {
         link(

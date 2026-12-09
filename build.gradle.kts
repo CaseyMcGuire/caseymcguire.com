@@ -226,8 +226,8 @@ flyway {
 
 
 node {
-  version.set("24.12.0")
-  npmVersion.set("11.7.0")
+  version.set("26.14.0")
+  npmVersion.set("12.2.3")
   download.set(true)
 }
 

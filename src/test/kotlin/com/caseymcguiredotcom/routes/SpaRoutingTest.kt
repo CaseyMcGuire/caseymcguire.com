@@ -19,6 +19,7 @@ import com.caseymcguiredotcom.routes.configs.RouteFailureConfig
 import com.caseymcguiredotcom.routes.configs.WikiSinglePageApplicationConfig
 import com.caseymcguiredotcom.routes.configs.WorkoutTrackerConfig
 import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.views.ReactPage
 import com.jayway.jsonpath.JsonPath
 import com.sparouting.contract.RouteTarget
 import com.sparouting.contract.SinglePageApplicationConfig
@@ -83,7 +84,7 @@ class SpaRoutingTest @Autowired constructor(
     pages.forEach { (path, bundle) ->
       val response = mvc.get(path).andExpect { status { isOk() } }.andReturn().response
       assertThat(response.contentAsString)
-        .contains("/bundles/$bundle.bundle.js", "type=\"importmap\"", "react@19.2.3")
+        .contains("/bundles/$bundle.bundle.js", "type=\"importmap\"", "react@${ReactPage.REACT_VER}")
     }
   }
 
