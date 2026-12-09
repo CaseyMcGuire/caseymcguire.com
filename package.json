@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "webpack": "npm run typecheck && node_modules/webpack-cli/bin/cli.js --config webpack.production.ts",
     "webpack-development": "node_modules/webpack-cli/bin/cli.js --config webpack.development.ts",
-    "relay-compiler": "babel-node -x .ts -- bin/generateSchemaAndRunRelayCompiler.ts",
+    "relay-compiler": "spa-kit-compile-relay --schema-dir src/main/resources/schema --out src/main/resources/relay/schema.graphql",
     "webpack:analyze": "./node_modules/webpack/bin/webpack.js --config webpack.production.ts --json --profile > stats.json && ./node_modules/webpack-bundle-analyzer/lib/bin/analyzer.js stats.json"
   },
   "relay": {
@@ -35,7 +35,6 @@
     "ace-builds": "^1.43.4",
     "graphiql": "^5.2.1",
     "graphql-sse": "^2.6.0",
-    "graphql-tools": "^9.0.24",
     "graphql-ws": "^6.0.6",
     "images": "^3.2.4",
     "lucide-react": "^0.554.0",
@@ -53,10 +52,11 @@
   },
   "devDependencies": {
     "@babel/core": "^7.28.5",
-    "@babel/node": "^7.28.0",
     "@babel/preset-env": "^7.28.0",
     "@babel/preset-react": "^7.28.0",
     "@babel/preset-typescript": "^7.28.0",
+    "@babel/register": "^7.29.17",
+    "@spa-kit/node": "0.0.2",
     "@stylexjs/unplugin": "^0.18.3",
     "@types/react": "^19.2.3",
     "@types/react-dom": "^19.2.3",

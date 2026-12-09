@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<76a67436f526603a3be6d28594f4c111>>
+ * @generated SignedSource<<0ea6e27e80bfa838809dc57ae0a87391>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -10,7 +10,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "UNKNOWN" | "%future added value";
+export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "NOT_LOGGED_IN" | "UNKNOWN" | "%future added value";
 export type AiChatConversationSendMessageSubscription$variables = {
   connections: ReadonlyArray<string>;
   conversationId?: string | null | undefined;
