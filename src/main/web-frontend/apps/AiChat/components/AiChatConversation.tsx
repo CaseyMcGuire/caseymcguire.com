@@ -33,6 +33,12 @@ const styles = stylex.create({
     maxWidth: '700px',
     width: '100%',
   },
+  emptyPrompt: {
+    marginBlock: 'auto',
+    fontSize: 20,
+    color: '#525252',
+    textAlign: 'center',
+  },
   inputContainer: {
     display: 'flex',
     justifyContent: 'center',
@@ -161,9 +167,15 @@ export default function AiChatConversation(props: Props) {
     })
   }
 
+  const shouldShowEmptyChatPrompt =
+    props.conversationId == null && streaming == null && errorMessage == null
+
   return (
     <div sx={styles.container}>
       <div sx={styles.messagesContainer}>
+        {shouldShowEmptyChatPrompt && (
+          <h1 sx={styles.emptyPrompt}>What's on your mind?</h1>
+        )}
         <div sx={styles.messages}>
           {
             props.conversationId && props.query && <AiChatMessageList query={props.query} />
