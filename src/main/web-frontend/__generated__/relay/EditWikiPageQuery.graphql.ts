@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<305a25e7e460fcf10781b7134ee002df>>
+ * @generated SignedSource<<73525beb921946e26c87f15f2671732d>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -69,8 +68,8 @@ v3 = {
   "name": "wikiPageById",
   "plural": false,
   "selections": [
-    (v1/*: any*/),
-    (v2/*: any*/),
+    (v1/*:: as any*/),
+    (v2/*:: as any*/),
     {
       "alias": null,
       "args": null,
@@ -90,21 +89,21 @@ v4 = [
 ];
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "EditWikiPageQuery",
     "selections": [
-      (v3/*: any*/),
+      (v3/*:: as any*/),
       {
         "alias": "wiki",
-        "args": (v4/*: any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": "GqlWiki",
         "kind": "LinkedField",
         "name": "wikiById",
         "plural": false,
         "selections": [
-          (v2/*: any*/)
+          (v2/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -114,21 +113,21 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "EditWikiPageQuery",
     "selections": [
-      (v3/*: any*/),
+      (v3/*:: as any*/),
       {
         "alias": "wiki",
-        "args": (v4/*: any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": "GqlWiki",
         "kind": "LinkedField",
         "name": "wikiById",
         "plural": false,
         "selections": [
-          (v2/*: any*/),
-          (v1/*: any*/)
+          (v2/*:: as any*/),
+          (v1/*:: as any*/)
         ],
         "storageKey": null
       }

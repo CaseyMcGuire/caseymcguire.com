@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<b89e294cbfd8278988958caba62a1830>>
+ * @generated SignedSource<<73b2c0d36e4b1ef755ed4dbed2c764ea>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -68,7 +67,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "WorkoutTrackerExercisesIndexPageQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -77,7 +76,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "WorkoutTrackerExercisesIndexPageQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "cb4e7dfcf3cbc60b113e94858766206e",

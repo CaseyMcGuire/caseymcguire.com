@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<3396353816e46f9959e206901f9936e8>>
+ * @generated SignedSource<<af60eb6ad839589c23f3de0847f1e4f8>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -66,7 +65,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "MovieAppRouterQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -75,7 +74,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "MovieAppRouterQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "862f7d9addcd36779de89a72a2f681fe",

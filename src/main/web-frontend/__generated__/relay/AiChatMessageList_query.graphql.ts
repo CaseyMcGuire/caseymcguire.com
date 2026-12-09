@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<ae457f728591401ad7abcfdf10ee787b>>
+ * @generated SignedSource<<32ec0eb0559f6611e3cb52b3d5daed9e>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -85,7 +84,7 @@ return {
       "name": "aiConversation",
       "plural": false,
       "selections": [
-        (v0/*: any*/),
+        (v0/*:: as any*/),
         {
           "alias": "messages",
           "args": null,
@@ -110,7 +109,7 @@ return {
                   "name": "node",
                   "plural": false,
                   "selections": [
-                    (v0/*: any*/),
+                    (v0/*:: as any*/),
                     {
                       "args": null,
                       "kind": "FragmentSpread",

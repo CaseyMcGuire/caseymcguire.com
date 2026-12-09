@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<b15e66deba8c61e0f2b1c6a471247ad6>>
+ * @generated SignedSource<<b6d8778b0094de9c83e9db9b919110b9>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -64,35 +63,35 @@ v4 = {
 v5 = {
   "kind": "InlineFragment",
   "selections": [
-    (v2/*: any*/),
-    (v3/*: any*/)
+    (v2/*:: as any*/),
+    (v3/*:: as any*/)
   ],
   "type": "GqlWikiPage",
   "abstractKey": null
 };
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "WikiIndexPageQuery",
     "selections": [
       {
         "alias": "wiki",
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": "GqlWiki",
         "kind": "LinkedField",
         "name": "wikiById",
         "plural": false,
         "selections": [
-          (v2/*: any*/),
-          (v3/*: any*/),
+          (v2/*:: as any*/),
+          (v3/*:: as any*/),
           {
             "kind": "InlineDataFragmentSpread",
             "name": "WikiSidebarFragment_wiki",
             "selections": [
-              (v2/*: any*/),
-              (v3/*: any*/),
+              (v2/*:: as any*/),
+              (v3/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -101,8 +100,8 @@ return {
                 "name": "rootFolder",
                 "plural": false,
                 "selections": [
-                  (v2/*: any*/),
-                  (v3/*: any*/),
+                  (v2/*:: as any*/),
+                  (v3/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -111,12 +110,12 @@ return {
                     "name": "children",
                     "plural": true,
                     "selections": [
-                      (v4/*: any*/),
+                      (v4/*:: as any*/),
                       {
                         "kind": "InlineFragment",
                         "selections": [
-                          (v2/*: any*/),
-                          (v3/*: any*/),
+                          (v2/*:: as any*/),
+                          (v3/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -125,12 +124,12 @@ return {
                             "name": "children",
                             "plural": true,
                             "selections": [
-                              (v4/*: any*/),
+                              (v4/*:: as any*/),
                               {
                                 "kind": "InlineFragment",
                                 "selections": [
-                                  (v2/*: any*/),
-                                  (v3/*: any*/),
+                                  (v2/*:: as any*/),
+                                  (v3/*:: as any*/),
                                   {
                                     "alias": null,
                                     "args": null,
@@ -139,7 +138,7 @@ return {
                                     "name": "children",
                                     "plural": true,
                                     "selections": [
-                                      (v5/*: any*/)
+                                      (v5/*:: as any*/)
                                     ],
                                     "storageKey": null
                                   }
@@ -147,7 +146,7 @@ return {
                                 "type": "GqlWikiFolder",
                                 "abstractKey": null
                               },
-                              (v5/*: any*/)
+                              (v5/*:: as any*/)
                             ],
                             "storageKey": null
                           }
@@ -155,7 +154,7 @@ return {
                         "type": "GqlWikiFolder",
                         "abstractKey": null
                       },
-                      (v5/*: any*/)
+                      (v5/*:: as any*/)
                     ],
                     "storageKey": null
                   }
@@ -175,20 +174,20 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "WikiIndexPageQuery",
     "selections": [
       {
         "alias": "wiki",
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": "GqlWiki",
         "kind": "LinkedField",
         "name": "wikiById",
         "plural": false,
         "selections": [
-          (v2/*: any*/),
-          (v3/*: any*/),
+          (v2/*:: as any*/),
+          (v3/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -197,8 +196,8 @@ return {
             "name": "rootFolder",
             "plural": false,
             "selections": [
-              (v2/*: any*/),
-              (v3/*: any*/),
+              (v2/*:: as any*/),
+              (v3/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -207,12 +206,12 @@ return {
                 "name": "children",
                 "plural": true,
                 "selections": [
-                  (v4/*: any*/),
+                  (v4/*:: as any*/),
                   {
                     "kind": "InlineFragment",
                     "selections": [
-                      (v2/*: any*/),
-                      (v3/*: any*/),
+                      (v2/*:: as any*/),
+                      (v3/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -221,12 +220,12 @@ return {
                         "name": "children",
                         "plural": true,
                         "selections": [
-                          (v4/*: any*/),
+                          (v4/*:: as any*/),
                           {
                             "kind": "InlineFragment",
                             "selections": [
-                              (v2/*: any*/),
-                              (v3/*: any*/),
+                              (v2/*:: as any*/),
+                              (v3/*:: as any*/),
                               {
                                 "alias": null,
                                 "args": null,
@@ -235,12 +234,12 @@ return {
                                 "name": "children",
                                 "plural": true,
                                 "selections": [
-                                  (v4/*: any*/),
-                                  (v5/*: any*/),
+                                  (v4/*:: as any*/),
+                                  (v5/*:: as any*/),
                                   {
                                     "kind": "InlineFragment",
                                     "selections": [
-                                      (v2/*: any*/)
+                                      (v2/*:: as any*/)
                                     ],
                                     "type": "GqlWikiFolder",
                                     "abstractKey": null
@@ -252,7 +251,7 @@ return {
                             "type": "GqlWikiFolder",
                             "abstractKey": null
                           },
-                          (v5/*: any*/)
+                          (v5/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -260,7 +259,7 @@ return {
                     "type": "GqlWikiFolder",
                     "abstractKey": null
                   },
-                  (v5/*: any*/)
+                  (v5/*:: as any*/)
                 ],
                 "storageKey": null
               }

@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<ca239723229bb559f59984ff75499b58>>
+ * @generated SignedSource<<176b09dd4b57fab6cc658afe3a51a795>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -15,7 +14,10 @@ export type AiChatPageQuery$variables = {
   hasConversation: boolean;
 };
 export type AiChatPageQuery$data = {
-  readonly " $fragmentSpreads": FragmentRefs<"AiChatMessageList_query" | "AiChatSidebar_query">;
+  readonly messageList?: {
+    readonly " $fragmentSpreads": FragmentRefs<"AiChatMessageList_query">;
+  } | null | undefined;
+  readonly " $fragmentSpreads": FragmentRefs<"AiChatSidebar_query">;
 };
 export type AiChatPageQuery = {
   response: AiChatPageQuery$data;
@@ -97,7 +99,7 @@ v6 = [
 ];
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "AiChatPageQuery",
@@ -113,15 +115,26 @@ return {
         "passingValue": true,
         "selections": [
           {
-            "args": [
-              {
-                "kind": "Variable",
-                "name": "conversationId",
-                "variableName": "conversationId"
-              }
-            ],
-            "kind": "FragmentSpread",
-            "name": "AiChatMessageList_query"
+            "fragment": {
+              "kind": "InlineFragment",
+              "selections": [
+                {
+                  "args": [
+                    {
+                      "kind": "Variable",
+                      "name": "conversationId",
+                      "variableName": "conversationId"
+                    }
+                  ],
+                  "kind": "FragmentSpread",
+                  "name": "AiChatMessageList_query"
+                }
+              ],
+              "type": "Query",
+              "abstractKey": null
+            },
+            "kind": "AliasedInlineFragmentSpread",
+            "name": "messageList"
           }
         ]
       }
@@ -131,13 +144,13 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "AiChatPageQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": "AiConversationConnection",
         "kind": "LinkedField",
         "name": "aiConversations",
@@ -159,7 +172,7 @@ return {
                 "name": "node",
                 "plural": false,
                 "selections": [
-                  (v2/*: any*/),
+                  (v2/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -167,21 +180,21 @@ return {
                     "name": "title",
                     "storageKey": null
                   },
-                  (v3/*: any*/)
+                  (v3/*:: as any*/)
                 ],
                 "storageKey": null
               },
-              (v4/*: any*/)
+              (v4/*:: as any*/)
             ],
             "storageKey": null
           },
-          (v5/*: any*/)
+          (v5/*:: as any*/)
         ],
         "storageKey": "aiConversations(first:20)"
       },
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "filters": null,
         "handle": "connection",
         "key": "AiChatSidebar_aiConversations",
@@ -207,10 +220,10 @@ return {
             "name": "aiConversation",
             "plural": false,
             "selections": [
-              (v2/*: any*/),
+              (v2/*:: as any*/),
               {
                 "alias": null,
-                "args": (v6/*: any*/),
+                "args": (v6/*:: as any*/),
                 "concreteType": "AiMessageConnection",
                 "kind": "LinkedField",
                 "name": "messages",
@@ -232,7 +245,7 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v2/*: any*/),
+                          (v2/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -247,21 +260,21 @@ return {
                             "name": "content",
                             "storageKey": null
                           },
-                          (v3/*: any*/)
+                          (v3/*:: as any*/)
                         ],
                         "storageKey": null
                       },
-                      (v4/*: any*/)
+                      (v4/*:: as any*/)
                     ],
                     "storageKey": null
                   },
-                  (v5/*: any*/)
+                  (v5/*:: as any*/)
                 ],
                 "storageKey": "messages(first:50)"
               },
               {
                 "alias": null,
-                "args": (v6/*: any*/),
+                "args": (v6/*:: as any*/),
                 "filters": null,
                 "handle": "connection",
                 "key": "AiChatMessageList_messages",
@@ -286,6 +299,6 @@ return {
 };
 })();
 
-(node as any).hash = "d4f4deda1204bb1e6bdff9f0dfbf81b0";
+(node as any).hash = "f5a7c86282a0bd6ac4f208cf048374e1";
 
 export default node;

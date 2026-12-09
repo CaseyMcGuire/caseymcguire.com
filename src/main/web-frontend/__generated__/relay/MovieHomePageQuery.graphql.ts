@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<2ab4d71c16d99e0c4f27bbd255ec03d2>>
+ * @generated SignedSource<<485cb1e931902137d817368da144e21d>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -64,14 +63,14 @@ return {
         "selections": [
           {
             "alias": null,
-            "args": (v0/*: any*/),
+            "args": (v0/*:: as any*/),
             "concreteType": "Movie",
             "kind": "LinkedField",
             "name": "movieList",
             "plural": true,
             "selections": [
-              (v1/*: any*/),
-              (v2/*: any*/),
+              (v1/*:: as any*/),
+              (v2/*:: as any*/),
               {
                 "args": null,
                 "kind": "FragmentSpread",
@@ -103,14 +102,14 @@ return {
         "selections": [
           {
             "alias": null,
-            "args": (v0/*: any*/),
+            "args": (v0/*:: as any*/),
             "concreteType": "Movie",
             "kind": "LinkedField",
             "name": "movieList",
             "plural": true,
             "selections": [
-              (v1/*: any*/),
-              (v2/*: any*/)
+              (v1/*:: as any*/),
+              (v2/*:: as any*/)
             ],
             "storageKey": "movieList(listType:\"NOW_PLAYING\")"
           }

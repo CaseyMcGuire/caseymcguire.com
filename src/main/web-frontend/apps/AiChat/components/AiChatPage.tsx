@@ -36,6 +36,7 @@ const query = graphql`
     ...AiChatMessageList_query
       @arguments(conversationId: $conversationId)
       @include(if: $hasConversation)
+      @alias(as: "messageList")
   }
 `;
 
@@ -57,7 +58,7 @@ export default function AiChatPage(props: Props) {
       <div sx={styles.content}>
         <AiChatConversation
           conversationId={props.conversationId}
-          query={hasConversation ? data : null}
+          query={data.messageList ?? null}
         />
       </div>
     </div>

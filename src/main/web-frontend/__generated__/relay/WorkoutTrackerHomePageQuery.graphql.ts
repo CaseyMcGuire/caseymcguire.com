@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<3aa5310109fb0a4772cdfa8d11d163e6>>
+ * @generated SignedSource<<ee1ae499cda750bd2a48fd7cec930bcc>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -68,7 +67,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "WorkoutTrackerHomePageQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -77,7 +76,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "WorkoutTrackerHomePageQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "573835aa6dc07271c991333ad6ed0b66",

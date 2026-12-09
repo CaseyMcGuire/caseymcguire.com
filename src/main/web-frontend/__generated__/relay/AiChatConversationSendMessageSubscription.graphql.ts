@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<0ea6e27e80bfa838809dc57ae0a87391>>
+ * @generated SignedSource<<d1cc46eae22a5757be40d2c5d21ff651>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -100,7 +99,7 @@ v5 = {
 v6 = {
   "kind": "InlineFragment",
   "selections": [
-    (v5/*: any*/)
+    (v5/*:: as any*/)
   ],
   "type": "AiMessageStartedEvent",
   "abstractKey": null
@@ -134,7 +133,7 @@ v9 = {
   "storageKey": null
 },
 v10 = [
-  (v8/*: any*/),
+  (v8/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -143,7 +142,7 @@ v10 = [
     "name": "node",
     "plural": false,
     "selections": [
-      (v9/*: any*/),
+      (v9/*:: as any*/),
       {
         "args": null,
         "kind": "FragmentSpread",
@@ -175,7 +174,7 @@ v11 = {
   "abstractKey": null
 },
 v12 = [
-  (v8/*: any*/),
+  (v8/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -184,7 +183,7 @@ v12 = [
     "name": "node",
     "plural": false,
     "selections": [
-      (v9/*: any*/),
+      (v9/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -213,9 +212,9 @@ v13 = [
 return {
   "fragment": {
     "argumentDefinitions": [
-      (v0/*: any*/),
-      (v1/*: any*/),
-      (v2/*: any*/)
+      (v0/*:: as any*/),
+      (v1/*:: as any*/),
+      (v2/*:: as any*/)
     ],
     "kind": "Fragment",
     "metadata": null,
@@ -223,19 +222,19 @@ return {
     "selections": [
       {
         "alias": null,
-        "args": (v3/*: any*/),
+        "args": (v3/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "sendMessage",
         "plural": false,
         "selections": [
-          (v4/*: any*/),
-          (v6/*: any*/),
-          (v7/*: any*/),
+          (v4/*:: as any*/),
+          (v6/*:: as any*/),
+          (v7/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
-              (v5/*: any*/),
+              (v5/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -243,7 +242,7 @@ return {
                 "kind": "LinkedField",
                 "name": "userMessageEdge",
                 "plural": false,
-                "selections": (v10/*: any*/),
+                "selections": (v10/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -253,14 +252,14 @@ return {
                 "kind": "LinkedField",
                 "name": "assistantMessageEdge",
                 "plural": false,
-                "selections": (v10/*: any*/),
+                "selections": (v10/*:: as any*/),
                 "storageKey": null
               }
             ],
             "type": "AiMessageCompleteEvent",
             "abstractKey": null
           },
-          (v11/*: any*/)
+          (v11/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -271,28 +270,28 @@ return {
   "kind": "Request",
   "operation": {
     "argumentDefinitions": [
-      (v1/*: any*/),
-      (v2/*: any*/),
-      (v0/*: any*/)
+      (v1/*:: as any*/),
+      (v2/*:: as any*/),
+      (v0/*:: as any*/)
     ],
     "kind": "Operation",
     "name": "AiChatConversationSendMessageSubscription",
     "selections": [
       {
         "alias": null,
-        "args": (v3/*: any*/),
+        "args": (v3/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "sendMessage",
         "plural": false,
         "selections": [
-          (v4/*: any*/),
-          (v6/*: any*/),
-          (v7/*: any*/),
+          (v4/*:: as any*/),
+          (v6/*:: as any*/),
+          (v7/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
-              (v5/*: any*/),
+              (v5/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -300,7 +299,7 @@ return {
                 "kind": "LinkedField",
                 "name": "userMessageEdge",
                 "plural": false,
-                "selections": (v12/*: any*/),
+                "selections": (v12/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -311,7 +310,7 @@ return {
                 "key": "",
                 "kind": "LinkedHandle",
                 "name": "userMessageEdge",
-                "handleArgs": (v13/*: any*/)
+                "handleArgs": (v13/*:: as any*/)
               },
               {
                 "alias": null,
@@ -320,7 +319,7 @@ return {
                 "kind": "LinkedField",
                 "name": "assistantMessageEdge",
                 "plural": false,
-                "selections": (v12/*: any*/),
+                "selections": (v12/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -331,13 +330,13 @@ return {
                 "key": "",
                 "kind": "LinkedHandle",
                 "name": "assistantMessageEdge",
-                "handleArgs": (v13/*: any*/)
+                "handleArgs": (v13/*:: as any*/)
               }
             ],
             "type": "AiMessageCompleteEvent",
             "abstractKey": null
           },
-          (v11/*: any*/)
+          (v11/*:: as any*/)
         ],
         "storageKey": null
       }

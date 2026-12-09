@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<305e561cfb620b3551a747cfc7114a08>>
+ * @generated SignedSource<<df521e331a8be819d0bafb83d5e48e48>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -52,7 +51,7 @@ return {
         "count": "first",
         "cursor": "after",
         "direction": "forward",
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       }
     ],
     "refetch": {
@@ -62,7 +61,7 @@ return {
           "cursor": "after"
         },
         "backward": null,
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       },
       "fragmentPathInResult": [],
       "operation": AiChatSidebarPaginationQuery_graphql

@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<0e20b83340b3a3125738377f0fef7ba7>>
+ * @generated SignedSource<<a167bd2345d38faba5c3b204b8a46cc4>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -47,7 +46,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "UserContextProviderQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -56,7 +55,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "UserContextProviderQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "5ec357e8927a422ac777219f9eb54e4a",
