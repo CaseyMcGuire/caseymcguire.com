@@ -3,69 +3,76 @@ package com.caseymcguiredotcom.lib
 object LexoRank {
   private const val MIN_CHAR = 'a'
   private const val MAX_CHAR = 'z'
+  private const val FIRST_CHAR = 'n'
 
-  // Calculate a rank between two existing ranks
-  // Insert between "a" and "c" -> "b"
-  // Insert between "a" and "b" -> "an"
-  fun calculateMiddle(prev: String?, next: String?): String {
+  // A rank that sorts after `previous` and before `next`, or null when there is no room between them.
+  // Insert between "n" and "p" -> "o"
+  // Insert between "n" and "o" -> "nn"
+  // No rank this function returns ends in "a", so there is always room before it.
+  fun calculateMiddle(previous: String?, next: String?): String? {
+    val middle = buildMiddle(previous.orEmpty(), next)
 
-    val p = prev ?: MIN_CHAR.toString()
-    val n = next ?: MAX_CHAR.toString().repeat(p.length + 1)
+    val sortsAfterPrevious = previous == null || middle > previous
+    val sortsBeforeNext = next == null || middle < next
 
-    var s = StringBuilder()
-    var i = 0
-
-    // Flag to track if we are still constrained by the 'next' string.
-    // Once we pick a character strictly < charN, the upper bound is lifted.
-    var constrainedByNext = true
-
-    while (true) {
-      val charP = p.getOrElse(i) { MIN_CHAR }
-      val charN = if (constrainedByNext) n.getOrElse(i) { MAX_CHAR } else MAX_CHAR
-
-      if (charP == charN) {
-        s.append(charP)
-        i++
-        continue
-      }
-
-      // Calculate middle
-      val midChar = ((charP.code + charN.code) / 2).toChar()
-
-      // If we found a gap strictly between P and N
-      if (midChar > charP && midChar < charN) {
-        s.append(midChar)
-        return s.toString()
-      }
-
-      // If the middle falls on P (adjacent chars, e.g. 'a' and 'b')
-      if (midChar == charP) {
-        s.append(charP)
-        // We picked 'charP', which is < 'charN'.
-        // Therefore, for all subsequent chars, we are strictly < next.
-        // We only need to ensure we eventually become > prev.
-        constrainedByNext = false
-        i++
-        continue
-      }
-
-      // Handling edge case where midChar might == charN (unlikely with integer division floor)
-      s.append(charP)
-      i++
-    }
+    return middle.takeIf { it.isNotEmpty() && sortsAfterPrevious && sortsBeforeNext }
   }
 
   // Simplest use case: just put it at the end of the list
   fun calculateNext(last: String?): String {
-    if (last == null) return MIN_CHAR.toString()
+    if (last == null) return FIRST_CHAR.toString()
 
     val lastChar = last.last()
     return if (lastChar < MAX_CHAR) {
-      // "a" -> "b"
+      // "n" -> "o"
       last.dropLast(1) + (lastChar + 1)
     } else {
-      // "z" -> "za"
-      last + MIN_CHAR
+      // "z" -> "zn"
+      last + FIRST_CHAR
     }
+  }
+
+  fun generateRanks(count: Int): List<String> {
+    return generateSequence(calculateNext(null)) { calculateNext(it) }
+      .take(count)
+      .toList()
+  }
+
+  private fun buildMiddle(previous: String, next: String?): String {
+    if (next != null) {
+      val sharedLength = countSharedChars(previous, next)
+
+      if (sharedLength > 0) {
+        return next.take(sharedLength) + buildMiddle(previous.drop(sharedLength), next.drop(sharedLength))
+      }
+    }
+
+    val previousChar = previous.firstOrNull() ?: MIN_CHAR
+    val nextChar = when {
+      next == null -> MAX_CHAR + 1
+      next.isEmpty() -> return ""
+      else -> next.first()
+    }
+    val gap = nextChar - previousChar
+
+    if (gap > 1) {
+      return (previousChar + gap / 2).toString()
+    }
+
+    if (gap < 1) {
+      return ""
+    }
+
+    if (next != null && next.length > 1) {
+      return next.take(1)
+    }
+
+    return previousChar + buildMiddle(previous.drop(1), null)
+  }
+
+  private fun countSharedChars(previous: String, next: String): Int {
+    return next.indices
+      .takeWhile { index -> previous.getOrElse(index) { MIN_CHAR } == next[index] }
+      .size
   }
 }

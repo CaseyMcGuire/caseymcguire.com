@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 class LexoRankTest {
 
   @Test
-  fun `the first rank in an empty list is a`() {
-    assertThat(LexoRank.calculateNext(null)).isEqualTo("a")
+  fun `the first rank in an empty list is n`() {
+    assertThat(LexoRank.calculateNext(null)).isEqualTo("n")
   }
 
   @Test
@@ -17,9 +17,10 @@ class LexoRankTest {
   }
 
   @Test
-  fun `the rank after one that ends in z adds a letter`() {
-    assertThat(LexoRank.calculateNext("z")).isEqualTo("za")
-    assertThat(LexoRank.calculateNext("az")).isEqualTo("aza")
+  fun `the rank after one that ends in z adds a letter that leaves room before it`() {
+    assertThat(LexoRank.calculateNext("z")).isEqualTo("zn")
+    assertThat(LexoRank.calculateNext("az")).isEqualTo("azn")
+    assertThat(LexoRank.calculateMiddle("z", "zn")).isGreaterThan("z").isLessThan("zn")
   }
 
   @Test
@@ -61,8 +62,44 @@ class LexoRankTest {
   }
 
   @Test
-  fun `the rank before a first one that is not a sorts before it`() {
+  fun `the rank before a first one sorts before it`() {
     assertThat(LexoRank.calculateMiddle(null, "b")).isLessThan("b")
     assertThat(LexoRank.calculateMiddle(null, "c")).isLessThan("c")
+    assertThat(LexoRank.calculateMiddle(null, "n")).isLessThan("n")
+    assertThat(LexoRank.calculateMiddle(null, "ab")).isLessThan("ab")
+  }
+
+  @Test
+  fun `there is no rank before a, or between z and za`() {
+    assertThat(LexoRank.calculateMiddle(null, "a")).isNull()
+    assertThat(LexoRank.calculateMiddle("z", "za")).isNull()
+    assertThat(LexoRank.calculateMiddle("b", "b")).isNull()
+  }
+
+  @Test
+  fun `repeatedly placing a rank first, or between the same two, always finds room`() {
+    var first = LexoRank.calculateNext(null)
+    var second = LexoRank.calculateNext(first)
+
+    repeat(200) {
+      val beforeFirst = checkNotNull(LexoRank.calculateMiddle(null, first))
+      assertThat(beforeFirst).isLessThan(first)
+      first = beforeFirst
+
+      val between = checkNotNull(LexoRank.calculateMiddle(first, second))
+      assertThat(between).isGreaterThan(first).isLessThan(second)
+      second = between
+    }
+  }
+
+  @Test
+  fun `generates ranks in order with room between each and before the first`() {
+    val ranks = LexoRank.generateRanks(40)
+
+    assertThat(ranks).isSorted().doesNotHaveDuplicates().hasSize(40)
+    assertThat(LexoRank.calculateMiddle(null, ranks.first())).isNotNull()
+    assertThat(ranks.zipWithNext()).allSatisfy { (previous, next) ->
+      assertThat(LexoRank.calculateMiddle(previous, next)).isGreaterThan(previous).isLessThan(next)
+    }
   }
 }

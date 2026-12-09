@@ -209,7 +209,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
     val secondFolder = wikiService.createWikiFolder(wiki.id, "second folder", rootFolder.id)
 
     assertThat(listOf(firstFolder.displayOrder, page.displayOrder, secondFolder.displayOrder))
-      .containsExactly("a", "b", "c")
+      .containsExactly("n", "o", "p")
   }
 
   @Test
@@ -397,6 +397,72 @@ class WikiServiceIntegrationTest @Autowired constructor(
       WikiNodeType.PAGE to secondPage.id,
       WikiNodeType.FOLDER to folder.id,
     )
+  }
+
+  @Test
+  fun `moves a page above a first sibling whose position leaves no room before it`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "a")
+    val folder = testWikis.createFolder(rootFolder, displayOrder = "b")
+    val movedPage = testWikis.createPage(rootFolder, displayOrder = "c")
+
+    wikiService.movePage(
+      wikiId = rootFolder.wikiId,
+      pageId = movedPage.id,
+      destinationFolderId = rootFolder.id,
+      beforeSiblingId = null,
+      afterSiblingId = WikiGlobalId(WikiNodeType.PAGE, firstPage.id),
+    )
+
+    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.type to it.id }).containsExactly(
+      WikiNodeType.PAGE to movedPage.id,
+      WikiNodeType.PAGE to firstPage.id,
+      WikiNodeType.FOLDER to folder.id,
+    )
+    assertThat(wikiService.getWikiPageById(firstPage.id)?.updatedAt).isEqualTo(firstPage.updatedAt)
+  }
+
+  @Test
+  fun `moves a folder between two siblings whose positions leave no room between them`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "y")
+    val secondPage = testWikis.createPage(rootFolder, displayOrder = "z")
+    val thirdPage = testWikis.createPage(rootFolder, displayOrder = "za")
+    val movedFolder = testWikis.createFolder(rootFolder, displayOrder = "zb")
+
+    wikiService.moveFolder(
+      wikiId = rootFolder.wikiId,
+      folderId = movedFolder.id,
+      destinationFolderId = rootFolder.id,
+      beforeSiblingId = WikiGlobalId(WikiNodeType.PAGE, secondPage.id),
+      afterSiblingId = WikiGlobalId(WikiNodeType.PAGE, thirdPage.id),
+    )
+
+    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.type to it.id }).containsExactly(
+      WikiNodeType.PAGE to firstPage.id,
+      WikiNodeType.PAGE to secondPage.id,
+      WikiNodeType.FOLDER to movedFolder.id,
+      WikiNodeType.PAGE to thirdPage.id,
+    )
+  }
+
+  @Test
+  fun `a move that finds room leaves the other positions alone`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "b")
+    val movedPage = testWikis.createPage(rootFolder, displayOrder = "c")
+
+    wikiService.movePage(
+      wikiId = rootFolder.wikiId,
+      pageId = movedPage.id,
+      destinationFolderId = rootFolder.id,
+      beforeSiblingId = null,
+      afterSiblingId = WikiGlobalId(WikiNodeType.PAGE, firstPage.id),
+    )
+
+    assertThat(wikiService.getWikiPageById(firstPage.id)?.displayOrder).isEqualTo("b")
+    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.id })
+      .containsExactly(movedPage.id, firstPage.id)
   }
 
   @Test

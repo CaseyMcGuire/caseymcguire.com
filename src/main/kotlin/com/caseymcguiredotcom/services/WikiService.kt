@@ -2,6 +2,8 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
+import com.caseymcguiredotcom.db.models.wiki.WikiNodeFolder
+import com.caseymcguiredotcom.db.models.wiki.WikiNodePage
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.EntClientScope
@@ -181,12 +183,18 @@ class WikiService(
         lockFolder(tx, destinationFolderId, viewerContext)
           ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
 
-        val siblings = fetchChildren(tx, destinationFolderId, viewerContext)
+        val displayOrder = findOrMakeDisplayOrderBetween(
+          tx = tx,
+          folderId = destinationFolderId,
+          beforeSiblingId = beforeSiblingId,
+          afterSiblingId = afterSiblingId,
+          viewerContext = viewerContext,
+        )
 
         tx.wikiFolders
           .update(folderId) {
             this.parentFolderId = destinationFolderId
-            this.displayOrder = calculateDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+            this.displayOrder = displayOrder
           }
           .saveAndLoad(viewerContext)
           .orRollback()
@@ -209,12 +217,18 @@ class WikiService(
         lockFolder(tx, destinationFolderId, viewerContext)
           ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
 
-        val siblings = fetchChildren(tx, destinationFolderId, viewerContext)
+        val displayOrder = findOrMakeDisplayOrderBetween(
+          tx = tx,
+          folderId = destinationFolderId,
+          beforeSiblingId = beforeSiblingId,
+          afterSiblingId = afterSiblingId,
+          viewerContext = viewerContext,
+        )
 
         tx.wikiPages
           .update(pageId) {
             this.parentFolderId = destinationFolderId
-            this.displayOrder = calculateDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+            this.displayOrder = displayOrder
           }
           .saveAndLoad(viewerContext)
           .orRollback()
@@ -319,11 +333,33 @@ class WikiService(
       .getOrThrow()
   }
 
-  private fun calculateDisplayOrderBetween(
+  private fun TransactionScope.findOrMakeDisplayOrderBetween(
+    tx: EntTransactionClient,
+    folderId: Int,
+    beforeSiblingId: WikiGlobalId?,
+    afterSiblingId: WikiGlobalId?,
+    viewerContext: ViewerContext<AppViewer>,
+  ): String {
+    val siblings = fetchChildren(tx, folderId, viewerContext)
+
+    // Null means the two siblings' display orders leave no room between them.
+    val displayOrder = findDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+
+    if (displayOrder != null) {
+      return displayOrder
+    }
+
+    val renumberedSiblings = renumberChildren(tx, folderId, siblings, viewerContext)
+
+    return findDisplayOrderBetween(renumberedSiblings, beforeSiblingId, afterSiblingId)
+      ?: error("No room between siblings of folder $folderId after renumbering")
+  }
+
+  private fun findDisplayOrderBetween(
     siblings: List<WikiNode>,
     beforeSiblingId: WikiGlobalId?,
     afterSiblingId: WikiGlobalId?,
-  ): String {
+  ): String? {
     val beforeSibling = beforeSiblingId?.let { siblingId ->
       findSibling(siblings, siblingId)
         ?: error("No node found for before sibling: $siblingId")
@@ -342,6 +378,35 @@ class WikiService(
       beforeSibling?.value?.displayOrder,
       afterSibling?.value?.displayOrder,
     )
+  }
+
+  private fun TransactionScope.renumberChildren(
+    tx: EntTransactionClient,
+    folderId: Int,
+    children: List<WikiNode>,
+    viewerContext: ViewerContext<AppViewer>,
+  ): List<WikiNode> {
+    val displayOrders = LexoRank.generateRanks(children.size)
+
+    children.zip(displayOrders).forEach { (child, displayOrder) ->
+      when (child) {
+        is WikiNodeFolder -> tx.wikiFolders
+          .update(child.id) {
+            this.displayOrder = displayOrder
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+
+        is WikiNodePage -> tx.wikiPages
+          .update(child.id) {
+            this.displayOrder = displayOrder
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
+    }
+
+    return fetchChildren(tx, folderId, viewerContext)
   }
 
   private fun findSibling(siblings: List<WikiNode>, siblingId: WikiGlobalId): IndexedValue<WikiNode>? {
