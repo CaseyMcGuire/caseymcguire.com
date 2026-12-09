@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-  id("org.jetbrains.kotlin.jvm") version "2.2.21"
+  id("org.jetbrains.kotlin.jvm") version "2.5.0"
 }
 
 repositories {

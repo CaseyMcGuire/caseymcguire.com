@@ -2,26 +2,26 @@ import com.github.gradle.node.npm.task.NpmTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.springframework.boot.gradle.tasks.run.BootRun
 
-val springVersion = "4.0.6"
-val kotlinVersion = "2.2.21"
-val postgresVersion = "42.7.8"
+val springVersion = "4.2.0"
+val kotlinVersion = "2.5.0"
+val postgresVersion = "42.7.15"
 val testcontainersVersion = "1.21.4"
 val entktVersion = "0.1.0-alpha.8"
 
 plugins {
-  id("org.jetbrains.kotlin.jvm") version "2.2.21"
+  id("org.jetbrains.kotlin.jvm") version "2.5.0"
   // Kotlin makes all classes final by default but Spring relies
   // upon classes being extendable to implement certain functionality.
   // In my case, Spring Security's `@PreAuthorize` annotation wasn't working
   // but when I marked the class as `open`, dependency injection wouldn't work.
   // However, this plugin seems to fix both issues.
   // Read here for more info: https://kotlinlang.org/docs/all-open-plugin.html
-  id("org.jetbrains.kotlin.plugin.spring") version "2.2.21"
-  id("org.springframework.boot") version "4.0.6" // can't use variable here :(
+  id("org.jetbrains.kotlin.plugin.spring") version "2.5.0"
+  id("org.springframework.boot") version "4.2.0" // can't use variable here :(
   id("io.spring.dependency-management") version "1.1.7"
   id("com.github.node-gradle.node") version "7.1.0"
   id("org.flywaydb.flyway") version "11.16.0"
-  id("com.netflix.dgs.codegen") version "8.1.1"
+  id("com.netflix.dgs.codegen") version "8.9.0"
   id("io.github.caseymcguire.spa-routing") version "0.6.1"
   id("io.entkt.flyway") version "0.1.0-alpha.8"
   id("java")
@@ -29,9 +29,9 @@ plugins {
 
 dependencyManagement {
   imports {
-    mavenBom("com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:12.0.0")
+    mavenBom("com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:12.2.0")
     mavenBom("org.springframework.boot:spring-boot-dependencies:${springVersion}")
-    mavenBom("org.springframework.ai:spring-ai-bom:2.0.0-M5")
+    mavenBom("org.springframework.ai:spring-ai-bom:2.1.0")
   }
 }
 
@@ -41,7 +41,6 @@ version = "1.0-SNAPSHOT"
 repositories {
   mavenLocal()
   mavenCentral()
-  maven { url = uri("https://repo.spring.io/milestone") }
 }
 
 dependencies {
@@ -64,7 +63,7 @@ dependencies {
 
   implementation("org.postgresql:postgresql:$postgresVersion")
   implementation("org.springframework.boot:spring-boot-starter-flyway")
-  implementation("org.flywaydb:flyway-database-postgresql:11.16.0")
+  implementation("org.flywaydb:flyway-database-postgresql")
   implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
   implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
