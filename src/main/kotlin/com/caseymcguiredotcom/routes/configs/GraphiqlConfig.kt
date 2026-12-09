@@ -8,6 +8,7 @@ import com.caseymcguiredotcom.views.ReactPage
 import com.sparouting.contract.AccessDecision
 import com.sparouting.contract.HtmlRenderer
 import com.sparouting.contract.RouteRequest
+import kotlinx.html.link
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -19,6 +20,15 @@ class GraphiqlConfig(private val requireAdmin: RequireAdmin) {
       override fun evaluate(request: RouteRequest): AccessDecision = requireAdmin.evaluate()
     },
     routeAccessHandlers = GraphiQLRouteAccessHandlers(),
-    htmlRenderer = HtmlRenderer { ReactPage(it.bundleName, it.name).render() }
+    htmlRenderer = HtmlRenderer { application ->
+      ReactPage(application.bundleName, application.name)
+        .customHead {
+          link {
+            rel = "stylesheet"
+            href = "/bundles/graphiql.css"
+          }
+        }
+        .render()
+    }
   )
 }

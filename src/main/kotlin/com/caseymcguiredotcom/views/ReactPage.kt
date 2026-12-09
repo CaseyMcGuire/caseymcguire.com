@@ -12,9 +12,9 @@ class ReactPage(
     const val REACT_VER = "19.3.1"
 
     val REACT_INPUT = ImportMapInput("react", "https://esm.sh/react@$REACT_VER")
+    val REACT_SUBPATH_INPUT = ImportMapInput("react/", "https://esm.sh/react@$REACT_VER/")
     val REACT_DOM_INPUT = ImportMapInput("react-dom", "https://esm.sh/react-dom@$REACT_VER")
-    val REACT_DOM_CLIENT_INPUT = ImportMapInput("react-dom/client", "https://esm.sh/react-dom@$REACT_VER/client")
-    val REACT_JSX_RUNTIME_INPUT = ImportMapInput("react/jsx-runtime", "https://esm.sh/react@$REACT_VER/jsx-runtime")
+    val REACT_DOM_SUBPATH_INPUT = ImportMapInput("react-dom/", "https://esm.sh/react-dom@$REACT_VER/")
   }
 
   private var customHead: (HEAD.() -> Unit)? = null
@@ -56,9 +56,9 @@ class ReactPage(
                 ${
                 listOf(
                   REACT_INPUT,
+                  REACT_SUBPATH_INPUT,
                   REACT_DOM_INPUT,
-                  REACT_DOM_CLIENT_INPUT,
-                  REACT_JSX_RUNTIME_INPUT,
+                  REACT_DOM_SUBPATH_INPUT,
                   *importMapInputs.toTypedArray()
                 ).joinToString(",\n") { "\"${it.name}\" : \"${it.pathOrUrl}\"" }
                 }
@@ -68,32 +68,12 @@ class ReactPage(
             )
           }
         }
-        style {
-          unsafe {
-            +"""
-              @layer reset {
-                  * {
-                      margin: 0;
-                      padding: 0;
-                      box-sizing: border-box;
-                  }
-
-                  html,
-                  body,
-                  #root {
-                      height: 100%;
-                  }
-              }
-            """.trimIndent()
-          }
-        }
+        // App-wide stylesheet: the global reset (web-frontend/styles.css) plus all
+        // compiled StyleX rules (see stylexCssFile in vite.config.ts). Entries whose
+        // imports bundle additional CSS can link it via customHead
         link {
           rel = "stylesheet"
-          href = "/bundles/stylex.css"
-        }
-        link {
-          rel = "stylesheet"
-          href = "/bundles/${bundleName}.css"
+          href = "/bundles/stylex.generated.css"
         }
         customHead?.invoke(this)
       }

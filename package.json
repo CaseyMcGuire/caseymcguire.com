@@ -5,16 +5,16 @@
   "main": "index.js",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "webpack": "npm run typecheck && node_modules/webpack-cli/bin/cli.js --config webpack.production.ts",
-    "webpack-development": "node_modules/webpack-cli/bin/cli.js --config webpack.development.ts",
-    "relay-compiler": "spa-kit-compile-relay --schema-dir src/main/resources/schema --out src/main/resources/relay/schema.graphql",
-    "webpack:analyze": "./node_modules/webpack/bin/webpack.js --config webpack.production.ts --json --profile > stats.json && ./node_modules/webpack-bundle-analyzer/lib/bin/analyzer.js stats.json"
+    "build": "npm run typecheck && vite build",
+    "watch": "vite build --watch --mode development --outDir build/resources/main/static/bundles",
+    "relay-compiler": "spa-kit-compile-relay --schema-dir src/main/resources/schema --out src/main/resources/relay/schema.graphql"
   },
   "relay": {
     "src": "src/main/web-frontend",
     "language": "typescript",
     "schema": "src/main/resources/relay/schema.graphql",
-    "artifactDirectory": "./src/main/web-frontend/__generated__/relay"
+    "artifactDirectory": "./src/main/web-frontend/__generated__/relay",
+    "eagerEsModules": true
   },
   "repository": {
     "type": "git",
@@ -51,20 +51,24 @@
     "webfontloader": "^1.6.28"
   },
   "devDependencies": {
-    "@babel/core": "^7.28.5",
+    "@babel/core": "^7.29.17",
     "@babel/preset-env": "^7.28.0",
     "@babel/preset-react": "^7.28.0",
     "@babel/preset-typescript": "^7.28.0",
     "@babel/register": "^7.29.17",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@spa-kit/node": "0.0.2",
     "@stylexjs/unplugin": "^0.19.2",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/react-relay": "^18.2.1",
     "@types/relay-runtime": "^20.1.1",
     "@types/sanitize-html": "^2.16.2",
     "@types/webfontloader": "^1.6.38",
+    "@vitejs/plugin-react": "^6.3.1",
     "babel-loader": "^9.2.1",
+    "babel-plugin-react-compiler": "^1.0.0",
     "babel-plugin-relay": "^21.0.1",
     "css-loader": "^7.1.2",
     "fork-ts-checker-webpack-plugin": "^9.1.0",
@@ -72,11 +76,15 @@
     "highlight.js": "^11.12.0",
     "mini-css-extract-plugin": "^2.10.0",
     "relay-compiler": "^21.0.1",
+    "rolldown": "~1.4.0",
     "source-map-loader": "^5.0.0",
     "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vite-plugin-checker": "^1.1.0",
     "webpack": "^5.103.0",
     "webpack-bundle-analyzer": "^4.10.2",
     "webpack-cli": "^6.0.1",
     "webpack-merge": "^6.0.1"
-  }
+  },
+  "type": "module"
 }

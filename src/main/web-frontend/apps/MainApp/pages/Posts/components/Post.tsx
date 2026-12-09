@@ -1,7 +1,6 @@
 import * as React from "react";
 import PostHeader from "apps/MainApp/pages/Posts/components/PostHeader";
 import PostShell from "apps/MainApp/pages/Posts/components/PostShell";
-import 'assets/stylesheets/markdown.css'
 import {useMemo} from "react";
 import {convertMarkdownToHtml} from "utils/MarkdownUtils";
 

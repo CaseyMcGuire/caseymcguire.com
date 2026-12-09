@@ -2,7 +2,6 @@
   "compilerOptions": {
     "skipLibCheck": true,
     "alwaysStrict": true,
-    "baseUrl": "src/main/web-frontend",
     "noImplicitReturns": true,
     "noImplicitThis": true,
     "strictNullChecks": true,
@@ -13,6 +12,15 @@
     "jsx": "react-jsx",
     "allowJs": false,
     "allowSyntheticDefaultImports": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "*": [
+        "./src/main/web-frontend/*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
     "sourceMap": true
   }
 }

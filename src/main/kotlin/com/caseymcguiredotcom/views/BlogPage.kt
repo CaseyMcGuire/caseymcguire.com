@@ -11,6 +11,10 @@ class BlogPage : RenderablePage {
         ImportMapInput("sanitize-html", "https://esm.sh/sanitize-html@2.18.2")
       )
       .customHead {
+        link {
+          rel = "stylesheet"
+          href = "/assets/stylesheets/markdown.css"
+        }
         link(
           rel = "stylesheet",
           href = "https://cdn.jsdelivr.net/npm/charter-webfont@4.1.0/charter.css"

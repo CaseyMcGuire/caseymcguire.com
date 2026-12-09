@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex";
 import {WikiStyles} from "./WikiStyles.stylex";
 import {useMemo} from "react";
 import {convertMarkdownToHtml} from "utils/MarkdownUtils";
-import 'assets/stylesheets/markdown.css'
 import WikiPageTableOfContents from "apps/Wiki/components/WikiPageTableOfContents";
 import WikiPageBody from "apps/Wiki/components/WikiPageBody";
 

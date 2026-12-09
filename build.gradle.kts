@@ -167,26 +167,28 @@ tasks.withType<JavaCompile>().configureEach {
   options.release.set(targetJava)
 }
 
-tasks.register("webpack", NpmTask::class) {
-  npmCommand.set(listOf("run", "webpack"))
+tasks.register<NpmTask>("buildFrontend") {
+  dependsOn("generateBundleEntries", "generateClientRoutes")
+  npmCommand.set(listOf("run", "build"))
 }
 
-tasks.register("webpackDevelopment", NpmTask::class) {
-  npmCommand.set(listOf("run", "webpack-development"))
+tasks.register<NpmTask>("watchFrontend") {
+  dependsOn("generateBundleEntries", "generateClientRoutes")
+  npmCommand.set(listOf("run", "watch"))
 }
 
 tasks.register<NpmTask>("buildRelay") {
   npmCommand.set(listOf("run", "relay-compiler"))
 }
 
-// make sure webpack runs before the processResources task so the TypeScript files are compiled before
+// make sure the frontend build runs before the processResources task so the TypeScript files are compiled before
 // being copied into the build folder
 tasks.processResources {
   val taskNames = gradle.startParameter.taskNames
   // only run frontend tasks when we're doing a full build
   // we run 'bootRun' locally and 'herokuBuild' on Heroku
   if (taskNames.any { it.contains("bootRun", ignoreCase = true) || it.contains("herokuBuild", ignoreCase = true) }) {
-    dependsOn("npm_install", "webpack")
+    dependsOn("npm_install", "buildFrontend")
   }
 }
 
@@ -197,9 +199,9 @@ tasks.getByName<BootRun>("bootRun") {
 
 // For reasons I don't understand, adding this task causes Gradle to bug-out
 /*tasks.register("foo") {
-  tasks.findByName("bootRun")?.mustRunAfter("webpack")
-  tasks.findByName("webpack")?.mustRunAfter("npm_install")
-  dependsOn("bootRun", "webpack", "npm_install")
+  tasks.findByName("bootRun")?.mustRunAfter("buildFrontend")
+  tasks.findByName("buildFrontend")?.mustRunAfter("npm_install")
+  dependsOn("bootRun", "buildFrontend", "npm_install")
 }*/
 
 tasks.register("herokuBuild") {
