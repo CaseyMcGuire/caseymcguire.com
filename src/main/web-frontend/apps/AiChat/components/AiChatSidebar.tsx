@@ -1,11 +1,11 @@
 import {useSpaNavigate} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import AiChatNewChatButton from "apps/AiChat/components/AiChatNewChatButton";
+import {AiChatStyles} from "apps/AiChat/components/AiChatStyles.stylex";
 import {graphql, usePaginationFragment} from "react-relay";
 import {AiChatSidebar_query$key} from "__generated__/relay/AiChatSidebar_query.graphql";
 import {AiChatSidebarPaginationQuery} from "__generated__/relay/AiChatSidebarPaginationQuery.graphql";
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
-
 
 const styles = stylex.create({
   container: {
@@ -14,25 +14,28 @@ const styles = stylex.create({
     justifyContent: 'space-between',
     height: '100%',
     paddingVertical: 4,
-    paddingHorizontal: 16,
-  },
-  content: {
-
   },
   titleContainer: {
-    paddingVertical: 16
+    padding: AiChatStyles.sidebarContentInset,
   },
   title: {
     fontSize: 20,
     fontWeight: 'bolder',
   },
   chat: {
+    paddingHorizontal: AiChatStyles.sidebarContentInset,
     paddingVertical: 8,
     cursor: 'pointer',
+    ':hover': {
+      backgroundColor: 'rgb(243, 244, 246)',
+    },
     color: '#525252',
     textOverflow: 'ellipsis',
     textWrap: 'nowrap',
     overflow: 'hidden'
+  },
+  actionInset: {
+    marginHorizontal: AiChatStyles.sidebarContentInset,
   },
   loadMore: {
     marginTop: 8,
@@ -75,7 +78,7 @@ export default function AiChatSidebar(props: Props) {
 
   return (
     <div sx={styles.container}>
-      <div sx={styles.content}>
+      <div>
         <div sx={styles.titleContainer}>
           <span sx={styles.title}>AI Chat</span>
         </div>
@@ -95,7 +98,7 @@ export default function AiChatSidebar(props: Props) {
           ))}
           {hasNext && (
             <div
-              sx={styles.loadMore}
+              sx={[styles.actionInset, styles.loadMore]}
               onClick={() => {
                 if (!isLoadingNext) {
                   loadNext(20)
@@ -107,7 +110,9 @@ export default function AiChatSidebar(props: Props) {
           )}
         </div>
       </div>
-      <AiChatNewChatButton />
+      <div sx={styles.actionInset}>
+        <AiChatNewChatButton />
+      </div>
     </div>
   )
 }
