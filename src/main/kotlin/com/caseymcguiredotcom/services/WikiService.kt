@@ -4,6 +4,9 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiNodePage
+import com.caseymcguiredotcom.db.models.wiki.WikiTreeFolder
+import com.caseymcguiredotcom.db.models.wiki.WikiTreeNode
+import com.caseymcguiredotcom.db.models.wiki.WikiTreePage
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.EntClientScope
@@ -262,6 +265,19 @@ class WikiService(
       .getOrThrow()
   }
 
+  fun getWikiTree(wikiId: Int): List<WikiTreeNode> {
+    val viewerContext = sessionService.getViewerContext()
+    val folders = fetchFoldersOfWiki(wikiId, viewerContext)
+    val pages = fetchPagesOfWiki(wikiId, viewerContext)
+
+    val rootFolder = folders.firstOrNull { it.isRoot }
+      ?: error("No root folder found for wiki $wikiId")
+
+    val nodesByParentFolderId = groupNodesByParentFolderId(folders, pages)
+
+    return buildTreeNodes(rootFolder.id, nodesByParentFolderId)
+  }
+
   fun getWikiPageById(pageId: Int): WikiPage? {
     return entClient.wikiPages
       .findById(sessionService.getViewerContext(), pageId)
@@ -279,6 +295,71 @@ class WikiService(
       }
       .all(sessionService.getViewerContext())
       .getOrThrow()
+  }
+
+  private fun fetchFoldersOfWiki(wikiId: Int, viewerContext: ViewerContext<AppViewer>): List<WikiFolder> {
+    return entClient.wikiFolders
+      .query {
+        where(WikiFolder.wikiId eq wikiId)
+        orderBy(WikiFolder.id.asc())
+      }
+      .all(viewerContext)
+      .getOrThrow()
+  }
+
+  private fun fetchPagesOfWiki(wikiId: Int, viewerContext: ViewerContext<AppViewer>): List<WikiPage> {
+    return entClient.wikiPages
+      .query {
+        where(WikiPage.wikiId eq wikiId)
+        orderBy(WikiPage.id.asc())
+      }
+      .all(viewerContext)
+      .getOrThrow()
+  }
+
+  private fun groupNodesByParentFolderId(
+    folders: List<WikiFolder>,
+    pages: List<WikiPage>,
+  ): Map<Int, List<WikiNode>> {
+    val nodesByParentFolderId = mutableMapOf<Int, MutableList<WikiNode>>()
+
+    for (folder in folders) {
+      if (folder.isRoot) {
+        continue
+      }
+
+      val parentFolderId = checkNotNull(folder.parentFolderId) {
+        "Folder ${folder.id} is not a root folder but has no parent folder"
+      }
+
+      nodesByParentFolderId.getOrPut(parentFolderId) { mutableListOf() }.add(folder.toWikiNode())
+    }
+
+    for (page in pages) {
+      nodesByParentFolderId.getOrPut(page.parentFolderId) { mutableListOf() }.add(page.toWikiNode())
+    }
+
+    for (nodes in nodesByParentFolderId.values) {
+      nodes.sortBy { it.displayOrder }
+    }
+
+    return nodesByParentFolderId
+  }
+
+  private fun buildTreeNodes(
+    folderId: Int,
+    nodesByParentFolderId: Map<Int, List<WikiNode>>,
+  ): List<WikiTreeNode> {
+    return nodesByParentFolderId[folderId].orEmpty().map { node ->
+      when (node) {
+        is WikiNodeFolder -> WikiTreeFolder(
+          folder = node.folder,
+          children = buildTreeNodes(node.id, nodesByParentFolderId),
+        )
+
+        is WikiNodePage -> WikiTreePage(node.page)
+      }
+    }
   }
 
   private fun fetchChildren(

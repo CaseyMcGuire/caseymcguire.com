@@ -1,5 +1,6 @@
 package com.caseymcguiredotcom.services
 
+import com.caseymcguiredotcom.auth.AiAgentAuthentication
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
@@ -28,11 +29,16 @@ class SessionService(
   }
 
   fun getViewerContext(): ViewerContext<AppViewer> {
+    val authentication = SecurityContextHolder.getContext().authentication
     val userId = getLoggedInUserId()
-    if (userId == null) {
-      return ViewerContext.AsViewer(AppViewer.Anonymous)
+
+    val viewer = when {
+      authentication is AiAgentAuthentication -> AppViewer.AiAgent
+      userId != null -> AppViewer.LoggedIn(userId)
+      else -> AppViewer.Anonymous
     }
-    return ViewerContext.AsViewer(AppViewer.LoggedIn(userId))
+
+    return ViewerContext.AsViewer(viewer)
   }
 
   fun findLoggedInUser(): User? {

@@ -42,6 +42,7 @@ import org.testcontainers.utility.DockerImageName
     "spring.ai.anthropic.api-key=test",
     "spring.ai.openai.api-key=test",
     "spring.ai.google.genai.api-key=test",
+    "mcp.token=test-mcp-token",
   ]
 )
 abstract class AbstractIntegrationTest {

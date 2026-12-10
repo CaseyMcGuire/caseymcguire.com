@@ -37,10 +37,10 @@ class TestWikis(
       .getOrThrow()
   }
 
-  fun createFolder(parent: WikiFolder, displayOrder: String = "a"): WikiFolder {
+  fun createFolder(parent: WikiFolder, displayOrder: String = "a", name: String = "folder"): WikiFolder {
     return entClient.wikiFolders
       .create(
-        name = "folder",
+        name = name,
         displayOrder = displayOrder,
         wikiId = parent.wikiId,
       ) {
@@ -50,12 +50,17 @@ class TestWikis(
       .getOrThrow()
   }
 
-  fun createPage(folder: WikiFolder, displayOrder: String = "a"): WikiPage {
+  fun createPage(
+    folder: WikiFolder,
+    displayOrder: String = "a",
+    name: String = "page",
+    content: String = "",
+  ): WikiPage {
     val now = Instant.now()
     return entClient.wikiPages
       .create(
-        name = "page",
-        content = "",
+        name = name,
+        content = content,
         displayOrder = displayOrder,
         createdAt = now,
         updatedAt = now,

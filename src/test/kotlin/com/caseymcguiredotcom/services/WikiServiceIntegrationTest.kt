@@ -4,6 +4,8 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.TestWikis
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
+import com.caseymcguiredotcom.db.models.wiki.WikiTreeFolder
+import com.caseymcguiredotcom.db.models.wiki.WikiTreePage
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
@@ -162,6 +164,40 @@ class WikiServiceIntegrationTest @Autowired constructor(
     assertThat(children[rootFolder.id]).containsExactly(folder.toWikiNode(), emptyFolder.toWikiNode())
     assertThat(children[folder.id]).containsExactly(nestedPage.toWikiNode())
     assertThat(children[emptyFolder.id]).isEmpty()
+  }
+
+  @Test
+  fun `the wiki tree nests each folder's folders and pages in display order`() {
+    val wiki = testWikis.createWiki()
+    val rootFolder = testWikis.createRootFolder(wiki)
+    val secondPage = testWikis.createPage(rootFolder, displayOrder = "c")
+    val folder = testWikis.createFolder(rootFolder, displayOrder = "b")
+    val firstPage = testWikis.createPage(rootFolder, displayOrder = "a")
+    val nestedFolder = testWikis.createFolder(folder, displayOrder = "b")
+    val nestedPage = testWikis.createPage(folder, displayOrder = "a")
+
+    assertThat(wikiService.getWikiTree(wiki.id)).containsExactly(
+      WikiTreePage(firstPage),
+      WikiTreeFolder(
+        folder = folder,
+        children = listOf(
+          WikiTreePage(nestedPage),
+          WikiTreeFolder(folder = nestedFolder, children = emptyList()),
+        ),
+      ),
+      WikiTreePage(secondPage),
+    )
+  }
+
+  @Test
+  fun `the wiki tree leaves out other wikis' folders and pages`() {
+    val wiki = testWikis.createWiki()
+    val rootFolder = testWikis.createRootFolder(wiki)
+    val page = testWikis.createPage(rootFolder)
+    val otherRootFolder = testWikis.createRootFolder(testWikis.createWiki())
+    testWikis.createPage(otherRootFolder)
+
+    assertThat(wikiService.getWikiTree(wiki.id)).containsExactly(WikiTreePage(page))
   }
 
   @Test

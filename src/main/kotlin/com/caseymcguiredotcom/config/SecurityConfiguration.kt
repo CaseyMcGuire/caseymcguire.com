@@ -1,10 +1,14 @@
 package com.caseymcguiredotcom.config
 
+import com.caseymcguiredotcom.auth.AiAgentTokenFilter
 import com.caseymcguiredotcom.auth.SignInFailureHandler
 import com.caseymcguiredotcom.auth.SignInSuccessHandler
 import com.caseymcguiredotcom.services.UserDetailsServiceImpl
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
+import org.springframework.http.HttpStatus
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -12,7 +16,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
 
 
 @EnableWebSecurity
@@ -21,6 +28,7 @@ open class SecurityConfiguration(
   private val userDetailsService: UserDetailsServiceImpl,
   private val signInSuccessHandler: SignInSuccessHandler,
   private val signInFailureHandler: SignInFailureHandler,
+  @Value("\${mcp.token:}") private val mcpToken: String,
 ) {
 
   @Bean
@@ -39,6 +47,26 @@ open class SecurityConfiguration(
   }
 
   @Bean
+  @Order(1)
+  open fun mcpFilterChain(http: HttpSecurity): SecurityFilterChain {
+    http {
+      securityMatcher("/mcp")
+      csrf { disable() }
+      sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
+      addFilterBefore<AnonymousAuthenticationFilter>(AiAgentTokenFilter(mcpToken))
+      authorizeHttpRequests {
+        authorize(anyRequest, authenticated)
+      }
+      exceptionHandling {
+        authenticationEntryPoint = HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+      }
+    }
+
+    return http.build()
+  }
+
+  @Bean
+  @Order(2)
   open fun filterChain(http: HttpSecurity): SecurityFilterChain {
 
     http {

@@ -2,6 +2,8 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.auth.AiAgentAuthentication
+import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
@@ -9,7 +11,9 @@ import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import entkt.runtime.privacy.ViewerContext
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.security.core.context.SecurityContextHolder
 
 class SessionServiceIntegrationTest @Autowired constructor(
   private val sessionService: SessionService,
@@ -31,6 +35,15 @@ class SessionServiceIntegrationTest @Autowired constructor(
 
     assertThat(sessionService.getLoggedInUserId()).isEqualTo(user.id)
     assertThat(sessionService.findLoggedInUser()).isEqualTo(user)
+  }
+
+  @Test
+  fun `a request authenticated as the AI agent is viewed as the AI agent`() {
+    SecurityContextHolder.getContext().authentication = AiAgentAuthentication()
+
+    assertThat(sessionService.getViewerContext()).isEqualTo(ViewerContext.AsViewer(AppViewer.AiAgent))
+    assertThat(sessionService.getLoggedInUserId()).isNull()
+    assertThat(sessionService.isLoggedInUserAdmin()).isFalse()
   }
 
   @Test
