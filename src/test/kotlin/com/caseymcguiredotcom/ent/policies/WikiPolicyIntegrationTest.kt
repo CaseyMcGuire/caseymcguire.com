@@ -13,10 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class WikiPolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWikis = TestWikis(entClient)
 
   @Test
   fun `an anonymous viewer can load a wiki`() {

@@ -5,7 +5,6 @@ import com.caseymcguiredotcom.TestSavedRequests
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.codegen.graphql.types.SpaRouteHttpResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SpaRouteParameterInput
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.generated.spa.routes.CaseyMcGuireRoutes
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import com.netflix.graphql.dgs.context.DgsContext
@@ -22,10 +21,8 @@ class SpaRouteResponseFetcherIntegrationTest @Autowired constructor(
   private val spaRouteResponseFetcher: SpaRouteResponseFetcher,
   private val savedRequests: SavedRequestResolver,
   private val applicationContext: ApplicationContext,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `answers 200 for a page anyone may open`() {

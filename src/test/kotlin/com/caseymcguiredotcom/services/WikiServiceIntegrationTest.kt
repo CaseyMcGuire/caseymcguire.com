@@ -7,7 +7,6 @@ import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
 import com.caseymcguiredotcom.db.models.wiki.WikiTreeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiTreePage
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
@@ -32,11 +31,9 @@ import java.util.concurrent.Executors
 
 class WikiServiceIntegrationTest @Autowired constructor(
   private val wikiService: WikiService,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWikis = TestWikis(entClient)
 
   @BeforeEach
   fun logInAsAdmin() {

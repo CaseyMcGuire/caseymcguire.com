@@ -16,10 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class ExercisePolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWorkouts: TestWorkouts,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWorkouts = TestWorkouts(entClient)
 
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test exercise assertion")
 

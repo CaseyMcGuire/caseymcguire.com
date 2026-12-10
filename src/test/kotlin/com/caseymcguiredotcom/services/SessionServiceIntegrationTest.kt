@@ -4,7 +4,6 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.auth.AiAgentAuthentication
 import com.caseymcguiredotcom.auth.AppViewer
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
@@ -17,10 +16,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 
 class SessionServiceIntegrationTest @Autowired constructor(
   private val sessionService: SessionService,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `an anonymous viewer has no user`() {

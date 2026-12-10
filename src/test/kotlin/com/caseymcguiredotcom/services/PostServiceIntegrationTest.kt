@@ -13,9 +13,8 @@ import java.time.ZoneId
 class PostServiceIntegrationTest @Autowired constructor(
   private val postService: PostService,
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("PostServiceIntegrationTest setup")
 

@@ -9,15 +9,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.authentication.TestingAuthenticationToken
-import org.springframework.web.servlet.function.RouterFunction
-import org.springframework.web.servlet.function.ServerResponse
 
 class SignInSuccessHandlerIntegrationTest @Autowired constructor(
   private val signInSuccessHandler: SignInSuccessHandler,
-  routerFunctions: List<RouterFunction<ServerResponse>>,
+  private val testSavedRequests: TestSavedRequests,
 ) : AbstractIntegrationTest() {
-
-  private val testSavedRequests = TestSavedRequests(routerFunctions)
 
   @Test
   fun `sends the visitor back to the page they were refused`() {

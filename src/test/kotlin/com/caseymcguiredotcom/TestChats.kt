@@ -8,7 +8,9 @@ import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import entkt.runtime.privacy.ViewerContext
 import java.time.Instant
 import java.util.UUID
+import org.springframework.stereotype.Component
 
+@Component
 class TestChats(
   private val entClient: EntClient,
 ) {

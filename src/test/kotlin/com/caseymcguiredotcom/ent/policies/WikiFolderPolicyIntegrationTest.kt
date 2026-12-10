@@ -19,12 +19,11 @@ import java.util.UUID
 
 class WikiFolderPolicyIntegrationTest @Autowired constructor(
   private val client: EntClient,
+  private val testUsers: TestUsers,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
 
   private val viewer = ViewerContext.privacyBypass_DANGEROUS("WikiFolderPolicyIntegrationTest")
-
-  private val testUsers = TestUsers(client)
-  private val testWikis = TestWikis(client)
 
   @Test
   fun `saves a root folder without a parent and another folder with one`() {

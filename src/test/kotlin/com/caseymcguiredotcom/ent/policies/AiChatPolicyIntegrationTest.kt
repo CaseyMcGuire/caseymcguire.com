@@ -20,10 +20,9 @@ import java.util.UUID
 
 class AiChatPolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testChats = TestChats(entClient)
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 

@@ -17,10 +17,9 @@ import java.time.Instant
 
 class WikiPagePolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWikis = TestWikis(entClient)
 
   @Test
   fun `an admin can create, edit and delete a page`() {

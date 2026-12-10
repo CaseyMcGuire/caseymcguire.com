@@ -2,7 +2,6 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import entkt.runtime.result.EntConstraintViolationException
 import models.UserDetailsImpl
@@ -19,10 +18,8 @@ class UserServiceIntegrationTest @Autowired constructor(
   private val userService: UserService,
   private val authenticationManager: AuthenticationManager,
   private val passwordEncoder: PasswordEncoder,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `an anonymous viewer can register and gets no role`() {

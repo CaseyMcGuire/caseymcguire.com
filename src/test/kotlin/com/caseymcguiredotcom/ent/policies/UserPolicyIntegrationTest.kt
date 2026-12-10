@@ -12,9 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class UserPolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `a signed-in viewer can load their own user`() {

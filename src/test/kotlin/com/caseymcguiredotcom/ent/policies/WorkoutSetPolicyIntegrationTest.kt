@@ -23,10 +23,9 @@ import java.time.Instant
 
 class WorkoutSetPolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWorkouts: TestWorkouts,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWorkouts = TestWorkouts(entClient)
 
   @Test
   fun `an admin can load a set of their own workout`() {

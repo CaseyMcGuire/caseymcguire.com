@@ -3,7 +3,6 @@ package com.caseymcguiredotcom.services
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.TestWorkouts
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.ExerciseType
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.ent.schema.UnitOfMass
@@ -20,11 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class WorkoutServiceIntegrationTest @Autowired constructor(
   private val workoutService: WorkoutService,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWorkouts: TestWorkouts,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWorkouts = TestWorkouts(entClient)
 
   @Test
   fun `returns the viewer's workouts with their sets and exercises`() {

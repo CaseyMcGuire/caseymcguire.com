@@ -3,17 +3,14 @@ package com.caseymcguiredotcom.mcp
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestMcpClient
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.ent.EntClient
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
 class McpTokenCheckIntegrationTest @Autowired constructor(
   private val mcp: TestMcpClient,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `a request with the configured token is served`() {

@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom
 
 import com.sparouting.runtime.evaluation.RouteRequestEvaluator
+import org.springframework.stereotype.Component
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.servlet.function.RouterFunction
@@ -9,6 +10,7 @@ import org.springframework.web.util.UriComponentsBuilder
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
+@Component
 class TestSavedRequests(
   routerFunctions: List<RouterFunction<ServerResponse>>,
 ) {

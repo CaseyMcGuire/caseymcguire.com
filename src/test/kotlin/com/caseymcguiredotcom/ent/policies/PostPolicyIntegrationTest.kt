@@ -17,9 +17,8 @@ import java.time.LocalDate
 
 class PostPolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test post setup")
 

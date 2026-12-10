@@ -8,7 +8,6 @@ import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulExerciseMutationRe
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulWorkoutMutationResponse
 import com.caseymcguiredotcom.codegen.graphql.types.Workout
 import com.caseymcguiredotcom.codegen.graphql.types.WorkoutSet
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -17,11 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class WorkoutDataFetcherIntegrationTest @Autowired constructor(
   private val workoutDataFetcher: WorkoutDataFetcher,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testWorkouts: TestWorkouts,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWorkouts = TestWorkouts(entClient)
 
   @Test
   fun `workouts come back with their sets and each set's exercise`() {

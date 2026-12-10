@@ -42,10 +42,9 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   private val wikiService: WikiService,
   private val entClient: EntClient,
   private val applicationContext: ApplicationContext,
+  private val testUsers: TestUsers,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testWikis = TestWikis(entClient)
 
   @Test
   fun `wikiById returns the wiki with its creation date in Pacific time`() {

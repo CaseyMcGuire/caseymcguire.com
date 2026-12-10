@@ -40,9 +40,8 @@ import java.util.function.Supplier
 class SpaRoutingTest @Autowired constructor(
   private val entClient: EntClient,
   private val savedRequests: SavedRequestResolver,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   private val contextRunner = WebApplicationContextRunner()
     .withConfiguration(AutoConfigurations.of(RoutingAutoConfiguration::class.java))

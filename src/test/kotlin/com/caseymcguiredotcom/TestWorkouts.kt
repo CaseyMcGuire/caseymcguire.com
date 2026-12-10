@@ -10,7 +10,9 @@ import com.caseymcguiredotcom.ent.schema.UnitOfMass
 import entkt.runtime.privacy.ViewerContext
 import java.time.Instant
 import java.util.UUID
+import org.springframework.stereotype.Component
 
+@Component
 class TestWorkouts(
   private val entClient: EntClient,
 ) {

@@ -3,7 +3,6 @@ package com.caseymcguiredotcom.graphql.query
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.codegen.graphql.types.PostPage
-import com.caseymcguiredotcom.ent.EntClient
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -12,14 +11,12 @@ import java.time.ZoneId
 
 class QueryDataFetcherIntegrationTest @Autowired constructor(
   private val queryDataFetcher: QueryDataFetcher,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
 
   companion object {
     private const val MORE_THAN_EVERY_POST = 1_000_000
   }
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `the current user is null for an anonymous viewer`() {

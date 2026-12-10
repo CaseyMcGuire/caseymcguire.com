@@ -23,10 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired
 
 class AiChatMessagePolicyIntegrationTest @Autowired constructor(
   private val entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
-  private val testChats = TestChats(entClient)
 
   @Test
   fun `an admin can load a message of their own chat`() {

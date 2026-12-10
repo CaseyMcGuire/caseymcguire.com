@@ -2,7 +2,6 @@ package com.caseymcguiredotcom.services
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.Role
 import models.UserDetailsImpl
 import org.assertj.core.api.Assertions.assertThat
@@ -13,10 +12,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException
 
 class UserDetailsServiceImplIntegrationTest @Autowired constructor(
   private val userDetailsService: UserDetailsServiceImpl,
-  entClient: EntClient,
+  private val testUsers: TestUsers,
 ) : AbstractIntegrationTest() {
-
-  private val testUsers = TestUsers(entClient)
 
   @Test
   fun `loads the user with the given email while nobody is signed in`() {

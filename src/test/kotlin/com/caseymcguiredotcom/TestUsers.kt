@@ -9,7 +9,9 @@ import models.UserDetailsImpl
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import java.util.UUID
+import org.springframework.stereotype.Component
 
+@Component
 class TestUsers(
   private val entClient: EntClient,
 ) {

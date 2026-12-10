@@ -40,10 +40,10 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val cursorService: CursorService,
   entClient: EntClient,
   private val applicationContext: ApplicationContext,
+  private val testUsers: TestUsers,
+  private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
 
-  private val testUsers = TestUsers(entClient)
-  private val testChats = TestChats(entClient)
   private val chatModel = FakeChatModel()
   private val chatDataFetcher = ChatDataFetcher(
     AiChatService(ChatClient.builder(chatModel).build(), entClient, sessionService),

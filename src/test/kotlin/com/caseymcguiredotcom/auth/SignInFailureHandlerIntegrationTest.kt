@@ -10,16 +10,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.authentication.BadCredentialsException
-import org.springframework.web.servlet.function.RouterFunction
-import org.springframework.web.servlet.function.ServerResponse
 
 class SignInFailureHandlerIntegrationTest @Autowired constructor(
   private val signInFailureHandler: SignInFailureHandler,
   private val savedRequests: SavedRequestResolver,
-  routerFunctions: List<RouterFunction<ServerResponse>>,
+  private val testSavedRequests: TestSavedRequests,
 ) : AbstractIntegrationTest() {
-
-  private val testSavedRequests = TestSavedRequests(routerFunctions)
 
   @Test
   fun `returns to the login page with the error and keeps the page that was saved`() {

@@ -24,10 +24,10 @@ import java.util.UUID
 class AiChatServiceIntegrationTest @Autowired constructor(
   sessionService: SessionService,
   entClient: EntClient,
+  private val testUsers: TestUsers,
+  private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
 
-  private val testUsers = TestUsers(entClient)
-  private val testChats = TestChats(entClient)
   private val chatModel = FakeChatModel()
   private val aiChatService = AiChatService(ChatClient.builder(chatModel).build(), entClient, sessionService)
 
