@@ -104,7 +104,7 @@ val envVariables: Map<String, String> = {
     envFile.readLines()
       .filter { it.isNotBlank() && !it.trim().startsWith("#") }
       .forEach {
-      val (key, value) = it.split("=")
+      val (key, value) = it.split("=", limit = 2)
       map[key] = value
     }
 
