@@ -43,6 +43,18 @@ class WikiPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `the AI agent can create a wiki`() {
+    val name = testWikis.generateWikiName()
+
+    entClient.wikis
+      .create(name = name)
+      .save(testUsers.aiAgentViewerContext)
+      .getOrThrow()
+
+    assertThat(testWikis.fetchWikisNamed(name)).hasSize(1)
+  }
+
+  @Test
   fun `a user who is not an admin cannot create a wiki`() {
     val user = testUsers.createUser(role = null)
     val name = testWikis.generateWikiName()

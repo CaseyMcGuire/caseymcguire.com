@@ -51,16 +51,41 @@ class WikiService(
 
   fun updateWikiPage(
     pageId: Int,
-    name: String,
-    content: String
+    name: String?,
+    content: String?
   ): WikiPage {
     return entClient.wikiPages
       .update(pageId) {
-        this.name = name
-        this.content = content
+        if (name != null) {
+          this.name = name
+        }
+        if (content != null) {
+          this.content = content
+        }
         this.updatedAt = time.now().toInstant()
       }
       .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
+  }
+
+  fun replaceTextInWikiPage(pageId: Int, oldText: String, newText: String): WikiPage {
+    val viewerContext = sessionService.getViewerContext()
+
+    return entClient
+      .withTransaction { tx ->
+        val page = lockPage(tx, pageId, viewerContext)
+          ?: throw EntityNotFoundException("Page $pageId not found")
+
+        requireTextOccursOnce(page.content, oldText)
+
+        tx.wikiPages
+          .update(pageId) {
+            this.content = page.content.replace(oldText, newText)
+            this.updatedAt = time.now().toInstant()
+          }
+          .saveAndLoad(viewerContext)
+          .orRollback()
+      }
       .getOrThrowAppException()
   }
 
@@ -124,7 +149,7 @@ class WikiService(
       .getOrThrowAppException()
   }
 
-  fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int?): WikiPage {
+  fun createWikiPage(wikiId: Int, pageName: String, parentFolderId: Int?, content: String = ""): WikiPage {
     val viewerContext = sessionService.getViewerContext()
     val resolvedParentFolderId = resolveFolderId(wikiId, parentFolderId)
     return entClient
@@ -136,7 +161,7 @@ class WikiService(
         tx.wikiPages
           .create(
             name = pageName,
-            content = "",
+            content = content,
             displayOrder = LexoRank.calculateNext(childDisplayOrders.maxOrNull()),
             createdAt = now,
             updatedAt = now,
@@ -568,6 +593,35 @@ class WikiService(
       .forUpdate()
       .firstOrNull(viewerContext)
       .orRollback()
+  }
+
+  private fun TransactionScope.lockPage(
+    tx: EntTransactionClient,
+    pageId: Int,
+    viewerContext: ViewerContext<AppViewer>,
+  ): WikiPage? {
+    return tx.wikiPages
+      .query {
+        where(WikiPage.id eq pageId)
+      }
+      .forUpdate()
+      .firstOrNull(viewerContext)
+      .orRollback()
+  }
+
+  private fun requireTextOccursOnce(content: String, text: String) {
+    if (text.isEmpty()) {
+      throw InvalidInputException("The text to replace cannot be empty")
+    }
+
+    val occurrences = content.split(text).size - 1
+
+    if (occurrences == 0) {
+      throw InvalidInputException("The text to replace was not found in the page")
+    }
+    if (occurrences > 1) {
+      throw InvalidInputException("The text to replace occurs $occurrences times in the page; it must occur exactly once")
+    }
   }
 
   private fun TransactionScope.fetchChildDisplayOrders(

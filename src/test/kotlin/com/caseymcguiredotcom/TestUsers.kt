@@ -17,6 +17,8 @@ class TestUsers(
 
   val anonymousViewerContext: ViewerContext<AppViewer> = ViewerContext.AsViewer(AppViewer.Anonymous)
 
+  val aiAgentViewerContext: ViewerContext<AppViewer> = ViewerContext.AsViewer(AppViewer.AiAgent)
+
   fun generateEmail(): String {
     return "user-${UUID.randomUUID()}@example.com"
   }

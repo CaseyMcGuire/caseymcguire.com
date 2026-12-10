@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component
 @Component
 class WikiFolderPolicy(
   private val requireAdminViewer: RequireAdminViewer,
+  private val allowAiAgentViewer: AllowAiAgentViewer,
   private val rootParentConsistency: RootParentConsistency,
   private val parentFolderInSameWiki: ParentFolderInSameWiki,
   private val movedFolderStaysOutOfItsSubtree: MovedFolderStaysOutOfItsSubtree,
@@ -19,7 +20,7 @@ class WikiFolderPolicy(
   override fun configure(scope: WikiFolderPolicyScope) = scope.run {
     privacy {
       load(allowAll)
-      create(requireAdminViewer)
+      create(allowAiAgentViewer, requireAdminViewer)
       update(requireAdminViewer)
       delete(requireAdminViewer)
     }

@@ -9,13 +9,14 @@ import org.springframework.stereotype.Component
 @Component
 class WikiPagePolicy(
   private val requireAdminViewer: RequireAdminViewer,
+  private val allowAiAgentViewer: AllowAiAgentViewer,
   private val pageFolderInSameWiki: PageFolderInSameWiki,
 ) : EntityPolicy<WikiPage, WikiPagePolicyScope> {
   override fun configure(scope: WikiPagePolicyScope) = scope.run {
     privacy {
       load(allowAll)
-      create(requireAdminViewer)
-      update(requireAdminViewer)
+      create(allowAiAgentViewer, requireAdminViewer)
+      update(allowAiAgentViewer, requireAdminViewer)
       delete(requireAdminViewer)
     }
     validation {

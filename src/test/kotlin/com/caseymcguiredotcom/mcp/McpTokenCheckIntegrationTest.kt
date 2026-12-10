@@ -4,20 +4,15 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestMcpClient
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.EntClient
-import jakarta.servlet.Filter
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.web.context.WebApplicationContext
 
 class McpTokenCheckIntegrationTest @Autowired constructor(
-  webApplicationContext: WebApplicationContext,
-  @Qualifier("springSecurityFilterChain") springSecurityFilterChain: Filter,
+  private val mcp: TestMcpClient,
   entClient: EntClient,
 ) : AbstractIntegrationTest() {
 
-  private val mcp = TestMcpClient(webApplicationContext, springSecurityFilterChain)
   private val testUsers = TestUsers(entClient)
 
   @Test
@@ -25,7 +20,7 @@ class McpTokenCheckIntegrationTest @Autowired constructor(
     val response = mcp.post("tools/list", emptyMap(), "Bearer ${TestMcpClient.TOKEN}")
 
     assertThat(response.status).isEqualTo(200)
-    assertThat(response.contentAsString).contains("list_wikis", "get_wiki_tree", "get_page")
+    assertThat(response.contentAsString).contains("list_wikis", "get_wiki_tree", "get_page", "create_page")
   }
 
   @Test

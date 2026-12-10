@@ -5,9 +5,11 @@ import com.caseymcguiredotcom.ent.Wiki
 import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.WikiPage
 import entkt.runtime.privacy.ViewerContext
+import org.springframework.stereotype.Component
 import java.time.Instant
 import java.util.UUID
 
+@Component
 class TestWikis(
   private val entClient: EntClient,
 ) {

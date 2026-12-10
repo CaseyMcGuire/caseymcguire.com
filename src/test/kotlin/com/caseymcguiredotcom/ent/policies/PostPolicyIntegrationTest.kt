@@ -50,6 +50,23 @@ class PostPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `the AI agent cannot create or edit a post`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val existingPost = createPost()
+
+    val createResult = savePostBy(admin, testUsers.aiAgentViewerContext)
+    val editResult = entClient.posts
+      .update(existingPost.id) {
+        title = "edited title"
+      }
+      .save(testUsers.aiAgentViewerContext)
+
+    assertWriteDenied(createResult)
+    assertWriteDenied(editResult)
+    assertThat(findPost(existingPost.id)?.title).isEqualTo(existingPost.title)
+  }
+
+  @Test
   fun `a user who is not an admin cannot create or edit a post`() {
     val user = testUsers.createUser(role = null)
     val existingPost = createPost()

@@ -1,24 +1,16 @@
-package com.caseymcguiredotcom.mcp
+package com.caseymcguiredotcom.mcp.wiki
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestMcpClient
 import com.caseymcguiredotcom.TestWikis
-import com.caseymcguiredotcom.ent.EntClient
-import jakarta.servlet.Filter
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.web.context.WebApplicationContext
 
 class WikiReadToolsIntegrationTest @Autowired constructor(
-  webApplicationContext: WebApplicationContext,
-  @Qualifier("springSecurityFilterChain") springSecurityFilterChain: Filter,
-  entClient: EntClient,
+  private val mcp: TestMcpClient,
+  private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
-
-  private val mcp = TestMcpClient(webApplicationContext, springSecurityFilterChain)
-  private val testWikis = TestWikis(entClient)
 
   @Test
   fun `list_wikis returns each wiki's id and name`() {

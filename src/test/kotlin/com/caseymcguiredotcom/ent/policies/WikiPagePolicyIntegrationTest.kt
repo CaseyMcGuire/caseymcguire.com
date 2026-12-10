@@ -62,6 +62,24 @@ class WikiPagePolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `the AI agent can create and edit a page but cannot delete one`() {
+    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
+
+    val page = createPage(rootFolder, testUsers.aiAgentViewerContext).getOrThrow()
+    val editedPage = entClient.wikiPages
+      .update(page.id) {
+        content = "edited"
+      }
+      .saveAndLoad(testUsers.aiAgentViewerContext)
+      .getOrThrow()
+    val deleteResult = entClient.wikiPages.deleteById(testUsers.aiAgentViewerContext, page.id)
+
+    assertThat(editedPage.content).isEqualTo("edited")
+    assertWriteDenied(deleteResult)
+    assertThat(testWikis.findPage(page.id)).isNotNull()
+  }
+
+  @Test
   fun `an anonymous viewer can load a page`() {
     val page = testWikis.createPage(testWikis.createRootFolder(testWikis.createWiki()))
 

@@ -167,6 +167,63 @@ class WikiServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `creates a page with the content it is given`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "# Heading")
+
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("# Heading")
+  }
+
+  @Test
+  fun `updates only the name or only the content of a page when the other is not given`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "content")
+
+    wikiService.updateWikiPage(page.id, name = "renamed", content = null)
+    assertThat(testWikis.findPage(page.id)?.name).isEqualTo("renamed")
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("content")
+
+    wikiService.updateWikiPage(page.id, name = null, content = "edited")
+    assertThat(testWikis.findPage(page.id)?.name).isEqualTo("renamed")
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("edited")
+  }
+
+  @Test
+  fun `replaces a passage that occurs once in a page`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "one two three")
+
+    val editedPage = wikiService.replaceTextInWikiPage(page.id, oldText = "two", newText = "2")
+
+    assertThat(editedPage.content).isEqualTo("one 2 three")
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("one 2 three")
+  }
+
+  @Test
+  fun `refuses to replace text that is not in the page, occurs more than once, or is empty`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "one two two")
+
+    assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "four", newText = "4") }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessageContaining("not found")
+    assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "two", newText = "2") }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessageContaining("occurs 2 times")
+    assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "", newText = "x") }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessageContaining("cannot be empty")
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("one two two")
+  }
+
+  @Test
+  fun `refuses to replace text in a page that does not exist`() {
+    assertThatThrownBy { wikiService.replaceTextInWikiPage(-1, oldText = "a", newText = "b") }
+      .isInstanceOf(EntityNotFoundException::class.java)
+  }
+
+  @Test
   fun `the wiki tree nests each folder's folders and pages in display order`() {
     val wiki = testWikis.createWiki()
     val rootFolder = testWikis.createRootFolder(wiki)

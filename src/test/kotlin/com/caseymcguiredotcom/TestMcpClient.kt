@@ -1,9 +1,11 @@
 package com.caseymcguiredotcom
 
 import jakarta.servlet.Filter
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.stereotype.Component
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -11,9 +13,10 @@ import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
+@Component
 class TestMcpClient(
   webApplicationContext: WebApplicationContext,
-  springSecurityFilterChain: Filter,
+  @Qualifier("springSecurityFilterChain") springSecurityFilterChain: Filter,
 ) {
   companion object {
     const val TOKEN = "test-mcp-token"
