@@ -298,6 +298,8 @@ class WikiService(
     val rootFolder = folders.firstOrNull { it.isRoot }
       ?: error("No root folder found for wiki $wikiId")
 
+    requireEveryParentFolderLoaded(wikiId, folders, pages)
+
     val nodesByParentFolderId = groupNodesByParentFolderId(folders, pages)
 
     return buildTreeNodes(rootFolder.id, nodesByParentFolderId)
@@ -340,6 +342,30 @@ class WikiService(
       }
       .all(viewerContext)
       .getOrThrow()
+  }
+
+  private fun requireEveryParentFolderLoaded(wikiId: Int, folders: List<WikiFolder>, pages: List<WikiPage>) {
+    val folderIds = folders.map { it.id }.toSet()
+
+    for (folder in folders) {
+      if (folder.isRoot) {
+        continue
+      }
+
+      val parentFolderId = checkNotNull(folder.parentFolderId) {
+        "Folder ${folder.id} is not a root folder but has no parent folder"
+      }
+
+      check(parentFolderId in folderIds) {
+        "Folder ${folder.id} is in folder $parentFolderId, which was not loaded with wiki $wikiId"
+      }
+    }
+
+    for (page in pages) {
+      check(page.parentFolderId in folderIds) {
+        "Page ${page.id} is in folder ${page.parentFolderId}, which was not loaded with wiki $wikiId"
+      }
+    }
   }
 
   private fun groupNodesByParentFolderId(
@@ -614,7 +640,7 @@ class WikiService(
       throw InvalidInputException("The text to replace cannot be empty")
     }
 
-    val occurrences = content.split(text).size - 1
+    val occurrences = countOccurrencesAtEveryPosition(content, text)
 
     if (occurrences == 0) {
       throw InvalidInputException("The text to replace was not found in the page")
@@ -622,6 +648,18 @@ class WikiService(
     if (occurrences > 1) {
       throw InvalidInputException("The text to replace occurs $occurrences times in the page; it must occur exactly once")
     }
+  }
+
+  private fun countOccurrencesAtEveryPosition(content: String, text: String): Int {
+    var occurrences = 0
+    var position = content.indexOf(text)
+
+    while (position >= 0) {
+      occurrences++
+      position = content.indexOf(text, position + 1)
+    }
+
+    return occurrences
   }
 
   private fun TransactionScope.fetchChildDisplayOrders(

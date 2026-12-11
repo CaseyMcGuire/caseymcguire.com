@@ -83,7 +83,7 @@ class WikiWriteTools(
     name = "update_page",
     description = "Change a page's name, its content, or both. Content replaces the page's whole content; " +
       "to change one passage of a long page, use replace_text_in_page.",
-    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true, openWorldHint = false),
+    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false, openWorldHint = false),
   )
   fun updatePage(
     @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,

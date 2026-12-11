@@ -215,6 +215,17 @@ class WikiServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `refuses to replace text whose matches in the page overlap`() {
+    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "### Heading")
+
+    assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "##", newText = "=") }
+      .isInstanceOf(InvalidInputException::class.java)
+      .hasMessageContaining("occurs 2 times")
+    assertThat(testWikis.findPage(page.id)?.content).isEqualTo("### Heading")
+  }
+
+  @Test
   fun `refuses to replace text in a page that does not exist`() {
     assertThatThrownBy { wikiService.replaceTextInWikiPage(-1, oldText = "a", newText = "b") }
       .isInstanceOf(EntityNotFoundException::class.java)
