@@ -14,13 +14,13 @@ const styles = stylex.create({
   content: {
     marginLeft: {
       default: WikiStyles.sidebarWidth,
-      '@media (max-width: 600px)': 0
+      '@media (max-width: 960px)': 0
     },
     minWidth: 0,
     height: '100%',
     width: {
       default: `calc(100% - ${WikiStyles.sidebarWidth})`,
-      '@media (max-width: 600px)': '100%'
+      '@media (max-width: 960px)': '100%'
     },
   }
 })
