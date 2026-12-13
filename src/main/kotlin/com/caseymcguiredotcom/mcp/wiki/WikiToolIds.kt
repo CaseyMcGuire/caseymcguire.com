@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
 import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
 import com.caseymcguiredotcom.graphql.GlobalId
+import com.caseymcguiredotcom.graphql.query.WikiGlobalId
 import com.caseymcguiredotcom.graphql.toGlobalId
 import com.caseymcguiredotcom.mcp.McpToolException
 import kotlin.reflect.KClass
@@ -33,6 +34,15 @@ fun decodeFolderId(id: String): Int {
 
 fun decodePageId(id: String): Int {
   return decodeId(id, GqlWikiPage::class, "page")
+}
+
+// A page's or a folder's id, for the tools that take either.
+fun decodeItemId(id: String): WikiGlobalId {
+  return try {
+    WikiGlobalId.fromString(id)
+  } catch (exception: IllegalArgumentException) {
+    throw McpToolException("$id is not a page or folder id")
+  }
 }
 
 private fun decodeId(id: String, type: KClass<*>, typeName: String): Int {
