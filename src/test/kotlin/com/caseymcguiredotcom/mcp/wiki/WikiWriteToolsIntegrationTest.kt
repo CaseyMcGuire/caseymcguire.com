@@ -3,12 +3,17 @@ package com.caseymcguiredotcom.mcp.wiki
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.TestMcpClient
 import com.caseymcguiredotcom.TestWikis
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
 class WikiWriteToolsIntegrationTest @Autowired constructor(
   private val mcp: TestMcpClient,
+  private val globalIdCodec: GlobalIdCodec,
   private val testWikis: TestWikis,
 ) : AbstractIntegrationTest() {
 
@@ -17,11 +22,12 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val name = testWikis.generateWikiName()
 
     val wiki = mcp.callTool("create_wiki", mapOf("name" to name))
-    val page = mcp.callTool("create_page", mapOf("wikiId" to wiki.path("id").asInt(), "name" to "First page"))
+    val wikiId = globalIdCodec.decodeOrNull(wiki.path("id").asString(), GqlWiki::class)!!
+    val page = mcp.callTool("create_page", mapOf("wikiId" to wiki.path("id").asString(), "name" to "First page"))
 
     assertThat(wiki.path("name").asString()).isEqualTo(name)
-    assertThat(testWikis.fetchWikisNamed(name).map { it.id }).containsExactly(wiki.path("id").asInt())
-    assertThat(testWikis.findPage(page.path("id").asInt())?.wikiId).isEqualTo(wiki.path("id").asInt())
+    assertThat(testWikis.fetchWikisNamed(name).map { it.id }).containsExactly(wikiId)
+    assertThat(testWikis.findPage(globalIdCodec.decodeOrNull(page.path("id").asString(), GqlWikiPage::class)!!)?.wikiId).isEqualTo(wikiId)
   }
 
   @Test
@@ -39,23 +45,40 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val wiki = testWikis.createWiki()
     val root = testWikis.createRootFolder(wiki)
 
-    val topLevelFolder = mcp.callTool("create_folder", mapOf("wikiId" to wiki.id, "name" to "Top"))
+    val topLevelFolder = mcp.callTool("create_folder", mapOf("wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id), "name" to "Top"))
+    val topLevelFolderId = globalIdCodec.decodeOrNull(topLevelFolder.path("id").asString(), GqlWikiFolder::class)!!
     val nestedFolder = mcp.callTool(
       "create_folder",
-      mapOf("wikiId" to wiki.id, "name" to "Nested", "parentFolderId" to topLevelFolder.path("id").asInt()),
+      mapOf("wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id), "name" to "Nested", "parentFolderId" to topLevelFolder.path("id").asString()),
     )
 
-    assertThat(topLevelFolder.path("parentFolderId").asInt()).isEqualTo(root.id)
-    assertThat(testWikis.findFolder(topLevelFolder.path("id").asInt())?.name).isEqualTo("Top")
-    assertThat(testWikis.findFolder(nestedFolder.path("id").asInt())?.parentFolderId)
-      .isEqualTo(topLevelFolder.path("id").asInt())
+    assertThat(topLevelFolder.path("parentFolderId").asString()).isEqualTo(globalIdCodec.encode(GqlWikiFolder::class, root.id))
+    assertThat(testWikis.findFolder(topLevelFolderId)?.name).isEqualTo("Top")
+    assertThat(testWikis.findFolder(globalIdCodec.decodeOrNull(nestedFolder.path("id").asString(), GqlWikiFolder::class)!!)?.parentFolderId)
+      .isEqualTo(topLevelFolderId)
   }
 
   @Test
   fun `create_folder reports a wiki that does not exist`() {
-    val error = mcp.callToolExpectingError("create_folder", mapOf("wikiId" to -1, "name" to "Folder"))
+    val missingWikiId = globalIdCodec.encode(GqlWiki::class, -1)
 
-    assertThat(error).contains("Wiki -1 not found")
+    val error = mcp.callToolExpectingError("create_folder", mapOf("wikiId" to missingWikiId, "name" to "Folder"))
+
+    assertThat(error).contains("Wiki $missingWikiId not found")
+  }
+
+  @Test
+  fun `create_folder reports a parent folder that does not exist`() {
+    val wiki = testWikis.createWiki()
+    testWikis.createRootFolder(wiki)
+    val missingFolderId = globalIdCodec.encode(GqlWikiFolder::class, -1)
+
+    val error = mcp.callToolExpectingError(
+      "create_folder",
+      mapOf("wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id), "name" to "Folder", "parentFolderId" to missingFolderId),
+    )
+
+    assertThat(error).contains("Folder $missingFolderId not found")
   }
 
   @Test
@@ -66,14 +89,19 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
 
     val result = mcp.callTool(
       "create_page",
-      mapOf("wikiId" to wiki.id, "name" to "Notes", "content" to "# Heading", "parentFolderId" to folder.id),
+      mapOf(
+        "wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id),
+        "name" to "Notes",
+        "content" to "# Heading",
+        "parentFolderId" to globalIdCodec.encode(GqlWikiFolder::class, folder.id),
+      ),
     )
 
-    val page = checkNotNull(testWikis.findPage(result.path("id").asInt()))
+    val page = checkNotNull(testWikis.findPage(globalIdCodec.decodeOrNull(result.path("id").asString(), GqlWikiPage::class)!!))
     assertThat(page.name).isEqualTo("Notes")
     assertThat(page.content).isEqualTo("# Heading")
     assertThat(page.parentFolderId).isEqualTo(folder.id)
-    assertThat(result.path("parentFolderId").asInt()).isEqualTo(folder.id)
+    assertThat(result.path("parentFolderId").asString()).isEqualTo(globalIdCodec.encode(GqlWikiFolder::class, folder.id))
   }
 
   @Test
@@ -81,18 +109,20 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val wiki = testWikis.createWiki()
     val root = testWikis.createRootFolder(wiki)
 
-    val result = mcp.callTool("create_page", mapOf("wikiId" to wiki.id, "name" to "Notes"))
+    val result = mcp.callTool("create_page", mapOf("wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id), "name" to "Notes"))
 
-    val page = checkNotNull(testWikis.findPage(result.path("id").asInt()))
+    val page = checkNotNull(testWikis.findPage(globalIdCodec.decodeOrNull(result.path("id").asString(), GqlWikiPage::class)!!))
     assertThat(page.content).isEmpty()
     assertThat(page.parentFolderId).isEqualTo(root.id)
   }
 
   @Test
   fun `create_page reports a wiki that does not exist`() {
-    val error = mcp.callToolExpectingError("create_page", mapOf("wikiId" to -1, "name" to "Notes"))
+    val missingWikiId = globalIdCodec.encode(GqlWiki::class, -1)
 
-    assertThat(error).contains("Wiki -1 not found")
+    val error = mcp.callToolExpectingError("create_page", mapOf("wikiId" to missingWikiId, "name" to "Notes"))
+
+    assertThat(error).contains("Wiki $missingWikiId not found")
   }
 
   @Test
@@ -103,7 +133,11 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
 
     val error = mcp.callToolExpectingError(
       "create_page",
-      mapOf("wikiId" to wiki.id, "name" to "Notes", "parentFolderId" to otherRoot.id),
+      mapOf(
+        "wikiId" to globalIdCodec.encode(GqlWiki::class, wiki.id),
+        "name" to "Notes",
+        "parentFolderId" to globalIdCodec.encode(GqlWikiFolder::class, otherRoot.id),
+      ),
     )
 
     assertThat(error).isNotBlank()
@@ -116,11 +150,11 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val root = testWikis.createRootFolder(testWikis.createWiki())
     val page = testWikis.createPage(root, name = "Notes", content = "content")
 
-    mcp.callTool("update_page", mapOf("pageId" to page.id, "name" to "Renamed"))
+    mcp.callTool("update_page", mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id), "name" to "Renamed"))
     assertThat(testWikis.findPage(page.id)?.name).isEqualTo("Renamed")
     assertThat(testWikis.findPage(page.id)?.content).isEqualTo("content")
 
-    mcp.callTool("update_page", mapOf("pageId" to page.id, "content" to "edited"))
+    mcp.callTool("update_page", mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id), "content" to "edited"))
     assertThat(testWikis.findPage(page.id)?.name).isEqualTo("Renamed")
     assertThat(testWikis.findPage(page.id)?.content).isEqualTo("edited")
   }
@@ -130,16 +164,18 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val root = testWikis.createRootFolder(testWikis.createWiki())
     val page = testWikis.createPage(root)
 
-    val error = mcp.callToolExpectingError("update_page", mapOf("pageId" to page.id))
+    val error = mcp.callToolExpectingError("update_page", mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id)))
 
     assertThat(error).contains("Give a name, content, or both")
   }
 
   @Test
   fun `update_page reports a page that does not exist`() {
-    val error = mcp.callToolExpectingError("update_page", mapOf("pageId" to -1, "content" to "edited"))
+    val missingPageId = globalIdCodec.encode(GqlWikiPage::class, -1)
 
-    assertThat(error).contains("Page -1 not found")
+    val error = mcp.callToolExpectingError("update_page", mapOf("pageId" to missingPageId, "content" to "edited"))
+
+    assertThat(error).contains("Page $missingPageId not found")
   }
 
   @Test
@@ -147,7 +183,10 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     val root = testWikis.createRootFolder(testWikis.createWiki())
     val page = testWikis.createPage(root, content = "one two three")
 
-    mcp.callTool("replace_text_in_page", mapOf("pageId" to page.id, "oldText" to "two", "newText" to "2"))
+    mcp.callTool(
+      "replace_text_in_page",
+      mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id), "oldText" to "two", "newText" to "2"),
+    )
 
     assertThat(testWikis.findPage(page.id)?.content).isEqualTo("one 2 three")
   }
@@ -159,11 +198,11 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
 
     val missingError = mcp.callToolExpectingError(
       "replace_text_in_page",
-      mapOf("pageId" to page.id, "oldText" to "four", "newText" to "4"),
+      mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id), "oldText" to "four", "newText" to "4"),
     )
     val repeatedError = mcp.callToolExpectingError(
       "replace_text_in_page",
-      mapOf("pageId" to page.id, "oldText" to "two", "newText" to "2"),
+      mapOf("pageId" to globalIdCodec.encode(GqlWikiPage::class, page.id), "oldText" to "two", "newText" to "2"),
     )
 
     assertThat(missingError).contains("not found in the page")
@@ -173,11 +212,13 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
 
   @Test
   fun `replace_text_in_page reports a page that does not exist`() {
+    val missingPageId = globalIdCodec.encode(GqlWikiPage::class, -1)
+
     val error = mcp.callToolExpectingError(
       "replace_text_in_page",
-      mapOf("pageId" to -1, "oldText" to "a", "newText" to "b"),
+      mapOf("pageId" to missingPageId, "oldText" to "a", "newText" to "b"),
     )
 
-    assertThat(error).contains("Page -1 not found")
+    assertThat(error).contains("Page $missingPageId not found")
   }
 }

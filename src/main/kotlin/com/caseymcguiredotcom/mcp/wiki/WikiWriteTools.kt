@@ -1,6 +1,12 @@
 package com.caseymcguiredotcom.mcp.wiki
 
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiFolder
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWikiPage
+import com.caseymcguiredotcom.ent.Wiki
+import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.WikiPage
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.mcp.McpToolException
 import com.caseymcguiredotcom.mcp.wiki.results.WikiFolderSummaryToolResult
 import com.caseymcguiredotcom.mcp.wiki.results.WikiPageSummaryToolResult
@@ -14,6 +20,7 @@ import org.springframework.stereotype.Component
 @Component
 class WikiWriteTools(
   private val wikiService: WikiService,
+  private val globalIdCodec: GlobalIdCodec,
 ) {
   @McpTool(
     name = "create_wiki",
@@ -25,7 +32,7 @@ class WikiWriteTools(
   ): WikiSummaryToolResult {
     val wiki = withAppExceptionsAsToolErrors { wikiService.createWiki(name) }
 
-    return WikiSummaryToolResult(id = wiki.id, name = wiki.name)
+    return WikiSummaryToolResult(id = globalIdCodec.encode(GqlWiki::class, wiki.id), name = wiki.name)
   }
 
   @McpTool(
@@ -34,23 +41,24 @@ class WikiWriteTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false),
   )
   fun createFolder(
-    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: Int,
+    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: String,
     @McpToolParam(description = "The folder's name.") name: String,
     @McpToolParam(
       required = false,
       description = "The id of the folder to create it in, from get_wiki_tree. Omit to create it at the top level of the wiki.",
     )
-    parentFolderId: Int?,
+    parentFolderId: String?,
   ): WikiFolderSummaryToolResult {
-    requireWikiExists(wikiId)
+    val wiki = fetchWiki(wikiId)
+    val parentFolder = parentFolderId?.let { fetchFolder(it) }
 
-    val folder = withAppExceptionsAsToolErrors { wikiService.createWikiFolder(wikiId, name, parentFolderId) }
+    val folder = withAppExceptionsAsToolErrors { wikiService.createWikiFolder(wiki.id, name, parentFolder?.id) }
 
     return WikiFolderSummaryToolResult(
-      id = folder.id,
+      id = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       name = folder.name,
-      wikiId = folder.wikiId,
-      parentFolderId = folder.parentFolderId,
+      wikiId = globalIdCodec.encode(GqlWiki::class, folder.wikiId),
+      parentFolderId = folder.parentFolderId?.let { globalIdCodec.encode(GqlWikiFolder::class, it) },
     )
   }
 
@@ -60,7 +68,7 @@ class WikiWriteTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false),
   )
   fun createPage(
-    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: Int,
+    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: String,
     @McpToolParam(description = "The page's name.") name: String,
     @McpToolParam(required = false, description = "The page's content, as markdown. Omit to create an empty page.")
     content: String?,
@@ -68,12 +76,13 @@ class WikiWriteTools(
       required = false,
       description = "The id of the folder to create it in, from get_wiki_tree. Omit to create it at the top level of the wiki.",
     )
-    parentFolderId: Int?,
+    parentFolderId: String?,
   ): WikiPageSummaryToolResult {
-    requireWikiExists(wikiId)
+    val wiki = fetchWiki(wikiId)
+    val parentFolder = parentFolderId?.let { fetchFolder(it) }
 
     val page = withAppExceptionsAsToolErrors {
-      wikiService.createWikiPage(wikiId, name, parentFolderId, content ?: "")
+      wikiService.createWikiPage(wiki.id, name, parentFolder?.id, content ?: "")
     }
 
     return toPageSummary(page)
@@ -86,7 +95,7 @@ class WikiWriteTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false, openWorldHint = false),
   )
   fun updatePage(
-    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,
+    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: String,
     @McpToolParam(required = false, description = "The page's new name. Omit to keep the name.") name: String?,
     @McpToolParam(required = false, description = "The page's new content, as markdown. Omit to keep the content.")
     content: String?,
@@ -94,9 +103,9 @@ class WikiWriteTools(
     if (name == null && content == null) {
       throw McpToolException("Give a name, content, or both")
     }
-    requirePageExists(pageId)
+    val existingPage = fetchPage(pageId)
 
-    val page = withAppExceptionsAsToolErrors { wikiService.updateWikiPage(pageId, name, content) }
+    val page = withAppExceptionsAsToolErrors { wikiService.updateWikiPage(existingPage.id, name, content) }
 
     return toPageSummary(page)
   }
@@ -108,31 +117,47 @@ class WikiWriteTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false, openWorldHint = false),
   )
   fun replaceTextInPage(
-    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,
+    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: String,
     @McpToolParam(description = "The exact text to replace.") oldText: String,
     @McpToolParam(description = "The text to put in its place. Empty deletes oldText.") newText: String,
   ): WikiPageSummaryToolResult {
-    val page = withAppExceptionsAsToolErrors { wikiService.replaceTextInWikiPage(pageId, oldText, newText) }
+    val existingPage = fetchPage(pageId)
+
+    val page = withAppExceptionsAsToolErrors { wikiService.replaceTextInWikiPage(existingPage.id, oldText, newText) }
 
     return toPageSummary(page)
   }
 
-  private fun requireWikiExists(wikiId: Int) {
-    wikiService.getWikiById(wikiId)
+  private fun fetchWiki(wikiId: String): Wiki {
+    val decodedWikiId = globalIdCodec.decodeOrNull(wikiId, GqlWiki::class)
+      ?: throw McpToolException("$wikiId is not a wiki id")
+
+    return wikiService.getWikiById(decodedWikiId)
       ?: throw McpToolException("Wiki $wikiId not found")
   }
 
-  private fun requirePageExists(pageId: Int) {
-    wikiService.getWikiPageById(pageId)
+  private fun fetchFolder(folderId: String): WikiFolder {
+    val decodedFolderId = globalIdCodec.decodeOrNull(folderId, GqlWikiFolder::class)
+      ?: throw McpToolException("$folderId is not a folder id")
+
+    return wikiService.getFolderById(decodedFolderId)
+      ?: throw McpToolException("Folder $folderId not found")
+  }
+
+  private fun fetchPage(pageId: String): WikiPage {
+    val decodedPageId = globalIdCodec.decodeOrNull(pageId, GqlWikiPage::class)
+      ?: throw McpToolException("$pageId is not a page id")
+
+    return wikiService.getWikiPageById(decodedPageId)
       ?: throw McpToolException("Page $pageId not found")
   }
 
   private fun toPageSummary(page: WikiPage): WikiPageSummaryToolResult {
     return WikiPageSummaryToolResult(
-      id = page.id,
+      id = globalIdCodec.encode(GqlWikiPage::class, page.id),
       name = page.name,
-      wikiId = page.wikiId,
-      parentFolderId = page.parentFolderId,
+      wikiId = globalIdCodec.encode(GqlWiki::class, page.wikiId),
+      parentFolderId = globalIdCodec.encode(GqlWikiFolder::class, page.parentFolderId),
       updatedAt = page.updatedAt.toString(),
     )
   }

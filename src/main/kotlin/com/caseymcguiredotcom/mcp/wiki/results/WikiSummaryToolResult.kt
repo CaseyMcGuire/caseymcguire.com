@@ -1,6 +1,6 @@
 package com.caseymcguiredotcom.mcp.wiki.results
 
 data class WikiSummaryToolResult(
-  val id: Int,
+  val id: String,
   val name: String,
 )
