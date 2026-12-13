@@ -108,7 +108,7 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `the AI agent can create a folder but cannot rename or delete one`() {
+  fun `the AI agent can create, rename and delete a folder`() {
     val wiki = createWiki()
     val root = createRootFolder(wiki)
 
@@ -118,16 +118,17 @@ class WikiFolderPolicyIntegrationTest @Autowired constructor(
       }
       .saveAndLoad(testUsers.aiAgentViewerContext)
       .getOrThrow()
-    val renameResult = client.wikiFolders
+    val renamedFolder = client.wikiFolders
       .update(folder.id) {
         name = "renamed"
       }
-      .save(testUsers.aiAgentViewerContext)
-    val deleteResult = client.wikiFolders.deleteById(testUsers.aiAgentViewerContext, folder.id)
+      .saveAndLoad(testUsers.aiAgentViewerContext)
+      .getOrThrow()
+    val wasDeleted = client.wikiFolders.deleteById(testUsers.aiAgentViewerContext, folder.id).getOrThrow()
 
-    assertWriteDenied(renameResult)
-    assertWriteDenied(deleteResult)
-    assertThat(testWikis.findFolder(folder.id)?.name).isEqualTo("folder")
+    assertThat(renamedFolder.name).isEqualTo("renamed")
+    assertThat(wasDeleted).isTrue()
+    assertThat(testWikis.findFolder(folder.id)).isNull()
   }
 
   @Test

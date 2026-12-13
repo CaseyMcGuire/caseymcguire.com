@@ -21,8 +21,8 @@ class WikiFolderPolicy(
     privacy {
       load(allowAll)
       create(allowAiAgentViewer, requireAdminViewer)
-      update(requireAdminViewer)
-      delete(requireAdminViewer)
+      update(allowAiAgentViewer, requireAdminViewer)
+      delete(allowAiAgentViewer, requireAdminViewer)
     }
     validation {
       create(rootParentConsistency, parentFolderInSameWiki)
