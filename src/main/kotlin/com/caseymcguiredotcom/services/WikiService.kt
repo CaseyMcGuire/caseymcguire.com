@@ -4,6 +4,8 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiNodePage
+import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
+import com.caseymcguiredotcom.db.models.wiki.WikiPlacement
 import com.caseymcguiredotcom.db.models.wiki.WikiTreeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiTreeNode
 import com.caseymcguiredotcom.db.models.wiki.WikiTreePage
@@ -199,8 +201,7 @@ class WikiService(
     wikiId: Int,
     folderId: Int,
     destinationFolderId: Int,
-    beforeSiblingId: WikiGlobalId?,
-    afterSiblingId: WikiGlobalId?
+    placement: WikiPlacement,
   ): WikiFolder {
     val viewerContext = sessionService.getViewerContext()
 
@@ -211,11 +212,11 @@ class WikiService(
         lockFolder(tx, destinationFolderId, viewerContext)
           ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
 
-        val displayOrder = findOrMakeDisplayOrderBetween(
+        val displayOrder = findOrMakeDisplayOrderAt(
           tx = tx,
           folderId = destinationFolderId,
-          beforeSiblingId = beforeSiblingId,
-          afterSiblingId = afterSiblingId,
+          movedNodeId = WikiGlobalId(WikiNodeType.FOLDER, folderId),
+          placement = placement,
           viewerContext = viewerContext,
         )
 
@@ -234,8 +235,7 @@ class WikiService(
     wikiId: Int,
     pageId: Int,
     destinationFolderId: Int,
-    beforeSiblingId: WikiGlobalId?,
-    afterSiblingId: WikiGlobalId?
+    placement: WikiPlacement,
   ): WikiPage {
     val viewerContext = sessionService.getViewerContext()
 
@@ -245,11 +245,11 @@ class WikiService(
         lockFolder(tx, destinationFolderId, viewerContext)
           ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
 
-        val displayOrder = findOrMakeDisplayOrderBetween(
+        val displayOrder = findOrMakeDisplayOrderAt(
           tx = tx,
           folderId = destinationFolderId,
-          beforeSiblingId = beforeSiblingId,
-          afterSiblingId = afterSiblingId,
+          movedNodeId = WikiGlobalId(WikiNodeType.PAGE, pageId),
+          placement = placement,
           viewerContext = viewerContext,
         )
 
@@ -465,51 +465,65 @@ class WikiService(
       .getOrThrow()
   }
 
-  private fun TransactionScope.findOrMakeDisplayOrderBetween(
+  private fun TransactionScope.findOrMakeDisplayOrderAt(
     tx: EntTransactionClient,
     folderId: Int,
-    beforeSiblingId: WikiGlobalId?,
-    afterSiblingId: WikiGlobalId?,
+    movedNodeId: WikiGlobalId,
+    placement: WikiPlacement,
     viewerContext: ViewerContext<AppViewer>,
   ): String {
-    val siblings = fetchChildren(tx, folderId, viewerContext)
+    requireNotPlacedAfterItself(movedNodeId, placement)
 
-    // Null means the two siblings' display orders leave no room between them.
-    val displayOrder = findDisplayOrderBetween(siblings, beforeSiblingId, afterSiblingId)
+    // The moved node is left out, so that placing it where it already is works like any other move.
+    val siblings = fetchChildren(tx, folderId, viewerContext).without(movedNodeId)
+
+    // Null means the display orders on either side of the placement leave no room between them.
+    val displayOrder = findDisplayOrderAt(siblings, placement)
 
     if (displayOrder != null) {
       return displayOrder
     }
 
-    val renumberedSiblings = renumberChildren(tx, folderId, siblings, viewerContext)
+    val renumberedSiblings = renumberChildren(tx, folderId, siblings, viewerContext).without(movedNodeId)
 
-    return findDisplayOrderBetween(renumberedSiblings, beforeSiblingId, afterSiblingId)
-      ?: error("No room between siblings of folder $folderId after renumbering")
+    return findDisplayOrderAt(renumberedSiblings, placement)
+      ?: error("No room at the placement in folder $folderId after renumbering")
   }
 
-  private fun findDisplayOrderBetween(
-    siblings: List<WikiNode>,
-    beforeSiblingId: WikiGlobalId?,
-    afterSiblingId: WikiGlobalId?,
-  ): String? {
-    val beforeSibling = beforeSiblingId?.let { siblingId ->
-      findSibling(siblings, siblingId)
-        ?: error("No node found for before sibling: $siblingId")
+  private fun requireNotPlacedAfterItself(movedNodeId: WikiGlobalId, placement: WikiPlacement) {
+    if (placement is WikiPlacement.After && placement.sibling == movedNodeId) {
+      throw InvalidInputException("An item cannot be placed after itself")
     }
+  }
 
-    val afterSibling = afterSiblingId?.let { siblingId ->
-      findSibling(siblings, siblingId)
-        ?: error("No node found for after sibling: $siblingId")
-    }
-
-    if (beforeSibling != null && afterSibling != null && beforeSibling.index + 1 != afterSibling.index) {
-      error("Nodes aren't siblings. beforeResult: $beforeSibling afterResult: $afterSibling")
+  private fun findDisplayOrderAt(siblings: List<WikiNode>, placement: WikiPlacement): String? {
+    val indexOfNextSibling = when (placement) {
+      is WikiPlacement.First -> 0
+      is WikiPlacement.After -> findIndexOfSibling(siblings, placement.sibling) + 1
     }
 
     return LexoRank.calculateMiddle(
-      beforeSibling?.value?.displayOrder,
-      afterSibling?.value?.displayOrder,
+      siblings.getOrNull(indexOfNextSibling - 1)?.displayOrder,
+      siblings.getOrNull(indexOfNextSibling)?.displayOrder,
     )
+  }
+
+  private fun findIndexOfSibling(siblings: List<WikiNode>, siblingId: WikiGlobalId): Int {
+    val index = siblings.indexOfFirst { it.hasId(siblingId) }
+
+    if (index == -1) {
+      throw InvalidInputException("The item to place it after is not in the destination folder")
+    }
+
+    return index
+  }
+
+  private fun List<WikiNode>.without(nodeId: WikiGlobalId): List<WikiNode> {
+    return filterNot { it.hasId(nodeId) }
+  }
+
+  private fun WikiNode.hasId(nodeId: WikiGlobalId): Boolean {
+    return id == nodeId.id && type == nodeId.type
   }
 
   private fun TransactionScope.renumberChildren(
@@ -539,10 +553,6 @@ class WikiService(
     }
 
     return fetchChildren(tx, folderId, viewerContext)
-  }
-
-  private fun findSibling(siblings: List<WikiNode>, siblingId: WikiGlobalId): IndexedValue<WikiNode>? {
-    return siblings.withIndex().find { it.value.id == siblingId.id && it.value.type == siblingId.type }
   }
 
   private fun TransactionScope.lockRootFolder(

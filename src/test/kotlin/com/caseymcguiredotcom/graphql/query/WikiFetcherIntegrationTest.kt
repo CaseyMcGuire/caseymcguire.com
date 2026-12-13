@@ -389,6 +389,35 @@ class WikiFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `moveWikiItem puts an item directly after beforeSiblingId, and first when there is none`() {
+    val wiki = createWikiAsAdmin()
+    val rootFolder = wikiService.getRootFolderByWikiId(wiki.id)!!
+    val firstPage = wikiService.createWikiPage(wiki.id, "first", null)
+    val secondPage = wikiService.createWikiPage(wiki.id, "second", null)
+    val thirdPage = wikiService.createWikiPage(wiki.id, "third", null)
+
+    wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiPage::class, thirdPage.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, rootFolder.id),
+      beforeSiblingId = toGlobalId(GqlWikiPage::class, firstPage.id),
+      afterSiblingId = null,
+    )
+    assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
+      .containsExactly(firstPage.id, thirdPage.id, secondPage.id)
+
+    wikiFetcher.moveWikiItem(
+      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      itemId = toGlobalId(GqlWikiPage::class, secondPage.id),
+      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, rootFolder.id),
+      beforeSiblingId = null,
+      afterSiblingId = null,
+    )
+    assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
+      .containsExactly(secondPage.id, firstPage.id, thirdPage.id)
+  }
+
+  @Test
   fun `moveWikiItem reports a folder moved into itself as a validation error`() {
     val wiki = createWikiAsAdmin()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)

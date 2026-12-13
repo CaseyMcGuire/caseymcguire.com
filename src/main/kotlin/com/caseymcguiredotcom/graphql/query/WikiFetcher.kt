@@ -25,6 +25,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.WikiConnection
 import com.caseymcguiredotcom.codegen.graphql.types.WikiEdge
 import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
+import com.caseymcguiredotcom.db.models.wiki.WikiPlacement
 import com.caseymcguiredotcom.db.models.wiki.toGqlWikiNode
 import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
@@ -213,16 +214,14 @@ class WikiFetcher(
       val wikiIntId = wikiId.idToIntOrThrow("wikiId $wikiId is not a valid ID")
       val itemIntId = itemId.idToIntOrThrow("pageId $itemId is not a valid ID")
       val destinationIntParentFolderId = destinationParentFolderId.idToIntOrThrow("folderId $destinationParentFolderId is not a valid ID")
-      val globalBeforeSiblingId = beforeSiblingId?.let { WikiGlobalId.fromString(it) }
-      val globalAfterSiblingId = afterSiblingId?.let { WikiGlobalId.fromString(it) }
+      val placement = toWikiPlacement(beforeSiblingId)
       when (globalId.type) {
         WikiNodeType.PAGE -> {
           wikiService.movePage(
             wikiIntId,
             itemIntId,
             destinationIntParentFolderId,
-            globalBeforeSiblingId,
-            globalAfterSiblingId
+            placement
           )
         }
         WikiNodeType.FOLDER -> {
@@ -230,8 +229,7 @@ class WikiFetcher(
             wikiIntId,
             itemIntId,
             destinationIntParentFolderId,
-            globalBeforeSiblingId,
-            globalAfterSiblingId
+            placement
           )
         }
       }
@@ -293,6 +291,16 @@ class WikiFetcher(
         hasPreviousPage = false
       )
     )
+  }
+
+  // The item goes directly after beforeSiblingId, or first in its folder when there is none.
+  // The service finds the item on the other side itself, so afterSiblingId is not read.
+  private fun toWikiPlacement(beforeSiblingId: String?): WikiPlacement {
+    if (beforeSiblingId == null) {
+      return WikiPlacement.First
+    }
+
+    return WikiPlacement.After(WikiGlobalId.fromString(beforeSiblingId))
   }
 
   fun String.idToIntOrThrow(msg: String): Int {
