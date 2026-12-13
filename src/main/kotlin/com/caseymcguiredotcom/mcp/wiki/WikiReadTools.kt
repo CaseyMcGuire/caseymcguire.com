@@ -31,15 +31,15 @@ class WikiReadTools(
   )
   fun listWikis(
     @McpToolParam(required = false, description = "The nextAfterId of the previous call. Omit for the first call.")
-    afterId: Int?,
+    afterId: String?,
   ): WikiListToolResult {
-    val wikis = wikiService.getWikis(afterId = afterId, num = WIKIS_PER_PAGE + 1)
+    val wikis = wikiService.getWikis(afterId = afterId?.let { decodeWikiId(it) }, num = WIKIS_PER_PAGE + 1)
     val page = wikis.take(WIKIS_PER_PAGE)
     val hasMore = wikis.size > WIKIS_PER_PAGE
 
     return WikiListToolResult(
-      wikis = page.map { WikiSummaryToolResult(id = it.id, name = it.name) },
-      nextAfterId = if (hasMore) page.last().id else null,
+      wikis = page.map { WikiSummaryToolResult(id = encodeWikiId(it.id), name = it.name) },
+      nextAfterId = if (hasMore) encodeWikiId(page.last().id) else null,
     )
   }
 
@@ -50,13 +50,13 @@ class WikiReadTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
   fun getWikiTree(
-    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: Int,
+    @McpToolParam(description = "The wiki's id, from list_wikis.") wikiId: String,
   ): WikiTreeToolResult {
-    val wiki = wikiService.getWikiById(wikiId)
+    val wiki = wikiService.getWikiById(decodeWikiId(wikiId))
       ?: throw McpToolException("Wiki $wikiId not found")
 
     return WikiTreeToolResult(
-      wikiId = wiki.id,
+      wikiId = encodeWikiId(wiki.id),
       name = wiki.name,
       children = wikiService.getWikiTree(wiki.id).map { toTreeNodeResult(it) },
     )
@@ -68,17 +68,17 @@ class WikiReadTools(
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
   fun getPage(
-    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,
+    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: String,
   ): WikiPageDetailsToolResult {
-    val page = wikiService.getWikiPageById(pageId)
+    val page = wikiService.getWikiPageById(decodePageId(pageId))
       ?: throw McpToolException("Page $pageId not found")
 
     return WikiPageDetailsToolResult(
-      id = page.id,
+      id = encodePageId(page.id),
       name = page.name,
       content = page.content,
-      wikiId = page.wikiId,
-      parentFolderId = page.parentFolderId,
+      wikiId = encodeWikiId(page.wikiId),
+      parentFolderId = encodeFolderId(page.parentFolderId),
       updatedAt = page.updatedAt.toString(),
     )
   }
@@ -86,14 +86,14 @@ class WikiReadTools(
   private fun toTreeNodeResult(node: WikiTreeNode): WikiTreeNodeToolResult {
     return when (node) {
       is WikiTreeFolder -> WikiTreeNodeToolResult(
-        id = node.folder.id,
+        id = encodeFolderId(node.folder.id),
         type = "folder",
         name = node.folder.name,
         children = node.children.map { toTreeNodeResult(it) },
       )
 
       is WikiTreePage -> WikiTreeNodeToolResult(
-        id = node.page.id,
+        id = encodePageId(node.page.id),
         type = "page",
         name = node.page.name,
         children = null,

@@ -1,9 +1,9 @@
 package com.caseymcguiredotcom.mcp.wiki.results
 
 data class WikiPageSummaryToolResult(
-  val id: Int,
+  val id: String,
   val name: String,
-  val wikiId: Int,
-  val parentFolderId: Int,
+  val wikiId: String,
+  val parentFolderId: String,
   val updatedAt: String,
 )

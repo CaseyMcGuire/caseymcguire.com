@@ -18,26 +18,26 @@ class WikiReadToolsIntegrationTest @Autowired constructor(
 
     val result = mcp.callTool("list_wikis")
 
-    assertThat(result.path("wikis").values().map { it.path("id").asInt() to it.path("name").asString() })
-      .contains(wiki.id to wiki.name)
+    assertThat(result.path("wikis").values().map { it.path("id").asString() to it.path("name").asString() })
+      .contains(encodeWikiId(wiki.id) to wiki.name)
   }
 
   @Test
   fun `list_wikis reaches every wiki by following nextAfterId`() {
-    val createdWikiIds = (1..101).map { testWikis.createWiki().id }
+    val createdWikiIds = (1..101).map { encodeWikiId(testWikis.createWiki().id) }
 
     val firstResult = mcp.callTool("list_wikis")
     assertThat(firstResult.path("wikis").size()).isEqualTo(100)
     assertThat(firstResult.path("nextAfterId").isNull).isFalse()
 
-    val listedWikiIds = mutableListOf<Int>()
+    val listedWikiIds = mutableListOf<String>()
     var result = firstResult
     while (true) {
-      listedWikiIds += result.path("wikis").values().map { it.path("id").asInt() }
+      listedWikiIds += result.path("wikis").values().map { it.path("id").asString() }
       if (result.path("nextAfterId").isNull) {
         break
       }
-      result = mcp.callTool("list_wikis", mapOf("afterId" to result.path("nextAfterId").asInt()))
+      result = mcp.callTool("list_wikis", mapOf("afterId" to result.path("nextAfterId").asString()))
     }
 
     assertThat(listedWikiIds).containsAll(createdWikiIds)
@@ -45,10 +45,17 @@ class WikiReadToolsIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `list_wikis reports an afterId that is not a wiki's id`() {
+    val error = mcp.callToolExpectingError("list_wikis", mapOf("afterId" to encodePageId(1)))
+
+    assertThat(error).contains("${encodePageId(1)} is not a wiki id")
+  }
+
+  @Test
   fun `get_wiki_tree reports a wiki without a root folder`() {
     val wiki = testWikis.createWiki()
 
-    val error = mcp.callToolExpectingError("get_wiki_tree", mapOf("wikiId" to wiki.id))
+    val error = mcp.callToolExpectingError("get_wiki_tree", mapOf("wikiId" to encodeWikiId(wiki.id)))
 
     assertThat(error).contains("No root folder found for wiki ${wiki.id}")
   }
@@ -62,22 +69,22 @@ class WikiReadToolsIntegrationTest @Autowired constructor(
     val firstPage = testWikis.createPage(root, displayOrder = "a", name = "First page")
     val nestedPage = testWikis.createPage(folder, displayOrder = "a", name = "Nested page")
 
-    val tree = mcp.callTool("get_wiki_tree", mapOf("wikiId" to wiki.id))
+    val tree = mcp.callTool("get_wiki_tree", mapOf("wikiId" to encodeWikiId(wiki.id)))
 
-    assertThat(tree.path("wikiId").asInt()).isEqualTo(wiki.id)
+    assertThat(tree.path("wikiId").asString()).isEqualTo(encodeWikiId(wiki.id))
     assertThat(tree.path("name").asString()).isEqualTo(wiki.name)
 
     val children = tree.path("children")
-    assertThat(children.values().map { Triple(it.path("id").asInt(), it.path("type").asString(), it.path("name").asString()) })
+    assertThat(children.values().map { Triple(it.path("id").asString(), it.path("type").asString(), it.path("name").asString()) })
       .containsExactly(
-        Triple(firstPage.id, "page", "First page"),
-        Triple(folder.id, "folder", "Folder"),
-        Triple(secondPage.id, "page", "Second page"),
+        Triple(encodePageId(firstPage.id), "page", "First page"),
+        Triple(encodeFolderId(folder.id), "folder", "Folder"),
+        Triple(encodePageId(secondPage.id), "page", "Second page"),
       )
 
     val nestedChildren = children.path(1).path("children")
-    assertThat(nestedChildren.values().map { it.path("id").asInt() to it.path("name").asString() })
-      .containsExactly(nestedPage.id to "Nested page")
+    assertThat(nestedChildren.values().map { it.path("id").asString() to it.path("name").asString() })
+      .containsExactly(encodePageId(nestedPage.id) to "Nested page")
   }
 
   @Test
@@ -86,16 +93,18 @@ class WikiReadToolsIntegrationTest @Autowired constructor(
     val root = testWikis.createRootFolder(wiki)
     testWikis.createPage(root, content = "the page body")
 
-    val tree = mcp.callTool("get_wiki_tree", mapOf("wikiId" to wiki.id))
+    val tree = mcp.callTool("get_wiki_tree", mapOf("wikiId" to encodeWikiId(wiki.id)))
 
     assertThat(tree.toString()).doesNotContain("the page body")
   }
 
   @Test
   fun `get_wiki_tree reports a wiki that does not exist`() {
-    val error = mcp.callToolExpectingError("get_wiki_tree", mapOf("wikiId" to -1))
+    val missingWikiId = encodeWikiId(-1)
 
-    assertThat(error).contains("Wiki -1 not found")
+    val error = mcp.callToolExpectingError("get_wiki_tree", mapOf("wikiId" to missingWikiId))
+
+    assertThat(error).contains("Wiki $missingWikiId not found")
   }
 
   @Test
@@ -104,20 +113,33 @@ class WikiReadToolsIntegrationTest @Autowired constructor(
     val root = testWikis.createRootFolder(wiki)
     val page = testWikis.createPage(root, name = "Notes", content = "# Heading\n\nSome text")
 
-    val result = mcp.callTool("get_page", mapOf("pageId" to page.id))
+    val result = mcp.callTool("get_page", mapOf("pageId" to encodePageId(page.id)))
 
-    assertThat(result.path("id").asInt()).isEqualTo(page.id)
+    assertThat(result.path("id").asString()).isEqualTo(encodePageId(page.id))
     assertThat(result.path("name").asString()).isEqualTo("Notes")
     assertThat(result.path("content").asString()).isEqualTo("# Heading\n\nSome text")
-    assertThat(result.path("wikiId").asInt()).isEqualTo(wiki.id)
-    assertThat(result.path("parentFolderId").asInt()).isEqualTo(root.id)
+    assertThat(result.path("wikiId").asString()).isEqualTo(encodeWikiId(wiki.id))
+    assertThat(result.path("parentFolderId").asString()).isEqualTo(encodeFolderId(root.id))
     assertThat(result.path("updatedAt").asString()).isEqualTo(page.updatedAt.toString())
   }
 
   @Test
   fun `get_page reports a page that does not exist`() {
-    val error = mcp.callToolExpectingError("get_page", mapOf("pageId" to -1))
+    val missingPageId = encodePageId(-1)
 
-    assertThat(error).contains("Page -1 not found")
+    val error = mcp.callToolExpectingError("get_page", mapOf("pageId" to missingPageId))
+
+    assertThat(error).contains("Page $missingPageId not found")
+  }
+
+  @Test
+  fun `get_page reports an id that is a folder's or is not an id at all`() {
+    val root = testWikis.createRootFolder(testWikis.createWiki())
+
+    val folderIdError = mcp.callToolExpectingError("get_page", mapOf("pageId" to encodeFolderId(root.id)))
+    val malformedIdError = mcp.callToolExpectingError("get_page", mapOf("pageId" to "not-an-id"))
+
+    assertThat(folderIdError).contains("${encodeFolderId(root.id)} is not a page id")
+    assertThat(malformedIdError).contains("not-an-id is not a page id")
   }
 }
