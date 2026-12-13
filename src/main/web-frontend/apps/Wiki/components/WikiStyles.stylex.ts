@@ -13,7 +13,5 @@ export const WikiStyles = stylex.defineVars({
 });
 
 export const WikiBreakpoints = stylex.defineConsts({
-  // The sidebar, page layout and header switch to the mobile layout together, so they must share this query.
-  // 960px includes an unfolded iPhone Duo, which is 951px wide in landscape Safari.
   mobile: '@media (max-width: 960px)',
 });
