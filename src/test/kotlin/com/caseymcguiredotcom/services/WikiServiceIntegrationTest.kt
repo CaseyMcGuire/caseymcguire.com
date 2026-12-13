@@ -699,63 +699,6 @@ class WikiServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `moves a page to a position that is counted without the page itself`() {
-    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
-    val movedPage = testWikis.createPage(rootFolder, displayOrder = "n")
-    val folder = testWikis.createFolder(rootFolder, displayOrder = "p")
-    val lastPage = testWikis.createPage(rootFolder, displayOrder = "r")
-
-    wikiService.movePageToPosition(movedPage.id, rootFolder.id, 1)
-
-    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.type to it.id }).containsExactly(
-      WikiNodeType.FOLDER to folder.id,
-      WikiNodeType.PAGE to movedPage.id,
-      WikiNodeType.PAGE to lastPage.id,
-    )
-  }
-
-  @Test
-  fun `moves a folder to the end of the top level when no folder or position is given`() {
-    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
-    val outerFolder = testWikis.createFolder(rootFolder, displayOrder = "n")
-    val page = testWikis.createPage(rootFolder, displayOrder = "p")
-    val folder = testWikis.createFolder(outerFolder)
-
-    val movedFolder = wikiService.moveFolderToPosition(folder.id, null, null)
-
-    assertThat(movedFolder.parentFolderId).isEqualTo(rootFolder.id)
-    assertThat(wikiService.getChildrenOfRootFolder(rootFolder.wikiId).map { it.type to it.id }).containsExactly(
-      WikiNodeType.FOLDER to outerFolder.id,
-      WikiNodeType.PAGE to page.id,
-      WikiNodeType.FOLDER to folder.id,
-    )
-  }
-
-  @Test
-  fun `refuses a position that is negative or past the end`() {
-    val rootFolder = testWikis.createRootFolder(testWikis.createWiki())
-    val page = testWikis.createPage(rootFolder)
-
-    assertThatThrownBy { wikiService.movePageToPosition(page.id, rootFolder.id, -1) }
-      .isInstanceOf(InvalidInputException::class.java)
-      .hasMessage("Position -1 is out of range; it must be from 0 to 0")
-    assertThatThrownBy { wikiService.movePageToPosition(page.id, rootFolder.id, 1) }
-      .isInstanceOf(InvalidInputException::class.java)
-      .hasMessage("Position 1 is out of range; it must be from 0 to 0")
-    assertThat(testWikis.findPage(page.id)).isEqualTo(page)
-  }
-
-  @Test
-  fun `fails to move something that does not exist to a position`() {
-    assertThatThrownBy { wikiService.movePageToPosition(Int.MAX_VALUE, null, null) }
-      .isInstanceOf(EntityNotFoundException::class.java)
-      .hasMessage("Page ${Int.MAX_VALUE} not found")
-    assertThatThrownBy { wikiService.moveFolderToPosition(Int.MAX_VALUE, null, null) }
-      .isInstanceOf(EntityNotFoundException::class.java)
-      .hasMessage("Folder ${Int.MAX_VALUE} not found")
-  }
-
-  @Test
   fun `two moves that would put two folders inside each other cannot both succeed`() {
     val admin = testUsers.createUser(role = Role.ADMIN)
     repeat(5) {
@@ -862,8 +805,6 @@ class WikiServiceIntegrationTest @Autowired constructor(
       { wikiService.updateWikiFolderName(folder.id, "name") },
       { wikiService.movePage(wiki.id, page.id, folder.id, null, null) },
       { wikiService.moveFolder(wiki.id, folder.id, folder.parentFolderId!!, null, null) },
-      { wikiService.movePageToPosition(page.id, folder.id, null) },
-      { wikiService.moveFolderToPosition(folder.id, null, null) },
       { wikiService.deletePage(page.id) },
       { wikiService.deleteFolder(folder.id) },
     )

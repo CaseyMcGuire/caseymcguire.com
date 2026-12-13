@@ -1,6 +1,5 @@
 package com.caseymcguiredotcom.mcp.wiki
 
-import com.caseymcguiredotcom.ent.WikiFolder
 import com.caseymcguiredotcom.ent.WikiPage
 import com.caseymcguiredotcom.mcp.McpToolException
 import com.caseymcguiredotcom.mcp.wiki.results.WikiFolderSummaryToolResult
@@ -47,7 +46,12 @@ class WikiWriteTools(
 
     val folder = withAppExceptionsAsToolErrors { wikiService.createWikiFolder(wikiId, name, parentFolderId) }
 
-    return toFolderSummary(folder)
+    return WikiFolderSummaryToolResult(
+      id = folder.id,
+      name = folder.name,
+      wikiId = folder.wikiId,
+      parentFolderId = folder.parentFolderId,
+    )
   }
 
   @McpTool(
@@ -113,93 +117,6 @@ class WikiWriteTools(
     return toPageSummary(page)
   }
 
-  @McpTool(
-    name = "move_page",
-    description = "Move a page to a folder, to a position among that folder's items, or both. " +
-      "To reorder a page inside its folder, give that folder as destinationFolderId, " +
-      "or omit it when the page is at the top level.",
-    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = false),
-  )
-  fun movePage(
-    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,
-    @McpToolParam(
-      required = false,
-      description = "The id of the folder to move it to, from get_wiki_tree. Omit to move it to the top level of the wiki.",
-    )
-    destinationFolderId: Int?,
-    @McpToolParam(
-      required = false,
-      description = "The place to give it among the destination's items, counted from 0 in the order get_wiki_tree " +
-        "lists them and not counting the page itself: 0 puts it first. Omit to put it after the last item.",
-    )
-    position: Int?,
-  ): WikiPageSummaryToolResult {
-    val page = withAppExceptionsAsToolErrors { wikiService.movePageToPosition(pageId, destinationFolderId, position) }
-
-    return toPageSummary(page)
-  }
-
-  @McpTool(
-    name = "move_folder",
-    description = "Move a folder, with everything in it, to another folder, to a position among that folder's items, " +
-      "or both. To reorder a folder inside its parent folder, give the parent as destinationFolderId, " +
-      "or omit it when the folder is at the top level.",
-    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = false),
-  )
-  fun moveFolder(
-    @McpToolParam(description = "The folder's id, from get_wiki_tree.") folderId: Int,
-    @McpToolParam(
-      required = false,
-      description = "The id of the folder to move it into, from get_wiki_tree. Omit to move it to the top level of the wiki.",
-    )
-    destinationFolderId: Int?,
-    @McpToolParam(
-      required = false,
-      description = "The place to give it among the destination's items, counted from 0 in the order get_wiki_tree " +
-        "lists them and not counting the folder itself: 0 puts it first. Omit to put it after the last item.",
-    )
-    position: Int?,
-  ): WikiFolderSummaryToolResult {
-    val folder = withAppExceptionsAsToolErrors {
-      wikiService.moveFolderToPosition(folderId, destinationFolderId, position)
-    }
-
-    return toFolderSummary(folder)
-  }
-
-  @McpTool(
-    name = "delete_page",
-    description = "Delete a page and its content. This cannot be undone.",
-    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true, openWorldHint = false),
-  )
-  fun deletePage(
-    @McpToolParam(description = "The page's id, from get_wiki_tree.") pageId: Int,
-  ): WikiPageSummaryToolResult {
-    val page = wikiService.getWikiPageById(pageId)
-      ?: throw McpToolException("Page $pageId not found")
-
-    withAppExceptionsAsToolErrors { wikiService.deletePage(pageId) }
-
-    return toPageSummary(page)
-  }
-
-  @McpTool(
-    name = "delete_folder",
-    description = "Delete an empty folder. A folder that still has pages or folders in it is refused: " +
-      "move or delete them first. This cannot be undone.",
-    annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true, openWorldHint = false),
-  )
-  fun deleteFolder(
-    @McpToolParam(description = "The folder's id, from get_wiki_tree.") folderId: Int,
-  ): WikiFolderSummaryToolResult {
-    val folder = wikiService.getFolderById(folderId)
-      ?: throw McpToolException("Folder $folderId not found")
-
-    withAppExceptionsAsToolErrors { wikiService.deleteFolder(folderId) }
-
-    return toFolderSummary(folder)
-  }
-
   private fun requireWikiExists(wikiId: Int) {
     wikiService.getWikiById(wikiId)
       ?: throw McpToolException("Wiki $wikiId not found")
@@ -208,15 +125,6 @@ class WikiWriteTools(
   private fun requirePageExists(pageId: Int) {
     wikiService.getWikiPageById(pageId)
       ?: throw McpToolException("Page $pageId not found")
-  }
-
-  private fun toFolderSummary(folder: WikiFolder): WikiFolderSummaryToolResult {
-    return WikiFolderSummaryToolResult(
-      id = folder.id,
-      name = folder.name,
-      wikiId = folder.wikiId,
-      parentFolderId = folder.parentFolderId,
-    )
   }
 
   private fun toPageSummary(page: WikiPage): WikiPageSummaryToolResult {

@@ -4,7 +4,6 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.db.models.wiki.WikiNode
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiNodePage
-import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
 import com.caseymcguiredotcom.db.models.wiki.WikiTreeFolder
 import com.caseymcguiredotcom.db.models.wiki.WikiTreeNode
 import com.caseymcguiredotcom.db.models.wiki.WikiTreePage
@@ -257,71 +256,6 @@ class WikiService(
         tx.wikiPages
           .update(pageId) {
             this.parentFolderId = destinationFolderId
-            this.displayOrder = displayOrder
-          }
-          .saveAndLoad(viewerContext)
-          .orRollback()
-      }
-      .getOrThrowAppException()
-  }
-
-  // A null destinationFolderId means the top level of the folder's wiki, and a null position means
-  // after the last item. The position counts the destination's items without the folder itself.
-  fun moveFolderToPosition(folderId: Int, destinationFolderId: Int?, position: Int?): WikiFolder {
-    val viewerContext = sessionService.getViewerContext()
-
-    return entClient
-      .withTransaction { tx ->
-        val folder = tx.wikiFolders
-          .findById(viewerContext, folderId)
-          .orRollback()
-          ?: throw EntityNotFoundException("Folder $folderId not found")
-        lockRootFolder(tx, folder.wikiId, viewerContext)
-        val destinationFolder = lockDestinationFolder(tx, folder.wikiId, destinationFolderId, viewerContext)
-
-        val displayOrder = findOrMakeDisplayOrderAtPosition(
-          tx = tx,
-          folderId = destinationFolder.id,
-          movedNodeId = WikiGlobalId(WikiNodeType.FOLDER, folderId),
-          position = position,
-          viewerContext = viewerContext,
-        )
-
-        tx.wikiFolders
-          .update(folderId) {
-            this.parentFolderId = destinationFolder.id
-            this.displayOrder = displayOrder
-          }
-          .saveAndLoad(viewerContext)
-          .orRollback()
-      }
-      .getOrThrowAppException()
-  }
-
-  // A null destinationFolderId means the top level of the page's wiki, and a null position means
-  // after the last item. The position counts the destination's items without the page itself.
-  fun movePageToPosition(pageId: Int, destinationFolderId: Int?, position: Int?): WikiPage {
-    val viewerContext = sessionService.getViewerContext()
-
-    return entClient
-      .withTransaction { tx ->
-        val page = tx.wikiPages
-          .findById(viewerContext, pageId)
-          .orRollback()
-          ?: throw EntityNotFoundException("Page $pageId not found")
-        val destinationFolder = lockDestinationFolder(tx, page.wikiId, destinationFolderId, viewerContext)
-
-        val displayOrder = findOrMakeDisplayOrderAtPosition(
-          tx = tx,
-          folderId = destinationFolder.id,
-          movedNodeId = WikiGlobalId(WikiNodeType.PAGE, pageId),
-          position = position,
-          viewerContext = viewerContext,
-        )
-
-        tx.wikiPages
-          .update(pageId) {
-            this.parentFolderId = destinationFolder.id
             this.displayOrder = displayOrder
           }
           .saveAndLoad(viewerContext)
@@ -611,81 +545,12 @@ class WikiService(
     return siblings.withIndex().find { it.value.id == siblingId.id && it.value.type == siblingId.type }
   }
 
-  private fun TransactionScope.findOrMakeDisplayOrderAtPosition(
-    tx: EntTransactionClient,
-    folderId: Int,
-    movedNodeId: WikiGlobalId,
-    position: Int?,
-    viewerContext: ViewerContext<AppViewer>,
-  ): String {
-    // The moved node is left out so that a position means the same thing
-    // whether or not the node is already in the folder.
-    val otherChildren = fetchChildren(tx, folderId, viewerContext).without(movedNodeId)
-    val resolvedPosition = resolvePosition(position, otherChildren.size)
-
-    // Null means the display orders on either side of the position leave no room between them.
-    val displayOrder = findDisplayOrderAtPosition(otherChildren, resolvedPosition)
-
-    if (displayOrder != null) {
-      return displayOrder
-    }
-
-    val renumberedChildren = renumberChildren(tx, folderId, otherChildren, viewerContext).without(movedNodeId)
-
-    return findDisplayOrderAtPosition(renumberedChildren, resolvedPosition)
-      ?: error("No room at position $resolvedPosition of folder $folderId after renumbering")
-  }
-
-  private fun resolvePosition(position: Int?, otherChildCount: Int): Int {
-    if (position == null) {
-      return otherChildCount
-    }
-
-    if (position < 0 || position > otherChildCount) {
-      throw InvalidInputException("Position $position is out of range; it must be from 0 to $otherChildCount")
-    }
-
-    return position
-  }
-
-  private fun findDisplayOrderAtPosition(otherChildren: List<WikiNode>, position: Int): String? {
-    val previousChild = otherChildren.getOrNull(position - 1)
-    val nextChild = otherChildren.getOrNull(position)
-
-    return LexoRank.calculateMiddle(previousChild?.displayOrder, nextChild?.displayOrder)
-  }
-
-  private fun List<WikiNode>.without(nodeId: WikiGlobalId): List<WikiNode> {
-    return filterNot { it.id == nodeId.id && it.type == nodeId.type }
-  }
-
-  private fun TransactionScope.lockDestinationFolder(
-    tx: EntTransactionClient,
-    wikiId: Int,
-    destinationFolderId: Int?,
-    viewerContext: ViewerContext<AppViewer>,
-  ): WikiFolder {
-    if (destinationFolderId == null) {
-      return lockRootFolder(tx, wikiId, viewerContext)
-        ?: error("Integrity Error: Wiki $wikiId has no root folder")
-    }
-
-    val destinationFolder = lockFolder(tx, destinationFolderId, viewerContext)
-      ?: throw EntityNotFoundException("Folder $destinationFolderId not found")
-
-    if (destinationFolder.wikiId != wikiId) {
-      throw InvalidInputException("Folder $destinationFolderId does not belong to wiki $wikiId")
-    }
-
-    return destinationFolder
-  }
-
   private fun TransactionScope.lockRootFolder(
     tx: EntTransactionClient,
     wikiId: Int,
     viewerContext: ViewerContext<AppViewer>,
-  ): WikiFolder? {
-    return tx.wikiFolders
+  ) {
+    tx.wikiFolders
       .query {
         where(WikiFolder.wikiId eq wikiId)
         where(WikiFolder.isRoot eq true)
