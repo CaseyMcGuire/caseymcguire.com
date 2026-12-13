@@ -4,7 +4,7 @@ import {WikiSidebarFragment_wiki$data, WikiSidebarFragment_wiki$key} from "__gen
 import * as stylex from "@stylexjs/stylex";
 import {WikiSidebarFolder, WikiSidebarItem} from "apps/Wiki/models/WikiModels";
 import WikiSidebarItemComponent, {HoverData} from "apps/Wiki/components/WikiSidebarItemComponent";
-import {WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
+import {WikiBreakpoints, WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
 import {closestCenter, DndContext, DragOverEvent, PointerSensor, useSensor, useSensors} from "@dnd-kit/core";
 import type {DragEndEvent} from "@dnd-kit/core/dist/types";
 import React, {useContext, useMemo, useRef, useState} from "react";
@@ -34,7 +34,7 @@ const styles = stylex.create({
   mobileOverlay: {
     display: {
       default: 'none',
-      '@media (max-width: 960px)': 'block'
+      [WikiBreakpoints.mobile]: 'block'
     },
     position: 'fixed',
     top: WikiStyles.headerHeight,
@@ -55,37 +55,72 @@ const styles = stylex.create({
   body: {
     display: 'flex',
     flexDirection: 'column',
-    width: WikiStyles.sidebarWidth,
-    borderRightWidth: 1,
+    width: {
+      default: WikiStyles.sidebarWidth,
+      [WikiBreakpoints.mobile]: '75%'
+    },
+    maxWidth: {
+      default: null,
+      [WikiBreakpoints.mobile]: 320
+    },
+    borderRightWidth: {
+      default: 1,
+      [WikiBreakpoints.mobile]: 0
+    },
     borderRightStyle: "solid",
     borderRightColor: WikiStyles.borderColor,
+    borderLeftWidth: {
+      default: null,
+      [WikiBreakpoints.mobile]: 1
+    },
+    borderLeftStyle: {
+      default: null,
+      [WikiBreakpoints.mobile]: "solid"
+    },
+    borderLeftColor: {
+      default: null,
+      [WikiBreakpoints.mobile]: WikiStyles.borderColor
+    },
     position: "fixed",
     top: WikiStyles.headerHeight,
     bottom: 0,
     zIndex: 2,
-    left: 0,
+    left: {
+      default: 0,
+      [WikiBreakpoints.mobile]: 'auto'
+    },
+    right: {
+      default: null,
+      [WikiBreakpoints.mobile]: 0
+    },
     transitionProperty: 'transform',
     transitionDuration: '0.35s',
-    '@media (max-width: 960px)': {
-      right: 0,
-      left: 'auto',
-      width: '75%',
-      maxWidth: 320,
-      borderLeftWidth: 1,
-      borderLeftStyle: "solid",
-      borderLeftColor: WikiStyles.borderColor,
-      borderRightWidth: 0,
-      transform: 'translateX(100%)',
-      pointerEvents: 'none',
-      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
-      backgroundColor: 'white',
-    }
+    transform: {
+      default: null,
+      [WikiBreakpoints.mobile]: 'translateX(100%)'
+    },
+    pointerEvents: {
+      default: null,
+      [WikiBreakpoints.mobile]: 'none'
+    },
+    boxShadow: {
+      default: null,
+      [WikiBreakpoints.mobile]: '0 8px 24px rgba(0, 0, 0, 0.18)'
+    },
+    backgroundColor: {
+      default: null,
+      [WikiBreakpoints.mobile]: 'white'
+    },
   },
   bodyMobileOpen: {
-    '@media (max-width: 960px)': {
-      transform: 'translateX(0)',
-      pointerEvents: 'auto',
-    }
+    transform: {
+      default: null,
+      [WikiBreakpoints.mobile]: 'translateX(0)'
+    },
+    pointerEvents: {
+      default: null,
+      [WikiBreakpoints.mobile]: 'auto'
+    },
   },
   content: {
     flexGrow: 1,

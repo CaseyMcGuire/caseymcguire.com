@@ -11,3 +11,9 @@ export const WikiStyles = stylex.defineVars({
   tableOfContentsTop: TABLE_OF_CONTENTS_TOP,
   borderColor: 'rgb(229, 231, 235)'
 });
+
+export const WikiBreakpoints = stylex.defineConsts({
+  // The sidebar, page layout and header switch to the mobile layout together, so they must share this query.
+  // 960px includes an unfolded iPhone Duo, which is 951px wide in landscape Safari.
+  mobile: '@media (max-width: 960px)',
+});

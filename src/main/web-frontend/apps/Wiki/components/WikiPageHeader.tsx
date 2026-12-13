@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import {SpaLink} from "@spa-kit/react-router";
-import {WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
+import {WikiBreakpoints, WikiStyles} from "apps/Wiki/components/WikiStyles.stylex";
 import {Menu} from "lucide-react";
 import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
@@ -21,7 +21,7 @@ const styles = stylex.create({
     marginRight: 8,
     display: {
       default: 'none',
-      '@media (max-width: 960px)': 'block'
+      [WikiBreakpoints.mobile]: 'block'
     }
   },
   menuButton: {
