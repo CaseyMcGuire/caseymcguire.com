@@ -373,14 +373,12 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       itemId = globalIdCodec.encode(GqlWikiPage::class, page.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, destinationFolder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
     val folderResponse = wikiFetcher.moveWikiItem(
       wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
       itemId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, destinationFolder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
     assertThat((pageResponse as SuccessfulMoveWikiItemResponse).wiki?.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
@@ -402,7 +400,6 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       itemId = globalIdCodec.encode(GqlWikiPage::class, thirdPage.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, rootFolder.id),
       beforeSiblingId = globalIdCodec.encode(GqlWikiPage::class, firstPage.id),
-      afterSiblingId = null,
     )
     assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
       .containsExactly(firstPage.id, thirdPage.id, secondPage.id)
@@ -412,7 +409,6 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       itemId = globalIdCodec.encode(GqlWikiPage::class, secondPage.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, rootFolder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
     assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
       .containsExactly(secondPage.id, firstPage.id, thirdPage.id)
@@ -428,7 +424,6 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       itemId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
     assertThat(response).isEqualTo(
@@ -451,7 +446,6 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       itemId = globalIdCodec.encode(GqlWikiPage::class, page.id),
       destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
     assertThat(response).isEqualTo(

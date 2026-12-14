@@ -17,7 +17,6 @@ type CommonProps = {
   currentPageId?: string,
   depth: number,
   beforeId: string | null | undefined,
-  afterId: string | null | undefined,
   editModeEnabled: boolean,
   onNavigate?: () => void,
 }
@@ -39,7 +38,6 @@ export type HoverData = {
   name: string,
   id: string,
   parentFolderId: string,
-  afterId: string | null | undefined,
   beforeId: string | null | undefined,
   childrenIds?: string[],
   isOpen?: boolean
@@ -117,7 +115,6 @@ export default function WikiSidebarItemComponent(props: WikiSidebarItemProps) {
         depth={props.depth}
         selectedId={props.selectedId}
         beforeId={props.beforeId}
-        afterId={props.afterId}
         editModeEnabled={props.editModeEnabled}
         onNavigate={props.onNavigate}
       />;
@@ -129,7 +126,6 @@ export default function WikiSidebarItemComponent(props: WikiSidebarItemProps) {
         depth={props.depth}
         selectedId={props.selectedId}
         beforeId={props.beforeId}
-        afterId={props.afterId}
         editModeEnabled={props.editModeEnabled}
         onNavigate={props.onNavigate}
       />;
@@ -153,7 +149,6 @@ function WikiSidebarPageComponent(props: WikiSidebarPageProps) {
     id: page.id,
     name: page.name,
     parentFolderId: props.parentFolderId,
-    afterId: props.afterId,
     beforeId: props.beforeId,
   };
 
@@ -219,7 +214,6 @@ function WikiSidebarFolderComponent(props: WikiSidebarFolderProps) {
     id: folder.id,
     name: folder.name,
     parentFolderId: props.parentFolderId,
-    afterId: props.afterId,
     beforeId: props.beforeId,
     childrenIds: folder.children.map(child => child.id),
     isOpen: isOpen
@@ -300,7 +294,6 @@ function WikiSidebarFolderComponent(props: WikiSidebarFolderProps) {
               currentPageId={props.currentPageId}
               depth={props.depth + 1}
               selectedId={props.selectedId}
-              afterId={folder.children.at(index + 1)?.id}
               beforeId={folder.children.at(index - 1)?.id}
               editModeEnabled={props.editModeEnabled}
               onNavigate={props.onNavigate}

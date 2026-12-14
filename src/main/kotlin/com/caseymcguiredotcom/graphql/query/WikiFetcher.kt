@@ -217,7 +217,6 @@ class WikiFetcher(
     @InputArgument itemId: String,
     @InputArgument destinationParentFolderId: String,
     @InputArgument beforeSiblingId: String?,
-    @InputArgument afterSiblingId: String?
   ): MoveWikiItemResponse {
     return try {
       val globalId = parseWikiItemId(itemId)
@@ -304,7 +303,6 @@ class WikiFetcher(
   }
 
   // The item goes directly after beforeSiblingId, or first in its folder when there is none.
-  // The service finds the item on the other side itself, so afterSiblingId is not read.
   private fun toWikiPlacement(beforeSiblingId: String?): WikiPlacement {
     if (beforeSiblingId == null) {
       return WikiPlacement.First
