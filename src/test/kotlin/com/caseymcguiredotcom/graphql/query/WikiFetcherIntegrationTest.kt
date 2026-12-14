@@ -16,12 +16,11 @@ import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulMoveWikiItemRespon
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageContentResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateWikiPageNameResponse
 import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
-import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
+import com.caseymcguiredotcom.db.models.wiki.WikiGraphqlMapper
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.Wiki
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.graphql.dataloaders.FolderIdToChildrenDataLoader
-import com.caseymcguiredotcom.graphql.fromGlobalIdOrThrow
-import com.caseymcguiredotcom.graphql.toGlobalId
 import com.caseymcguiredotcom.services.WikiService
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import entkt.runtime.privacy.ViewerContext
@@ -38,6 +37,8 @@ import java.util.UUID
 
 class WikiFetcherIntegrationTest @Autowired constructor(
   private val wikiFetcher: WikiFetcher,
+  private val globalIdCodec: GlobalIdCodec,
+  private val wikiGraphqlMapper: WikiGraphqlMapper,
   private val folderIdToChildrenDataLoader: FolderIdToChildrenDataLoader,
   private val wikiService: WikiService,
   private val entClient: EntClient,
@@ -55,11 +56,11 @@ class WikiFetcherIntegrationTest @Autowired constructor(
       .saveAndLoad(ViewerContext.privacyBypass_DANGEROUS("test wiki setup"))
       .getOrThrow()
 
-    val gqlWiki = wikiFetcher.wikiById(toGlobalId(GqlWiki::class, wiki.id))
+    val gqlWiki = wikiFetcher.wikiById(globalIdCodec.encode(GqlWiki::class, wiki.id))
 
     assertThat(gqlWiki).isEqualTo(
       GqlWiki(
-        id = toGlobalId(GqlWiki::class, wiki.id),
+        id = globalIdCodec.encode(GqlWiki::class, wiki.id),
         name = wiki.name,
         createdAt = "December 31, 2025",
       )
@@ -72,11 +73,11 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val page = wikiService.createWikiPage(wiki.id, "page", null)
     SecurityContextHolder.clearContext()
 
-    val gqlPage = wikiFetcher.wikiPageById(toGlobalId(GqlWikiPage::class, page.id))
+    val gqlPage = wikiFetcher.wikiPageById(globalIdCodec.encode(GqlWikiPage::class, page.id))
 
     assertThat(gqlPage).isEqualTo(
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, page.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, page.id),
         name = "page",
         content = "",
       )
@@ -92,8 +93,8 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val connection = wikiFetcher.wikis(query = null, first = 2, after = null, last = null, before = null)
 
     assertThat(connection.edges.map { it.node.id }).containsExactly(
-      toGlobalId(GqlWiki::class, newerWiki.id),
-      toGlobalId(GqlWiki::class, olderWiki.id),
+      globalIdCodec.encode(GqlWiki::class, newerWiki.id),
+      globalIdCodec.encode(GqlWiki::class, olderWiki.id),
     )
   }
 
@@ -104,18 +105,18 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val page = wikiService.createWikiPage(wiki.id, "page", null)
     SecurityContextHolder.clearContext()
 
-    val rootFolder = wikiFetcher.getRootFolderChildren(environmentWithSource(wiki.toGraphqlType()))!!
+    val rootFolder = wikiFetcher.getRootFolderChildren(environmentWithSource(wikiGraphqlMapper.toGraphqlType(wiki)))!!
     val childrenByFolderId = folderIdToChildrenDataLoader.load(setOf(rootFolder.id))
       .toCompletableFuture()
       .get()
 
     assertThat(childrenByFolderId[rootFolder.id]).containsExactly(
       GqlWikiFolder(
-        id = toGlobalId(GqlWikiFolder::class, folder.id),
+        id = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
         name = "folder",
       ),
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, page.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, page.id),
         name = "page",
         content = "",
       ),
@@ -132,18 +133,18 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
     val children = fetchChildren(
       GqlWikiFolder(
-        id = toGlobalId(GqlWikiFolder::class, folder.id),
+        id = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
         name = "folder",
       )
     )
 
     assertThat(children).containsExactly(
       GqlWikiFolder(
-        id = toGlobalId(GqlWikiFolder::class, innerFolder.id),
+        id = globalIdCodec.encode(GqlWikiFolder::class, innerFolder.id),
         name = "inner folder",
       ),
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, page.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, page.id),
         name = "page",
         content = "",
       ),
@@ -211,12 +212,12 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
     val pageResponse = wikiFetcher.createWikiPage(
       pageName = "page",
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      folderId = toGlobalId(GqlWikiFolder::class, otherWikisFolder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      folderId = globalIdCodec.encode(GqlWikiFolder::class, otherWikisFolder.id),
     )
     val folderResponse = wikiFetcher.createWikiFolder(
       folderName = "folder",
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
       folderId = otherWikisFolder.id.toString(),
     )
 
@@ -231,19 +232,19 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
     val response = wikiFetcher.createWikiPage(
       pageName = "page",
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      folderId = toGlobalId(GqlWikiFolder::class, folder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      folderId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
     )
 
     val createdPage = testWikis.fetchPagesIn(folder).single()
     assertThat((response as SuccessfulCreateWikiPageResponse).wikiPage).isEqualTo(
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, createdPage.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, createdPage.id),
         name = "page",
         content = "",
       )
     )
-    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(response.wiki.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
   }
 
   @Test
@@ -253,14 +254,14 @@ class WikiFetcherIntegrationTest @Autowired constructor(
 
     val response = wikiFetcher.createWikiFolder(
       folderName = "folder",
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
       folderId = null,
     )
 
     val createdFolder = checkNotNull((response as SuccessfulCreateWikiFolderResponse).wikiFolder)
     assertThat(createdFolder.name).isEqualTo("folder")
-    assertThat(testWikis.findFolder(fromGlobalIdOrThrow(createdFolder.id))?.parentFolderId).isEqualTo(rootFolder.id)
-    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(testWikis.findFolder(globalIdCodec.decodeOrNull(createdFolder.id, GqlWikiFolder::class)!!)?.parentFolderId).isEqualTo(rootFolder.id)
+    assertThat(response.wiki.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
   }
 
   @Test
@@ -270,25 +271,25 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val page = wikiService.createWikiPage(wiki.id, "page", null)
 
     val contentResponse = wikiFetcher.updateWikiPageContent(
-      pageId = toGlobalId(GqlWikiPage::class, page.id),
+      pageId = globalIdCodec.encode(GqlWikiPage::class, page.id),
       name = "edited page",
       content = "edited content",
     )
     val folderNameResponse = wikiFetcher.updateWikiPageOrFolderName(
-      id = toGlobalId(GqlWikiFolder::class, folder.id),
+      id = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       name = "renamed folder",
     )
 
     assertThat((contentResponse as SuccessfulUpdateWikiPageContentResponse).wikiPage).isEqualTo(
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, page.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, page.id),
         name = "edited page",
         content = "edited content",
       )
     )
     assertThat((folderNameResponse as SuccessfulUpdateWikiPageNameResponse).wikiNode).isEqualTo(
       GqlWikiFolder(
-        id = toGlobalId(GqlWikiFolder::class, folder.id),
+        id = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
         name = "renamed folder",
       )
     )
@@ -300,18 +301,18 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val page = wikiService.createWikiPage(wiki.id, "page", null)
 
     val response = wikiFetcher.updateWikiPageOrFolderName(
-      id = toGlobalId(GqlWikiPage::class, page.id),
+      id = globalIdCodec.encode(GqlWikiPage::class, page.id),
       name = "renamed page",
     )
 
     assertThat((response as SuccessfulUpdateWikiPageNameResponse).wikiNode).isEqualTo(
       GqlWikiPage(
-        id = toGlobalId(GqlWikiPage::class, page.id),
+        id = globalIdCodec.encode(GqlWikiPage::class, page.id),
         name = "renamed page",
         content = "",
       )
     )
-    assertThat(response.wiki.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat(response.wiki.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
   }
 
   @Test
@@ -319,9 +320,9 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val wiki = createWikiAsAdmin()
     val page = wikiService.createWikiPage(wiki.id, "page", null)
 
-    val response = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiPage::class, page.id))
+    val response = wikiFetcher.deleteWikiItem(globalIdCodec.encode(GqlWikiPage::class, page.id))
 
-    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
     assertThat(testWikis.findPage(page.id)).isNull()
   }
 
@@ -330,9 +331,9 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val wiki = createWikiAsAdmin()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
 
-    val response = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, folder.id))
+    val response = wikiFetcher.deleteWikiItem(globalIdCodec.encode(GqlWikiFolder::class, folder.id))
 
-    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat((response as SuccessfulDeleteWikiItem).wiki?.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
     assertThat(testWikis.findFolder(folder.id)).isNull()
   }
 
@@ -343,8 +344,8 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
     wikiService.createWikiPage(wiki.id, "page", folder.id)
 
-    val rootResponse = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, rootFolder.id))
-    val folderResponse = wikiFetcher.deleteWikiItem(toGlobalId(GqlWikiFolder::class, folder.id))
+    val rootResponse = wikiFetcher.deleteWikiItem(globalIdCodec.encode(GqlWikiFolder::class, rootFolder.id))
+    val folderResponse = wikiFetcher.deleteWikiItem(globalIdCodec.encode(GqlWikiFolder::class, folder.id))
 
     assertThat(rootResponse).isEqualTo(
       FailedWikiResponse(
@@ -368,24 +369,51 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val page = wikiService.createWikiPage(wiki.id, "page", null)
 
     val pageResponse = wikiFetcher.moveWikiItem(
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      itemId = toGlobalId(GqlWikiPage::class, page.id),
-      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, destinationFolder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiPage::class, page.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, destinationFolder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
     val folderResponse = wikiFetcher.moveWikiItem(
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      itemId = toGlobalId(GqlWikiFolder::class, folder.id),
-      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, destinationFolder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, destinationFolder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
-    assertThat((pageResponse as SuccessfulMoveWikiItemResponse).wiki?.id).isEqualTo(toGlobalId(GqlWiki::class, wiki.id))
+    assertThat((pageResponse as SuccessfulMoveWikiItemResponse).wiki?.id).isEqualTo(globalIdCodec.encode(GqlWiki::class, wiki.id))
     assertThat(folderResponse).isInstanceOf(SuccessfulMoveWikiItemResponse::class.java)
     assertThat(testWikis.findPage(page.id)?.parentFolderId).isEqualTo(destinationFolder.id)
     assertThat(testWikis.findFolder(folder.id)?.parentFolderId).isEqualTo(destinationFolder.id)
+  }
+
+  @Test
+  fun `moveWikiItem puts an item directly after beforeSiblingId, and first when there is none`() {
+    val wiki = createWikiAsAdmin()
+    val rootFolder = wikiService.getRootFolderByWikiId(wiki.id)!!
+    val firstPage = wikiService.createWikiPage(wiki.id, "first", null)
+    val secondPage = wikiService.createWikiPage(wiki.id, "second", null)
+    val thirdPage = wikiService.createWikiPage(wiki.id, "third", null)
+
+    // A beforeSiblingId puts the item directly after that sibling: third goes after first.
+    wikiFetcher.moveWikiItem(
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiPage::class, thirdPage.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, rootFolder.id),
+      beforeSiblingId = globalIdCodec.encode(GqlWikiPage::class, firstPage.id),
+    )
+    assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
+      .containsExactly(firstPage.id, thirdPage.id, secondPage.id)
+
+    // No beforeSiblingId puts the item first in its folder: second goes to the front.
+    wikiFetcher.moveWikiItem(
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiPage::class, secondPage.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, rootFolder.id),
+      beforeSiblingId = null,
+    )
+    assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
+      .containsExactly(secondPage.id, firstPage.id, thirdPage.id)
   }
 
   @Test
@@ -394,11 +422,10 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
 
     val response = wikiFetcher.moveWikiItem(
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      itemId = toGlobalId(GqlWikiFolder::class, folder.id),
-      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, folder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
     assertThat(response).isEqualTo(
@@ -417,11 +444,10 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     testUsers.logInAs(testUsers.createUser(role = null))
 
     val response = wikiFetcher.moveWikiItem(
-      wikiId = toGlobalId(GqlWiki::class, wiki.id),
-      itemId = toGlobalId(GqlWikiPage::class, page.id),
-      destinationParentFolderId = toGlobalId(GqlWikiFolder::class, folder.id),
+      wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
+      itemId = globalIdCodec.encode(GqlWikiPage::class, page.id),
+      destinationParentFolderId = globalIdCodec.encode(GqlWikiFolder::class, folder.id),
       beforeSiblingId = null,
-      afterSiblingId = null,
     )
 
     assertThat(response).isEqualTo(

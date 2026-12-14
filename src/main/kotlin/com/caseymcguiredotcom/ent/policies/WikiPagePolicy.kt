@@ -17,7 +17,7 @@ class WikiPagePolicy(
       load(allowAll)
       create(allowAiAgentViewer, requireAdminViewer)
       update(allowAiAgentViewer, requireAdminViewer)
-      delete(requireAdminViewer)
+      delete(allowAiAgentViewer, requireAdminViewer)
     }
     validation {
       create(pageFolderInSameWiki)

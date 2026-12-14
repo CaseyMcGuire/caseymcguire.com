@@ -5,7 +5,6 @@ extend type Mutation {
     itemId: ID!
     destinationParentFolderId: ID!
     beforeSiblingId: ID
-    afterSiblingId: ID
   ): MoveWikiItemResponse
 }
 

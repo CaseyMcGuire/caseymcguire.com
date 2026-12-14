@@ -120,14 +120,12 @@ export default function WikiSidebar(
         $wikiId: ID!,
         $itemId: ID!,
         $destinationParentFolderId: ID!,
-        $beforeSiblingId: ID,
-        $afterSiblingId: ID) {
+        $beforeSiblingId: ID) {
         moveWikiItem(
           wikiId: $wikiId,
           itemId: $itemId,
           destinationParentFolderId: $destinationParentFolderId,
-          beforeSiblingId: $beforeSiblingId,
-          afterSiblingId: $afterSiblingId
+          beforeSiblingId: $beforeSiblingId
         ) {
           __typename
           ... on SuccessfulMoveWikiItemResponse {
@@ -290,7 +288,6 @@ export default function WikiSidebar(
           itemId: id,
           destinationParentFolderId: hoverData.id,
           beforeSiblingId: null,
-          afterSiblingId: hoverData.childrenIds?.at(0)
         }
       } else {
         return {
@@ -298,7 +295,6 @@ export default function WikiSidebar(
           itemId: id,
           destinationParentFolderId: hoverData.parentFolderId,
           beforeSiblingId: hoverData.id,
-          afterSiblingId: hoverData.afterId,
         }
       }
     })();
@@ -368,7 +364,6 @@ export default function WikiSidebar(
                   currentPageId={props.currentPageId}
                   depth={0}
                   selectedId={hoverId}
-                  afterId={rootFolder.children.at(index + 1)?.id}
                   beforeId={rootFolder.children.at(index - 1)?.id}
                   editModeEnabled={!isRequestInFlight && isAdmin && sidebarEditingEnabled}
                   onNavigate={props.onRequestClose}

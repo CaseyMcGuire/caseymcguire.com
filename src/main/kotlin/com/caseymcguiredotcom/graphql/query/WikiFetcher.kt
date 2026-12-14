@@ -24,14 +24,13 @@ import com.caseymcguiredotcom.codegen.graphql.types.UpdateWikiPageResponse
 import com.caseymcguiredotcom.codegen.graphql.types.WikiConnection
 import com.caseymcguiredotcom.codegen.graphql.types.WikiEdge
 import com.caseymcguiredotcom.codegen.graphql.types.WikiErrorCode
+import com.caseymcguiredotcom.db.models.wiki.WikiGraphqlMapper
 import com.caseymcguiredotcom.db.models.wiki.WikiNodeType
-import com.caseymcguiredotcom.db.models.wiki.toGqlWikiNode
-import com.caseymcguiredotcom.db.models.wiki.toGraphqlType
+import com.caseymcguiredotcom.db.models.wiki.WikiPlacement
 import com.caseymcguiredotcom.db.models.wiki.toWikiNode
 import com.caseymcguiredotcom.graphql.GlobalId
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.graphql.dataloaders.FolderIdToChildrenDataLoader
-import com.caseymcguiredotcom.graphql.fromGlobalIdOrNull
-import com.caseymcguiredotcom.graphql.fromGlobalIdOrThrow
 import com.caseymcguiredotcom.lib.exceptions.DuplicateEntityException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
@@ -49,7 +48,9 @@ import java.util.concurrent.CompletableFuture
 
 @DgsComponent
 class WikiFetcher(
-  private val wikiService: WikiService
+  private val wikiService: WikiService,
+  private val globalIdCodec: GlobalIdCodec,
+  private val wikiGraphqlMapper: WikiGraphqlMapper,
 ) {
 
   private val log = LoggerFactory.getLogger(WikiFetcher::class.java)
@@ -59,7 +60,7 @@ class WikiFetcher(
     @InputArgument id: String
   ): GqlWiki? {
       val intId = id.idToIntOrThrow("Invalid Wiki ID: $id")
-      return wikiService.getWikiById(intId)?.toGraphqlType()
+      return wikiService.getWikiById(intId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
   }
 
   @DgsQuery
@@ -71,7 +72,7 @@ class WikiFetcher(
     }
     return wikiService.getWikiPageById(
       id.idToIntOrThrow("[wikiPageById] Invalid ID: $id")
-    )?.toGraphqlType()
+    )?.let { wikiGraphqlMapper.toGraphqlType(it) }
 
   }
 
@@ -81,7 +82,7 @@ class WikiFetcher(
   ): CreateWikiResponse {
     return try {
       SuccessfulCreateWikiResponse(
-        wikiService.createWiki(name).toGraphqlType()
+        wikiGraphqlMapper.toGraphqlType(wikiService.createWiki(name))
       )
     } catch (e: Exception) {
       return e.toWikiResponse()
@@ -96,11 +97,13 @@ class WikiFetcher(
   ): UpdateWikiPageResponse {
     return try {
       return SuccessfulUpdateWikiPageContentResponse(
-        wikiService.updateWikiPage(
-          pageId.idToIntOrThrow("pageId $pageId is not a valid ID"),
-          name,
-          content
-        ).toGraphqlType()
+        wikiGraphqlMapper.toGraphqlType(
+          wikiService.updateWikiPage(
+            pageId.idToIntOrThrow("pageId $pageId is not a valid ID"),
+            name,
+            content
+          )
+        )
       )
     } catch (e: Exception) {
       log.error("Failed to update wiki page content", e)
@@ -114,7 +117,7 @@ class WikiFetcher(
     @InputArgument name: String
   ): UpdateWikiPageOrFolderNameResponse {
     return try {
-      val globalId = GlobalId.fromString(id)
+      val globalId = globalIdCodec.parseOrThrow(id)
       val node = when (globalId.type) {
         GqlWikiFolder::class.simpleName -> wikiService.updateWikiFolderName(
           globalId.id.toInt(),
@@ -129,8 +132,8 @@ class WikiFetcher(
         else -> throw IllegalArgumentException("Invalid ID: ${globalId}")
       }
       return SuccessfulUpdateWikiPageNameResponse(
-        wikiNode = node.toGqlWikiNode(),
-        wiki = wikiService.getWikiById(node.wikiId)?.toGraphqlType()
+        wikiNode = wikiGraphqlMapper.toGqlWikiNode(node),
+        wiki = wikiService.getWikiById(node.wikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
           ?: error(
             "Wiki not found for ID: ${globalId.id}"
           )
@@ -151,7 +154,9 @@ class WikiFetcher(
   @DgsData(parentType = DgsConstants.GQLWIKI.TYPE_NAME, field = DgsConstants.GQLWIKI.RootFolder)
   fun getRootFolderChildren(dfe: DgsDataFetchingEnvironment): GqlWikiFolder? {
     val wiki = dfe.getSource<GqlWiki>() ?: error("Missing parent GqlWiki")
-    return wikiService.getRootFolderByWikiId(fromGlobalIdOrThrow(wiki.id))?.toGraphqlType()
+    val wikiId = globalIdCodec.decodeOrThrow(wiki.id, GqlWiki::class)
+
+    return wikiService.getRootFolderByWikiId(wikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
   }
 
   @DgsMutation
@@ -163,12 +168,14 @@ class WikiFetcher(
     return try {
       val internalWikiId = wikiId.idToIntOrThrow("wikiId $wikiId is not a valid ID")
       SuccessfulCreateWikiPageResponse(
-        wikiPage = wikiService.createWikiPage(
-          internalWikiId,
-          pageName,
-          folderId?.idToIntOrThrow("folderId $folderId is not a valid ID")
-        ).toGraphqlType(),
-        wiki = wikiService.getWikiById(internalWikiId)?.toGraphqlType()
+        wikiPage = wikiGraphqlMapper.toGraphqlType(
+          wikiService.createWikiPage(
+            internalWikiId,
+            pageName,
+            folderId?.idToIntOrThrow("folderId $folderId is not a valid ID")
+          )
+        ),
+        wiki = wikiService.getWikiById(internalWikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
           ?: error("Wiki not found")
       )
     } catch (e: Exception) {
@@ -185,14 +192,16 @@ class WikiFetcher(
     return try {
       val internalWikiId = wikiId.idToIntOrThrow("wikiId $wikiId is not a valid ID")
       SuccessfulCreateWikiFolderResponse(
-        wikiFolder = wikiService.createWikiFolder(
-          internalWikiId,
-          folderName,
-          folderId?.let {
-            it.toIntOrNull() ?: throw InvalidInputException("folderId $it is not a valid ID")
-          }
-        ).toGraphqlType(),
-        wiki = wikiService.getWikiById(internalWikiId)?.toGraphqlType()
+        wikiFolder = wikiGraphqlMapper.toGraphqlType(
+          wikiService.createWikiFolder(
+            internalWikiId,
+            folderName,
+            folderId?.let {
+              it.toIntOrNull() ?: throw InvalidInputException("folderId $it is not a valid ID")
+            }
+          )
+        ),
+        wiki = wikiService.getWikiById(internalWikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
           ?: error("Wiki not found")
       )
     } catch (e: Exception) {
@@ -206,23 +215,20 @@ class WikiFetcher(
     @InputArgument itemId: String,
     @InputArgument destinationParentFolderId: String,
     @InputArgument beforeSiblingId: String?,
-    @InputArgument afterSiblingId: String?
   ): MoveWikiItemResponse {
     return try {
-      val globalId = WikiGlobalId.fromString(itemId)
+      val globalId = parseWikiItemId(itemId)
       val wikiIntId = wikiId.idToIntOrThrow("wikiId $wikiId is not a valid ID")
       val itemIntId = itemId.idToIntOrThrow("pageId $itemId is not a valid ID")
       val destinationIntParentFolderId = destinationParentFolderId.idToIntOrThrow("folderId $destinationParentFolderId is not a valid ID")
-      val globalBeforeSiblingId = beforeSiblingId?.let { WikiGlobalId.fromString(it) }
-      val globalAfterSiblingId = afterSiblingId?.let { WikiGlobalId.fromString(it) }
+      val placement = WikiPlacement.afterOrFirst(beforeSiblingId?.let { parseWikiItemId(it) })
       when (globalId.type) {
         WikiNodeType.PAGE -> {
           wikiService.movePage(
             wikiIntId,
             itemIntId,
             destinationIntParentFolderId,
-            globalBeforeSiblingId,
-            globalAfterSiblingId
+            placement
           )
         }
         WikiNodeType.FOLDER -> {
@@ -230,14 +236,13 @@ class WikiFetcher(
             wikiIntId,
             itemIntId,
             destinationIntParentFolderId,
-            globalBeforeSiblingId,
-            globalAfterSiblingId
+            placement
           )
         }
       }
 
       SuccessfulMoveWikiItemResponse(
-        wikiService.getWikiById(wikiIntId)?.toGraphqlType(),
+        wikiService.getWikiById(wikiIntId)?.let { wikiGraphqlMapper.toGraphqlType(it) },
       )
     } catch (e: Exception) {
       e.toWikiResponse()
@@ -249,7 +254,7 @@ class WikiFetcher(
     itemId: String
   ): DeleteWikiItemResponse {
     return try {
-      val globalId = WikiGlobalId.fromString(itemId)
+      val globalId = parseWikiItemId(itemId)
       val wikiId = when (globalId.type) {
         WikiNodeType.PAGE -> {
           val page = wikiService.getWikiPageById(globalId.id)
@@ -265,7 +270,7 @@ class WikiFetcher(
         }
       }
       return SuccessfulDeleteWikiItem(
-        wikiService.getWikiById(wikiId)?.toGraphqlType(),
+        wikiService.getWikiById(wikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) },
       )
     } catch (e: Exception) {
       e.toWikiResponse()
@@ -285,7 +290,7 @@ class WikiFetcher(
       edges = wikis.map {
         WikiEdge(
           cursor = "",
-          node = it.toGraphqlType()
+          node = wikiGraphqlMapper.toGraphqlType(it)
         )
       },
       pageInfo = PageInfo(
@@ -296,7 +301,12 @@ class WikiFetcher(
   }
 
   fun String.idToIntOrThrow(msg: String): Int {
-    return fromGlobalIdOrNull(this)?.toIntOrNull() ?: throw InvalidInputException(msg)
+    return globalIdCodec.parseOrNull(this)?.id?.toIntOrNull() ?: throw InvalidInputException(msg)
+  }
+
+  private fun parseWikiItemId(itemId: String): WikiGlobalId {
+    return globalIdCodec.parseOrNull(itemId)?.let { WikiGlobalId.fromGlobalIdOrNull(it) }
+      ?: throw IllegalArgumentException("Invalid Global ID: $itemId")
   }
 
   private fun Exception.toWikiResponse(): FailedWikiResponse {
@@ -331,12 +341,15 @@ class WikiFetcher(
 
 data class WikiGlobalId(val type: WikiNodeType, val id: Int) {
   companion object {
-    fun fromString(str: String): WikiGlobalId {
-      val globalId = GlobalId.fromString(str)
+    // Null when the global id is not a page's or a folder's.
+    fun fromGlobalIdOrNull(globalId: GlobalId): WikiGlobalId? {
+      val id = globalId.id.toIntOrNull()
+        ?: return null
+
       return when (globalId.type) {
-        GqlWikiFolder::class.simpleName -> WikiGlobalId(WikiNodeType.FOLDER, globalId.id.toInt())
-        GqlWikiPage::class.simpleName -> WikiGlobalId(WikiNodeType.PAGE, globalId.id.toInt())
-        else -> throw IllegalArgumentException("Invalid Global ID: $str")
+        GqlWikiFolder::class.simpleName -> WikiGlobalId(WikiNodeType.FOLDER, id)
+        GqlWikiPage::class.simpleName -> WikiGlobalId(WikiNodeType.PAGE, id)
+        else -> null
       }
     }
   }

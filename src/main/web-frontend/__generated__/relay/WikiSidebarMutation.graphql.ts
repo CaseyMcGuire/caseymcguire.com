@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d4b87c7331b5a740fb77d60d271e20ec>>
+ * @generated SignedSource<<5d68d0acf3651efe497e372436162e1a>>
  * @lightSyntaxTransform
  */
 
@@ -10,7 +10,6 @@
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type WikiSidebarMutation$variables = {
-  afterSiblingId?: string | null | undefined;
   beforeSiblingId?: string | null | undefined;
   destinationParentFolderId: string;
   itemId: string;
@@ -40,34 +39,24 @@ const node: ConcreteRequest = (function(){
 var v0 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "afterSiblingId"
+  "name": "beforeSiblingId"
 },
 v1 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "beforeSiblingId"
+  "name": "destinationParentFolderId"
 },
 v2 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "destinationParentFolderId"
+  "name": "itemId"
 },
 v3 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "itemId"
-},
-v4 = {
-  "defaultValue": null,
-  "kind": "LocalArgument",
   "name": "wikiId"
 },
-v5 = [
-  {
-    "kind": "Variable",
-    "name": "afterSiblingId",
-    "variableName": "afterSiblingId"
-  },
+v4 = [
   {
     "kind": "Variable",
     "name": "beforeSiblingId",
@@ -89,37 +78,37 @@ v5 = [
     "variableName": "wikiId"
   }
 ],
-v6 = {
+v5 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "__typename",
   "storageKey": null
 },
-v7 = {
+v6 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "id",
   "storageKey": null
 },
-v8 = {
+v7 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "name",
   "storageKey": null
 },
-v9 = {
+v8 = {
   "kind": "InlineFragment",
   "selections": [
-    (v7/*:: as any*/),
-    (v8/*:: as any*/)
+    (v6/*:: as any*/),
+    (v7/*:: as any*/)
   ],
   "type": "GqlWikiPage",
   "abstractKey": null
 },
-v10 = {
+v9 = {
   "kind": "InlineFragment",
   "selections": [
     {
@@ -139,8 +128,7 @@ return {
       (v0/*:: as any*/),
       (v1/*:: as any*/),
       (v2/*:: as any*/),
-      (v3/*:: as any*/),
-      (v4/*:: as any*/)
+      (v3/*:: as any*/)
     ],
     "kind": "Fragment",
     "metadata": null,
@@ -148,13 +136,13 @@ return {
     "selections": [
       {
         "alias": null,
-        "args": (v5/*:: as any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "moveWikiItem",
         "plural": false,
         "selections": [
-          (v6/*:: as any*/),
+          (v5/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
@@ -170,8 +158,8 @@ return {
                     "kind": "InlineDataFragmentSpread",
                     "name": "WikiSidebarFragment_wiki",
                     "selections": [
+                      (v6/*:: as any*/),
                       (v7/*:: as any*/),
-                      (v8/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -180,8 +168,8 @@ return {
                         "name": "rootFolder",
                         "plural": false,
                         "selections": [
+                          (v6/*:: as any*/),
                           (v7/*:: as any*/),
-                          (v8/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -190,12 +178,12 @@ return {
                             "name": "children",
                             "plural": true,
                             "selections": [
-                              (v6/*:: as any*/),
+                              (v5/*:: as any*/),
                               {
                                 "kind": "InlineFragment",
                                 "selections": [
+                                  (v6/*:: as any*/),
                                   (v7/*:: as any*/),
-                                  (v8/*:: as any*/),
                                   {
                                     "alias": null,
                                     "args": null,
@@ -204,12 +192,12 @@ return {
                                     "name": "children",
                                     "plural": true,
                                     "selections": [
-                                      (v6/*:: as any*/),
+                                      (v5/*:: as any*/),
                                       {
                                         "kind": "InlineFragment",
                                         "selections": [
+                                          (v6/*:: as any*/),
                                           (v7/*:: as any*/),
-                                          (v8/*:: as any*/),
                                           {
                                             "alias": null,
                                             "args": null,
@@ -218,7 +206,7 @@ return {
                                             "name": "children",
                                             "plural": true,
                                             "selections": [
-                                              (v9/*:: as any*/)
+                                              (v8/*:: as any*/)
                                             ],
                                             "storageKey": null
                                           }
@@ -226,7 +214,7 @@ return {
                                         "type": "GqlWikiFolder",
                                         "abstractKey": null
                                       },
-                                      (v9/*:: as any*/)
+                                      (v8/*:: as any*/)
                                     ],
                                     "storageKey": null
                                   }
@@ -234,7 +222,7 @@ return {
                                 "type": "GqlWikiFolder",
                                 "abstractKey": null
                               },
-                              (v9/*:: as any*/)
+                              (v8/*:: as any*/)
                             ],
                             "storageKey": null
                           }
@@ -252,7 +240,7 @@ return {
             "type": "SuccessfulMoveWikiItemResponse",
             "abstractKey": null
           },
-          (v10/*:: as any*/)
+          (v9/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -263,7 +251,6 @@ return {
   "kind": "Request",
   "operation": {
     "argumentDefinitions": [
-      (v4/*:: as any*/),
       (v3/*:: as any*/),
       (v2/*:: as any*/),
       (v1/*:: as any*/),
@@ -274,13 +261,13 @@ return {
     "selections": [
       {
         "alias": null,
-        "args": (v5/*:: as any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "moveWikiItem",
         "plural": false,
         "selections": [
-          (v6/*:: as any*/),
+          (v5/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
@@ -292,8 +279,8 @@ return {
                 "name": "wiki",
                 "plural": false,
                 "selections": [
+                  (v6/*:: as any*/),
                   (v7/*:: as any*/),
-                  (v8/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -302,8 +289,8 @@ return {
                     "name": "rootFolder",
                     "plural": false,
                     "selections": [
+                      (v6/*:: as any*/),
                       (v7/*:: as any*/),
-                      (v8/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -312,12 +299,12 @@ return {
                         "name": "children",
                         "plural": true,
                         "selections": [
-                          (v6/*:: as any*/),
+                          (v5/*:: as any*/),
                           {
                             "kind": "InlineFragment",
                             "selections": [
+                              (v6/*:: as any*/),
                               (v7/*:: as any*/),
-                              (v8/*:: as any*/),
                               {
                                 "alias": null,
                                 "args": null,
@@ -326,12 +313,12 @@ return {
                                 "name": "children",
                                 "plural": true,
                                 "selections": [
-                                  (v6/*:: as any*/),
+                                  (v5/*:: as any*/),
                                   {
                                     "kind": "InlineFragment",
                                     "selections": [
+                                      (v6/*:: as any*/),
                                       (v7/*:: as any*/),
-                                      (v8/*:: as any*/),
                                       {
                                         "alias": null,
                                         "args": null,
@@ -340,12 +327,12 @@ return {
                                         "name": "children",
                                         "plural": true,
                                         "selections": [
-                                          (v6/*:: as any*/),
-                                          (v9/*:: as any*/),
+                                          (v5/*:: as any*/),
+                                          (v8/*:: as any*/),
                                           {
                                             "kind": "InlineFragment",
                                             "selections": [
-                                              (v7/*:: as any*/)
+                                              (v6/*:: as any*/)
                                             ],
                                             "type": "GqlWikiFolder",
                                             "abstractKey": null
@@ -357,7 +344,7 @@ return {
                                     "type": "GqlWikiFolder",
                                     "abstractKey": null
                                   },
-                                  (v9/*:: as any*/)
+                                  (v8/*:: as any*/)
                                 ],
                                 "storageKey": null
                               }
@@ -365,7 +352,7 @@ return {
                             "type": "GqlWikiFolder",
                             "abstractKey": null
                           },
-                          (v9/*:: as any*/)
+                          (v8/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -379,23 +366,23 @@ return {
             "type": "SuccessfulMoveWikiItemResponse",
             "abstractKey": null
           },
-          (v10/*:: as any*/)
+          (v9/*:: as any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "18bb349900b5775eb47827b3b395391e",
+    "cacheID": "11bbe347ad1336f7a3cc2830c2a34fc7",
     "id": null,
     "metadata": {},
     "name": "WikiSidebarMutation",
     "operationKind": "mutation",
-    "text": "mutation WikiSidebarMutation(\n  $wikiId: ID!\n  $itemId: ID!\n  $destinationParentFolderId: ID!\n  $beforeSiblingId: ID\n  $afterSiblingId: ID\n) {\n  moveWikiItem(wikiId: $wikiId, itemId: $itemId, destinationParentFolderId: $destinationParentFolderId, beforeSiblingId: $beforeSiblingId, afterSiblingId: $afterSiblingId) {\n    __typename\n    ... on SuccessfulMoveWikiItemResponse {\n      wiki {\n        ...WikiSidebarFragment_wiki\n        id\n      }\n    }\n    ... on FailedWikiResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment WikiSidebarFragment_wiki on GqlWiki {\n  id\n  name\n  rootFolder {\n    id\n    name\n    children {\n      __typename\n      ... on GqlWikiFolder {\n        id\n        name\n        children {\n          __typename\n          ... on GqlWikiFolder {\n            id\n            name\n            children {\n              __typename\n              ... on GqlWikiPage {\n                id\n                name\n              }\n              ... on GqlWikiFolder {\n                id\n              }\n            }\n          }\n          ... on GqlWikiPage {\n            id\n            name\n          }\n        }\n      }\n      ... on GqlWikiPage {\n        id\n        name\n      }\n    }\n  }\n}\n"
+    "text": "mutation WikiSidebarMutation(\n  $wikiId: ID!\n  $itemId: ID!\n  $destinationParentFolderId: ID!\n  $beforeSiblingId: ID\n) {\n  moveWikiItem(wikiId: $wikiId, itemId: $itemId, destinationParentFolderId: $destinationParentFolderId, beforeSiblingId: $beforeSiblingId) {\n    __typename\n    ... on SuccessfulMoveWikiItemResponse {\n      wiki {\n        ...WikiSidebarFragment_wiki\n        id\n      }\n    }\n    ... on FailedWikiResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment WikiSidebarFragment_wiki on GqlWiki {\n  id\n  name\n  rootFolder {\n    id\n    name\n    children {\n      __typename\n      ... on GqlWikiFolder {\n        id\n        name\n        children {\n          __typename\n          ... on GqlWikiFolder {\n            id\n            name\n            children {\n              __typename\n              ... on GqlWikiPage {\n                id\n                name\n              }\n              ... on GqlWikiFolder {\n                id\n              }\n            }\n          }\n          ... on GqlWikiPage {\n            id\n            name\n          }\n        }\n      }\n      ... on GqlWikiPage {\n        id\n        name\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "cb5f4af6883d12c2e52540292aedd72b";
+(node as any).hash = "e18a8c90e4d6dc46f5a7e9714c512e8b";
 
 export default node;
