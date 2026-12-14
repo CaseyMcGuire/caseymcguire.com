@@ -60,6 +60,8 @@ dependencies {
   implementation("io.entkt:runtime:$entktVersion")
   implementation("io.entkt:postgres:$entktVersion")
   implementation("io.entkt:migrations:$entktVersion")
+  implementation("io.entkt:ent-explorer-core:$entktVersion")
+  implementation("io.entkt:ent-explorer-spring:$entktVersion")
 
   implementation("org.postgresql:postgresql:$postgresVersion")
   implementation("org.springframework.boot:spring-boot-starter-flyway")
@@ -237,6 +239,7 @@ node {
 entkt {
   packageName.set("com.caseymcguiredotcom.ent")
   viewerType.set("com.caseymcguiredotcom.auth.AppViewer")
+  generateEntExplorer.set(true)
 }
 
 entktFlyway {
