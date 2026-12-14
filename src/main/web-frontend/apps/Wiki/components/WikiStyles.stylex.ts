@@ -11,3 +11,7 @@ export const WikiStyles = stylex.defineVars({
   tableOfContentsTop: TABLE_OF_CONTENTS_TOP,
   borderColor: 'rgb(229, 231, 235)'
 });
+
+export const WikiBreakpoints = stylex.defineConsts({
+  mobile: '@media (max-width: 960px)',
+});
