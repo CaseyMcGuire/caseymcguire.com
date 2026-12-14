@@ -153,7 +153,7 @@ class WikiWriteTools(
     )
     afterItemId: String?,
   ): WikiItemSummaryToolResult {
-    val placement = toPlacement(afterItemId)
+    val placement = WikiPlacement.afterOrFirst(afterItemId?.let { decodeItemId(it) })
 
     return when (decodeItemId(itemId).type) {
       WikiNodeType.PAGE -> movePage(fetchPage(itemId), destinationFolderId, placement)
@@ -214,14 +214,6 @@ class WikiWriteTools(
     withAppExceptionsAsToolErrors { wikiService.deleteFolder(folder.id) }
 
     return toItemSummary(folder)
-  }
-
-  private fun toPlacement(afterItemId: String?): WikiPlacement {
-    if (afterItemId == null) {
-      return WikiPlacement.First
-    }
-
-    return WikiPlacement.After(decodeItemId(afterItemId))
   }
 
   // The top level of a wiki is its root folder, which get_wiki_tree does not list.

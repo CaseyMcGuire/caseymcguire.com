@@ -221,7 +221,7 @@ class WikiFetcher(
       val wikiIntId = wikiId.idToIntOrThrow("wikiId $wikiId is not a valid ID")
       val itemIntId = itemId.idToIntOrThrow("pageId $itemId is not a valid ID")
       val destinationIntParentFolderId = destinationParentFolderId.idToIntOrThrow("folderId $destinationParentFolderId is not a valid ID")
-      val placement = toWikiPlacement(beforeSiblingId)
+      val placement = WikiPlacement.afterOrFirst(beforeSiblingId?.let { parseWikiItemId(it) })
       when (globalId.type) {
         WikiNodeType.PAGE -> {
           wikiService.movePage(
@@ -298,15 +298,6 @@ class WikiFetcher(
         hasPreviousPage = false
       )
     )
-  }
-
-  // The item goes directly after beforeSiblingId, or first in its folder when there is none.
-  private fun toWikiPlacement(beforeSiblingId: String?): WikiPlacement {
-    if (beforeSiblingId == null) {
-      return WikiPlacement.First
-    }
-
-    return WikiPlacement.After(parseWikiItemId(beforeSiblingId))
   }
 
   fun String.idToIntOrThrow(msg: String): Int {
