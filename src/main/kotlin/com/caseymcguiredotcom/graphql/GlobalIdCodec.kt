@@ -25,6 +25,11 @@ class GlobalIdCodec {
     return parsedGlobalId.id.toIntOrNull()
   }
 
+  fun decodeOrThrow(globalId: String, type: KClass<*>): Int {
+    return decodeOrNull(globalId, type)
+      ?: throw IllegalArgumentException("Invalid Global ID for ${type.simpleName}: $globalId")
+  }
+
   // Null when the string is not a global id of any type.
   fun parseOrNull(globalId: String): GlobalId? {
     val parts = decodeBase64OrNull(globalId)?.split(":")
@@ -34,6 +39,11 @@ class GlobalIdCodec {
     }
 
     return GlobalId(type = parts[0], id = parts[1])
+  }
+
+  fun parseOrThrow(globalId: String): GlobalId {
+    return parseOrNull(globalId)
+      ?: throw IllegalArgumentException("Invalid Global ID: $globalId")
   }
 
   private fun decodeBase64OrNull(text: String): String? {

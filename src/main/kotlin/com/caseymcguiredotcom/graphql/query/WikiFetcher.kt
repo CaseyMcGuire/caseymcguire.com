@@ -117,8 +117,7 @@ class WikiFetcher(
     @InputArgument name: String
   ): UpdateWikiPageOrFolderNameResponse {
     return try {
-      val globalId = globalIdCodec.parseOrNull(id)
-        ?: throw IllegalArgumentException("Invalid Global ID: $id")
+      val globalId = globalIdCodec.parseOrThrow(id)
       val node = when (globalId.type) {
         GqlWikiFolder::class.simpleName -> wikiService.updateWikiFolderName(
           globalId.id.toInt(),
@@ -155,8 +154,7 @@ class WikiFetcher(
   @DgsData(parentType = DgsConstants.GQLWIKI.TYPE_NAME, field = DgsConstants.GQLWIKI.RootFolder)
   fun getRootFolderChildren(dfe: DgsDataFetchingEnvironment): GqlWikiFolder? {
     val wiki = dfe.getSource<GqlWiki>() ?: error("Missing parent GqlWiki")
-    val wikiId = globalIdCodec.decodeOrNull(wiki.id, GqlWiki::class)
-      ?: error("Attempting to convert invalid global ID: ${wiki.id}")
+    val wikiId = globalIdCodec.decodeOrThrow(wiki.id, GqlWiki::class)
 
     return wikiService.getRootFolderByWikiId(wikiId)?.let { wikiGraphqlMapper.toGraphqlType(it) }
   }

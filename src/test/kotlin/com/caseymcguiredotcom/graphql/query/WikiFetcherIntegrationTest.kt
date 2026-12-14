@@ -395,6 +395,7 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     val secondPage = wikiService.createWikiPage(wiki.id, "second", null)
     val thirdPage = wikiService.createWikiPage(wiki.id, "third", null)
 
+    // A beforeSiblingId puts the item directly after that sibling: third goes after first.
     wikiFetcher.moveWikiItem(
       wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
       itemId = globalIdCodec.encode(GqlWikiPage::class, thirdPage.id),
@@ -404,6 +405,7 @@ class WikiFetcherIntegrationTest @Autowired constructor(
     assertThat(wikiService.getChildrenOfRootFolder(wiki.id).map { it.id })
       .containsExactly(firstPage.id, thirdPage.id, secondPage.id)
 
+    // No beforeSiblingId puts the item first in its folder: second goes to the front.
     wikiFetcher.moveWikiItem(
       wikiId = globalIdCodec.encode(GqlWiki::class, wiki.id),
       itemId = globalIdCodec.encode(GqlWikiPage::class, secondPage.id),

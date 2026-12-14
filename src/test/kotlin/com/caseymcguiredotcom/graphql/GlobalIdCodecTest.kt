@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.graphql
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.util.Base64
 
@@ -32,6 +33,16 @@ class GlobalIdCodecTest {
   }
 
   @Test
+  fun `decodeOrThrow gives the id, and throws for a global id of another type`() {
+    val globalId = globalIdCodec.encode(Page::class, 12)
+
+    assertThat(globalIdCodec.decodeOrThrow(globalId, Page::class)).isEqualTo(12)
+    assertThatThrownBy { globalIdCodec.decodeOrThrow(globalId, Folder::class) }
+      .isInstanceOf(IllegalArgumentException::class.java)
+      .hasMessage("Invalid Global ID for Folder: $globalId")
+  }
+
+  @Test
   fun `parsing a global id gives its type name and id`() {
     val globalId = globalIdCodec.encode(Folder::class, 3)
 
@@ -43,6 +54,16 @@ class GlobalIdCodecTest {
     assertThat(globalIdCodec.parseOrNull("not-a-global-id")).isNull()
     assertThat(globalIdCodec.parseOrNull(encodeBase64("Page"))).isNull()
     assertThat(globalIdCodec.parseOrNull(encodeBase64("Page:12:extra"))).isNull()
+  }
+
+  @Test
+  fun `parseOrThrow gives the global id, and throws for text that is not one`() {
+    val globalId = globalIdCodec.encode(Folder::class, 3)
+
+    assertThat(globalIdCodec.parseOrThrow(globalId)).isEqualTo(GlobalId(type = "Folder", id = "3"))
+    assertThatThrownBy { globalIdCodec.parseOrThrow("not-a-global-id") }
+      .isInstanceOf(IllegalArgumentException::class.java)
+      .hasMessage("Invalid Global ID: not-a-global-id")
   }
 
   private fun encodeBase64(text: String): String {

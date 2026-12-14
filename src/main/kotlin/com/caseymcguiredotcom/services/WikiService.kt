@@ -509,7 +509,7 @@ class WikiService(
   }
 
   private fun findIndexOfSibling(siblings: List<WikiNode>, siblingId: WikiGlobalId): Int {
-    val index = siblings.indexOfFirst { it.hasId(siblingId) }
+    val index = siblings.indexOfFirst { it.hasGlobalId(siblingId) }
 
     if (index == -1) {
       throw InvalidInputException("The item to place it after is not in the destination folder")
@@ -519,11 +519,11 @@ class WikiService(
   }
 
   private fun List<WikiNode>.without(nodeId: WikiGlobalId): List<WikiNode> {
-    return filterNot { it.hasId(nodeId) }
+    return filterNot { it.hasGlobalId(nodeId) }
   }
 
-  private fun WikiNode.hasId(nodeId: WikiGlobalId): Boolean {
-    return id == nodeId.id && type == nodeId.type
+  private fun WikiNode.hasGlobalId(globalId: WikiGlobalId): Boolean {
+    return id == globalId.id && type == globalId.type
   }
 
   private fun TransactionScope.renumberChildren(

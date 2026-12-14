@@ -21,7 +21,7 @@ class FolderIdToChildrenDataLoader(
   @param:Qualifier(DATA_LOADER_EXECUTOR) private val executor: Executor
 ) : MappedBatchLoader<String, List<GqlWikiNode>> {
   override fun load(parentFolderIds: Set<String>): CompletionStage<Map<String, List<GqlWikiNode>>> {
-    val encodedIdToIntId = parentFolderIds.associateWith { decodeFolderId(it) }
+    val encodedIdToIntId = parentFolderIds.associateWith { globalIdCodec.decodeOrThrow(it, GqlWikiFolder::class) }
     return CompletableFuture.supplyAsync({
       val children = wikiService
         .getChildrenOfParentFolders(encodedIdToIntId.values.toSet())
@@ -34,10 +34,5 @@ class FolderIdToChildrenDataLoader(
 
       encodedIdToNodes
     }, executor)
-  }
-
-  private fun decodeFolderId(folderId: String): Int {
-    return globalIdCodec.decodeOrNull(folderId, GqlWikiFolder::class)
-      ?: error("Attempting to convert invalid global ID: $folderId")
   }
 }
