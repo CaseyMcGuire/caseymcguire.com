@@ -5,6 +5,7 @@ import LoggedInComponentGating from "components/gating/LoggedInComponentGating";
 import * as stylex from "@stylexjs/stylex";
 import type {RouteTarget} from "__generated__/routes/CaseyMcGuireRoutes";
 import {CaseyMcGuireRoutes} from "__generated__/routes/CaseyMcGuireRoutes";
+import {WikiRoutes} from "__generated__/routes/WikiRoutes";
 
 const styles = stylex.create({
   navigationBarContainer: {
@@ -66,8 +67,8 @@ export default function NavigationLinksList(props: { isMobile: boolean }) {
         isMobile={props.isMobile}
       />
       <NavigationLink
-        name="Contact"
-        link="mailto:caseyjaymcguire@gmail.com"
+        name="Wiki"
+        link={WikiRoutes.WikiHome().href}
         isMobile={props.isMobile}
         useHardLink={true}
       />
