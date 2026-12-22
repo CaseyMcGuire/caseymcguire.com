@@ -10,6 +10,8 @@ class AiChatMessagePolicy(
   private val allowMessagesOfLoadableChats: AllowMessagesOfLoadableChats,
   private val allowNewMessagesInLoadableChats: AllowNewMessagesInLoadableChats,
   private val newMessageIsFromUserOrAssistant: NewMessageIsFromUserOrAssistant,
+  private val onlyAssistantMessageNamesModel: OnlyAssistantMessageNamesModel,
+  private val effortIsAcceptedByModel: EffortIsAcceptedByModel,
 ) : EntityPolicy<AiChatMessage, AiChatMessagePolicyScope> {
   override fun configure(scope: AiChatMessagePolicyScope) = scope.run {
     privacy {
@@ -18,6 +20,8 @@ class AiChatMessagePolicy(
     }
     validation {
       create(newMessageIsFromUserOrAssistant)
+      create(onlyAssistantMessageNamesModel)
+      create(effortIsAcceptedByModel)
     }
   }
 }

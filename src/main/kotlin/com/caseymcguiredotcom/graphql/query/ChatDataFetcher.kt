@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversationConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversationEdge
@@ -19,6 +20,7 @@ import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
+import com.caseymcguiredotcom.services.aichat.AiChatModelNotAvailableException
 import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.caseymcguiredotcom.services.aichat.ChatListPosition
 import com.caseymcguiredotcom.services.aichat.PageDirection
@@ -64,6 +66,7 @@ import java.util.UUID
 
 private const val MAX_PAGE_SIZE = 100
 private const val DEFAULT_PAGE_SIZE = 10
+private const val MODEL_NOT_AVAILABLE_MESSAGE = "That model isn't available right now. Please pick another."
 
 @DgsComponent
 class ChatDataFetcher(
@@ -74,9 +77,9 @@ class ChatDataFetcher(
   private val log = LoggerFactory.getLogger(ChatDataFetcher::class.java)
 
   @DgsMutation(field = DgsConstants.MUTATION.SendMessage)
-  fun sendMessage(conversationId: String?, message: String): ChatResponse {
+  fun sendMessage(conversationId: String?, message: String, model: AiChatModelInput): ChatResponse {
     return try {
-      val result = aiChatService.sendMessage(conversationId, message)
+      val result = aiChatService.sendMessage(conversationId, message, toAiChatModelChoice(model))
       SuccessfulChatResponse(
         conversationId = result.conversationId,
         userMessageEdge = result.userMessage.toAiMessageEdge(),
@@ -92,6 +95,10 @@ class ChatDataFetcher(
         is EntityNotFoundException -> FailedChatResponse(
           errorCode = ChatErrorCode.CONVERSATION_NOT_FOUND,
           userFacingErrorMessage = e.message ?: "Conversation not found.",
+        )
+        is AiChatModelNotAvailableException -> FailedChatResponse(
+          errorCode = ChatErrorCode.MODEL_NOT_AVAILABLE,
+          userFacingErrorMessage = MODEL_NOT_AVAILABLE_MESSAGE,
         )
         else -> {
           FailedChatResponse(
@@ -224,8 +231,9 @@ class ChatDataFetcher(
   fun sendMessageStream(
     conversationId: String?,
     message: String,
+    model: AiChatModelInput,
   ): Flux<AiMessageStreamEvent> {
-    return aiChatService.sendMessageStream(conversationId, message)
+    return aiChatService.sendMessageStream(conversationId, message, toAiChatModelChoice(model))
       .map { event -> event.toGqlEvent() }
       .catch { e ->
         log.error("Failed to stream message", e)
@@ -237,6 +245,10 @@ class ChatDataFetcher(
           is EntityNotFoundException -> AiMessageErrorEvent(
             errorCode = ChatErrorCode.CONVERSATION_NOT_FOUND,
             userFacingErrorMessage = e.message ?: "Conversation not found.",
+          )
+          is AiChatModelNotAvailableException -> AiMessageErrorEvent(
+            errorCode = ChatErrorCode.MODEL_NOT_AVAILABLE,
+            userFacingErrorMessage = MODEL_NOT_AVAILABLE_MESSAGE,
           )
           else -> AiMessageErrorEvent(
             errorCode = ChatErrorCode.UNKNOWN,

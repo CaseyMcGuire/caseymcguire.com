@@ -4,7 +4,6 @@ import com.caseymcguiredotcom.services.aichat.AiChatClients
 import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.google.genai.Client
 import org.springframework.ai.anthropic.AnthropicChatModel
-import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.google.genai.GoogleGenAiChatModel
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions
@@ -19,11 +18,6 @@ open class AiChatConfiguration(
   @Value("\${aichat.chatgpt.api-key:}") private val chatGptApiKey: String,
   @Value("\${aichat.gemini.api-key:}") private val geminiApiKey: String,
 ) {
-
-  @Bean
-  fun chatClient(anthropicChatModel: AnthropicChatModel): ChatClient {
-    return ChatClient.builder(anthropicChatModel).build()
-  }
 
   @Bean
   fun aiChatClients(anthropicChatModel: AnthropicChatModel): AiChatClients {

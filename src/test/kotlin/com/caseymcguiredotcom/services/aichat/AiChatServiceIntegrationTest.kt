@@ -7,6 +7,8 @@ import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
@@ -14,9 +16,13 @@ import com.caseymcguiredotcom.services.SessionService
 import entkt.runtime.result.EntMutationPrivacyDeniedException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
-import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.messages.MessageType
+import org.springframework.ai.google.genai.GoogleGenAiChatOptions
+import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.Instant
 import java.util.UUID
@@ -28,8 +34,20 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
 
-  private val chatModel = FakeChatModel()
-  private val aiChatService = AiChatService(ChatClient.builder(chatModel).build(), entClient, sessionService)
+  private val chatModel = FakeChatModel(defaultOptions = AnthropicChatOptions.builder().build())
+  private val geminiModel = FakeChatModel(listOf("from Gemini"), GoogleGenAiChatOptions.builder().build())
+  private val aiChatService = AiChatService(
+    AiChatClients(
+      mapOf(
+        AiChatProvider.CLAUDE to chatModel,
+        AiChatProvider.GEMINI to geminiModel,
+      )
+    ),
+    entClient,
+    sessionService,
+  )
+
+  private val sonnet = AiChatModelChoice(AiChatModel.CLAUDE_SONNET_5_6, effort = null)
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
@@ -37,7 +55,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   fun `starts a conversation titled with the first message and saves both messages`() {
     val admin = testUsers.logInAsAdmin()
 
-    val result = aiChatService.sendMessage(conversationId = null, message = "Hello")
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
 
     val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
     assertThat(chat.userId).isEqualTo(admin.id)
@@ -54,7 +72,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     testUsers.logInAsAdmin()
     val longMessage = "a".repeat(81)
 
-    val result = aiChatService.sendMessage(conversationId = null, message = longMessage)
+    val result = aiChatService.sendMessage(conversationId = null, message = longMessage, sonnet)
 
     val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
     assertThat(chat.title).isEqualTo("a".repeat(80))
@@ -64,9 +82,9 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   @Test
   fun `continues a conversation and replays its history to the model`() {
     testUsers.logInAsAdmin()
-    val conversationId = aiChatService.sendMessage(conversationId = null, message = "first").conversationId
+    val conversationId = aiChatService.sendMessage(conversationId = null, message = "first", sonnet).conversationId
 
-    val result = aiChatService.sendMessage(conversationId = conversationId, message = "second")
+    val result = aiChatService.sendMessage(conversationId = conversationId, message = "second", sonnet)
 
     assertThat(result.conversationId).isEqualTo(conversationId)
     assertThat(chatModel.prompts.last().instructions.map { it.messageType to it.text }).containsExactly(
@@ -80,11 +98,92 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `asks the chosen model's provider for that model at that effort`() {
+    testUsers.logInAsAdmin()
+    val carbonAtHigh = AiChatModelChoice(AiChatModel.GEMINI_4_CARBON, effort = "high")
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello", carbonAtHigh)
+
+    val options = geminiModel.prompts.single().options as GoogleGenAiChatOptions
+    assertThat(options.model).isEqualTo("gemini-4-carbon")
+    assertThat(options.thinkingLevel).isEqualTo(GoogleGenAiThinkingLevel.HIGH)
+    assertThat(result.assistantMessage.content).isEqualTo("from Gemini")
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `sends no effort when the model's default is wanted`() {
+    testUsers.logInAsAdmin()
+
+    aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    val options = chatModel.prompts.single().options as AnthropicChatOptions
+    assertThat(options.model).isEqualTo("claude-sonnet-5-6")
+    assertThat(options.outputConfig).isNull()
+  }
+
+  @Test
+  fun `records the model and effort on the assistant message only`() {
+    testUsers.logInAsAdmin()
+    val fableAtMax = AiChatModelChoice(AiChatModel.CLAUDE_FABLE_5_2, effort = "max")
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello", fableAtMax)
+
+    assertThat(result.assistantMessage.model).isEqualTo(AiChatModel.CLAUDE_FABLE_5_2)
+    assertThat(result.assistantMessage.effort).isEqualTo("max")
+    assertThat(result.userMessage.model).isNull()
+    assertThat(result.userMessage.effort).isNull()
+  }
+
+  @Test
+  fun `refuses a model whose provider is not set up and saves nothing`() {
+    val admin = testUsers.logInAsAdmin()
+    val astra = AiChatModelChoice(AiChatModel.GPT_6_3_ASTRA, effort = null)
+
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello", astra) }
+      .isInstanceOf(AiChatModelNotAvailableException::class.java)
+
+    assertThat(testChats.fetchChatsOf(admin)).isEmpty()
+  }
+
+  @Test
+  fun `a streamed reply uses the chosen model and records it`() {
+    testUsers.logInAsAdmin()
+    val heliumAtMinimal = AiChatModelChoice(AiChatModel.GEMINI_HELIUM, effort = "minimal")
+
+    val events = runBlocking {
+      aiChatService.sendMessageStream(conversationId = null, message = "Hello", heliumAtMinimal).toList()
+    }
+
+    val options = geminiModel.prompts.single().options as GoogleGenAiChatOptions
+    assertThat(options.model).isEqualTo("gemini-helium")
+    assertThat(options.thinkingLevel).isEqualTo(GoogleGenAiThinkingLevel.MINIMAL)
+    val complete = events.last() as ChatStreamEvent.Complete
+    assertThat(complete.assistantMessage.model).isEqualTo(AiChatModel.GEMINI_HELIUM)
+    assertThat(complete.assistantMessage.effort).isEqualTo("minimal")
+    assertThat(complete.userMessage.model).isNull()
+  }
+
+  @Test
+  fun `a stream refuses a model whose provider is not set up and saves nothing`() {
+    val admin = testUsers.logInAsAdmin()
+    val sol = AiChatModelChoice(AiChatModel.GPT_6_2_SOL, effort = null)
+
+    assertThatThrownBy {
+      runBlocking {
+        aiChatService.sendMessageStream(conversationId = null, message = "Hello", sol).toList()
+      }
+    }.isInstanceOf(AiChatModelNotAvailableException::class.java)
+
+    assertThat(testChats.fetchChatsOf(admin)).isEmpty()
+  }
+
+  @Test
   fun `a new message moves the chat's updated-at forward`() {
     val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin, updatedAt = firstMoment)
 
-    aiChatService.sendMessage(conversationId = chat.conversationId.toString(), message = "Hello")
+    aiChatService.sendMessage(conversationId = chat.conversationId.toString(), message = "Hello", sonnet)
 
     assertThat(testChats.findChat(chat.conversationId)!!.updatedAt).isAfter(firstMoment)
   }
@@ -94,7 +193,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
     testUsers.logInAsAdmin()
 
-    assertThatThrownBy { aiChatService.sendMessage(otherUsersChat.conversationId.toString(), "Hello") }
+    assertThatThrownBy { aiChatService.sendMessage(otherUsersChat.conversationId.toString(), "Hello", sonnet) }
       .isInstanceOf(EntityNotFoundException::class.java)
     assertThat(testChats.fetchMessages(otherUsersChat)).isEmpty()
     assertThat(chatModel.prompts).isEmpty()
@@ -104,14 +203,14 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   fun `refuses a conversation that does not exist`() {
     testUsers.logInAsAdmin()
 
-    assertThatThrownBy { aiChatService.sendMessage(UUID.randomUUID().toString(), "Hello") }
+    assertThatThrownBy { aiChatService.sendMessage(UUID.randomUUID().toString(), "Hello", sonnet) }
       .isInstanceOf(EntityNotFoundException::class.java)
     assertThat(chatModel.prompts).isEmpty()
   }
 
   @Test
   fun `an anonymous viewer cannot send a message`() {
-    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet) }
       .isInstanceOf(UserNotLoggedInException::class.java)
     assertThat(chatModel.prompts).isEmpty()
   }
@@ -121,7 +220,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val user = testUsers.createUser(role = null)
     testUsers.logInAs(user)
 
-    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello") }
+    assertThatThrownBy { aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet) }
       .isInstanceOf(EntMutationPrivacyDeniedException::class.java)
     assertThat(testChats.fetchChatsOf(user)).isEmpty()
     assertThat(chatModel.prompts).isEmpty()
@@ -239,7 +338,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val firstPage = aiChatService.getConversationsForCurrentUser(limit = 2)
     val endOfFirstPage = positionOf(firstPage.last())
 
-    aiChatService.sendMessage(conversationId = middleChat.conversationId.toString(), message = "Hello")
+    aiChatService.sendMessage(conversationId = middleChat.conversationId.toString(), message = "Hello", sonnet)
     val secondPage = aiChatService.getConversationsForCurrentUser(cursor = endOfFirstPage, limit = 2)
 
     assertThat(firstPage).containsExactly(newestChat, middleChat)

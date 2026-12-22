@@ -4,6 +4,10 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeChatModel
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6Input
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraInput
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6Input
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageChunkEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageCompleteEvent
@@ -37,20 +41,22 @@ import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.InvalidCursorException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.services.aichat.AiChatClients
 import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
-import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.messages.MessageType
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.Instant
 import java.util.UUID
 
@@ -61,13 +67,17 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val applicationContext: ApplicationContext,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
+  private val jdbcTemplate: JdbcTemplate,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel()
   private val chatDataFetcher = ChatDataFetcher(
-    AiChatService(ChatClient.builder(chatModel).build(), entClient, sessionService),
+    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), entClient, sessionService),
     cursorService,
   )
+
+  private val sonnet = AiChatModelInput(claudeSonnet5_6 = ClaudeSonnet5_6Input())
+  private val astra = AiChatModelInput(gpt6_3Astra = Gpt6_3AstraInput())
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
@@ -75,7 +85,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   fun `sendMessage returns the conversation and both messages`() {
     testUsers.logInAsAdmin()
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello") as SuccessfulChatResponse
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet) as SuccessfulChatResponse
 
     assertThat(testChats.findChat(UUID.fromString(response.conversationId))).isNotNull
     assertThat(response.userMessageEdge.node.role).isEqualTo(AiMessageRole.USER)
@@ -88,7 +98,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   fun `a message's created-at is UTC text`() {
     testUsers.logInAsAdmin()
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello") as SuccessfulChatResponse
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet) as SuccessfulChatResponse
 
     val createdAt = response.userMessageEdge.node.createdAt
     assertThat(createdAt).endsWith("Z")
@@ -97,7 +107,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
   @Test
   fun `sendMessage tells an anonymous viewer to log in`() {
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello")
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet)
 
     assertThat(response).isEqualTo(
       FailedChatResponse(
@@ -112,16 +122,47 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
     testUsers.logInAsAdmin()
 
-    val response = chatDataFetcher.sendMessage(otherUsersChat.conversationId.toString(), "Hello")
+    val response = chatDataFetcher.sendMessage(otherUsersChat.conversationId.toString(), "Hello", sonnet)
 
     assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.CONVERSATION_NOT_FOUND)
+  }
+
+  @Test
+  fun `sendMessage reports a model whose provider is not set up as not available`() {
+    val admin = testUsers.logInAsAdmin()
+
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", astra)
+
+    assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.MODEL_NOT_AVAILABLE)
+    assertThat(testChats.fetchChatsOf(admin)).isEmpty()
+  }
+
+  @Test
+  fun `sendMessage records the chosen model on the assistant message`() {
+    testUsers.logInAsAdmin()
+    val opusAtHigh = AiChatModelInput(claudeOpus5_6 = ClaudeOpus5_6Input(effort = ClaudeOpus5_6Effort.HIGH))
+
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", opusAtHigh)
+
+    val assistantMessage = (response as SuccessfulChatResponse).assistantMessageEdge.node
+    assertThat(assistantMessage.model).isEqualTo(ClaudeOpus5_6MessageModel(effort = ClaudeOpus5_6Effort.HIGH))
+  }
+
+  @Test
+  fun `the stream reports a model whose provider is not set up as not available`() {
+    val admin = testUsers.logInAsAdmin()
+
+    val events = collectStream(conversationId = null, message = "Hello", model = astra)
+
+    assertThat((events.single() as AiMessageErrorEvent).errorCode).isEqualTo(ChatErrorCode.MODEL_NOT_AVAILABLE)
+    assertThat(testChats.fetchChatsOf(admin)).isEmpty()
   }
 
   @Test
   fun `sendMessage reports an unknown error to a user who is not an admin`() {
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello")
+    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet)
 
     assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.UNKNOWN)
   }
@@ -184,7 +225,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val firstPage = chatDataFetcher.getAiChatConversations(first = 2, after = null, last = null, before = null)
 
-    chatDataFetcher.sendMessage(conversationId = middleChat.publicId(), message = "Hello")
+    chatDataFetcher.sendMessage(conversationId = middleChat.publicId(), message = "Hello", sonnet)
     val secondPage = chatDataFetcher.getAiChatConversations(
       first = 2,
       after = firstPage.pageInfo.endCursor,
@@ -307,7 +348,8 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   fun `a stored effort the model does not accept is an error`() {
     val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
-    testChats.createAssistantMessage(chat, "Hi", AiChatModel.GEMINI_4_CARBON, effort = "minimal")
+    val message = testChats.createAssistantMessage(chat, "Hi", AiChatModel.GEMINI_4_CARBON, effort = "low")
+    jdbcTemplate.update("UPDATE ai_chat_message SET effort = 'minimal' WHERE id = ?", message.id)
 
     assertThatThrownBy { fetchMessages(chat) }
       .isInstanceOf(IllegalStateException::class.java)
@@ -416,8 +458,12 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     assertThat(testChats.fetchMessages(otherUsersChat)).isEmpty()
   }
 
-  private fun collectStream(conversationId: String?, message: String): List<AiMessageStreamEvent> {
-    return chatDataFetcher.sendMessageStream(conversationId, message)
+  private fun collectStream(
+    conversationId: String?,
+    message: String,
+    model: AiChatModelInput = sonnet,
+  ): List<AiMessageStreamEvent> {
+    return chatDataFetcher.sendMessageStream(conversationId, message, model)
       .collectList()
       .block()!!
   }

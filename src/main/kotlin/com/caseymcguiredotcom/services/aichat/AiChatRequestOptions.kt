@@ -1,0 +1,50 @@
+package com.caseymcguiredotcom.services.aichat
+
+import com.anthropic.models.messages.OutputConfig
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
+import org.springframework.ai.anthropic.AnthropicChatOptions
+import org.springframework.ai.chat.prompt.ChatOptions
+import org.springframework.ai.google.genai.GoogleGenAiChatOptions
+import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
+import org.springframework.ai.openai.OpenAiChatOptions
+
+fun buildRequestOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
+  return when (choice.model.provider) {
+    AiChatProvider.CLAUDE -> buildClaudeOptions(choice)
+    AiChatProvider.CHATGPT -> buildChatGptOptions(choice)
+    AiChatProvider.GEMINI -> buildGeminiOptions(choice)
+  }
+}
+
+private fun buildClaudeOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
+  val options = AnthropicChatOptions.builder()
+    .model(choice.model.providerModelId)
+
+  if (choice.effort != null) {
+    options.effort(OutputConfig.Effort.of(choice.effort))
+  }
+
+  return options
+}
+
+private fun buildChatGptOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
+  val options = OpenAiChatOptions.builder()
+    .model(choice.model.providerModelId)
+
+  if (choice.effort != null) {
+    options.reasoningEffort(choice.effort)
+  }
+
+  return options
+}
+
+private fun buildGeminiOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
+  val options = GoogleGenAiChatOptions.builder()
+    .model(choice.model.providerModelId)
+
+  if (choice.effort != null) {
+    options.thinkingLevel(GoogleGenAiThinkingLevel.valueOf(choice.effort.uppercase()))
+  }
+
+  return options
+}

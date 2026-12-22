@@ -29,27 +29,29 @@ private const val MAX_TITLE_LENGTH = 80
 
 @Service
 class AiChatService(
-  private val chatClient: ChatClient,
+  private val aiChatClients: AiChatClients,
   private val entClient: EntClient,
   private val sessionService: SessionService,
 ) {
 
-  fun sendMessage(conversationId: String?, message: String): ChatResult {
+  fun sendMessage(conversationId: String?, message: String, modelChoice: AiChatModelChoice): ChatResult {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val viewerContext = sessionService.getViewerContext()
+    val chatClient = getClient(modelChoice)
 
     val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
     val history = fetchHistory(chat, viewerContext)
 
     val reply = chatClient.prompt()
+      .options(buildRequestOptions(modelChoice))
       .messages(history)
       .user(message)
       .call()
       .content() ?: error("AI returned no content")
 
-    val userMessage = appendMessage(chat, AiChatMessageRole.USER, message, viewerContext)
-    val assistantMessage = appendMessage(chat, AiChatMessageRole.ASSISTANT, reply, viewerContext)
+    val userMessage = appendUserMessage(chat, message, viewerContext)
+    val assistantMessage = appendAssistantMessage(chat, reply, modelChoice, viewerContext)
 
     return ChatResult(chat.conversationId.toString(), userMessage, assistantMessage)
   }
@@ -107,14 +109,16 @@ class AiChatService(
   fun sendMessageStream(
     conversationId: String?,
     message: String,
+    modelChoice: AiChatModelChoice,
   ): Flow<ChatStreamEvent> = flow {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val viewerContext = sessionService.getViewerContext()
+    val chatClient = getClient(modelChoice)
 
     val (chat, userMessage) = withSecurityContextOnIo {
       val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
-      chat to appendMessage(chat, AiChatMessageRole.USER, message, viewerContext)
+      chat to appendUserMessage(chat, message, viewerContext)
     }
 
     emit(ChatStreamEvent.Started(chat.conversationId))
@@ -125,6 +129,7 @@ class AiChatService(
 
     val accumulator = StringBuilder()
     chatClient.prompt()
+      .options(buildRequestOptions(modelChoice))
       .messages(history)
       .stream()
       .content()
@@ -135,7 +140,7 @@ class AiChatService(
       }
 
     val assistantMessage = withSecurityContextOnIo {
-      appendMessage(chat, AiChatMessageRole.ASSISTANT, accumulator.toString(), viewerContext)
+      appendAssistantMessage(chat, accumulator.toString(), modelChoice, viewerContext)
     }
     emit(ChatStreamEvent.Complete(chat.conversationId, userMessage, assistantMessage))
   }
@@ -210,10 +215,33 @@ class AiChatService(
       .map { it.toSpringMessage() }
   }
 
+  private fun getClient(modelChoice: AiChatModelChoice): ChatClient {
+    return aiChatClients.findClient(modelChoice.model.provider)
+      ?: throw AiChatModelNotAvailableException(modelChoice.model)
+  }
+
+  private fun appendUserMessage(
+    chat: AiChat,
+    content: String,
+    viewerContext: ViewerContext<AppViewer>,
+  ): AiChatMessage {
+    return appendMessage(chat, AiChatMessageRole.USER, content, modelChoice = null, viewerContext)
+  }
+
+  private fun appendAssistantMessage(
+    chat: AiChat,
+    content: String,
+    modelChoice: AiChatModelChoice,
+    viewerContext: ViewerContext<AppViewer>,
+  ): AiChatMessage {
+    return appendMessage(chat, AiChatMessageRole.ASSISTANT, content, modelChoice, viewerContext)
+  }
+
   private fun appendMessage(
     chat: AiChat,
     role: AiChatMessageRole,
     content: String,
+    modelChoice: AiChatModelChoice?,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChatMessage {
     return entClient
@@ -223,7 +251,10 @@ class AiChatService(
             role = role,
             content = content,
             chatId = chat.id,
-          )
+          ) {
+            model = modelChoice?.model
+            effort = modelChoice?.effort
+          }
           .saveAndLoad(viewerContext)
           .orRollback()
         tx.aiChats

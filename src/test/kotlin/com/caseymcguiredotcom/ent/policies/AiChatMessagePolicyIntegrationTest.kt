@@ -10,7 +10,9 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
 import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
 import entkt.runtime.result.MutationResult
@@ -174,6 +176,70 @@ class AiChatMessagePolicyIntegrationTest @Autowired constructor(
 
     assertRejectedForField(result, "role")
     assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  @Test
+  fun `accepts an assistant message naming a model and an effort that model accepts`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+
+    saveMessageWithModel(chat, AiChatMessageRole.ASSISTANT, AiChatModel.GEMINI_HELIUM, "minimal", admin).getOrThrow()
+
+    val message = testChats.fetchMessages(chat).single()
+    assertThat(message.model).isEqualTo(AiChatModel.GEMINI_HELIUM)
+    assertThat(message.effort).isEqualTo("minimal")
+  }
+
+  @Test
+  fun `rejects a user message that names a model`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+
+    val result = saveMessageWithModel(chat, AiChatMessageRole.USER, AiChatModel.CLAUDE_SONNET_5_6, null, admin)
+
+    assertRejectedForField(result, "model")
+    assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  @Test
+  fun `rejects an effort on a message with no model`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+
+    val result = saveMessageWithModel(chat, AiChatMessageRole.ASSISTANT, model = null, effort = "high", admin)
+
+    assertRejectedForField(result, "effort")
+    assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  @Test
+  fun `rejects an effort the model does not accept`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val chat = testChats.createChat(admin)
+
+    val result = saveMessageWithModel(chat, AiChatMessageRole.ASSISTANT, AiChatModel.GEMINI_4_CARBON, "minimal", admin)
+
+    assertRejectedForField(result, "effort")
+    assertThat(testChats.fetchMessages(chat)).isEmpty()
+  }
+
+  private fun saveMessageWithModel(
+    chat: AiChat,
+    role: AiChatMessageRole,
+    model: AiChatModel?,
+    effort: String?,
+    author: User,
+  ): MutationResult<Unit> {
+    return entClient.aiChatMessages
+      .create(
+        role = role,
+        content = "hello",
+        chatId = chat.id,
+      ) {
+        this.model = model
+        this.effort = effort
+      }
+      .save(testUsers.viewerContextFor(author))
   }
 
   private fun saveMessageIn(
