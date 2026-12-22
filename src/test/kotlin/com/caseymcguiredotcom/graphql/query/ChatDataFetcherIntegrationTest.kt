@@ -13,11 +13,30 @@ import com.caseymcguiredotcom.codegen.graphql.types.AiMessageRole
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageStartedEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageStreamEvent
 import com.caseymcguiredotcom.codegen.graphql.types.ChatErrorCode
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeHaiku5_5Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeHaiku5_5MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraReasoningEffort
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4CarbonMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4CarbonThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4NeonMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4NeonThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolReasoningEffort
 import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.lib.exceptions.InvalidCursorException
 import com.caseymcguiredotcom.services.CursorService
@@ -242,6 +261,69 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     assertThat(firstPage.pageInfo.hasNextPage).isTrue()
     assertThat(secondPage.edges.map { it.node.id }).containsExactly(thirdMessage.id.toString())
     assertThat(secondPage.pageInfo.hasNextPage).isFalse()
+  }
+
+  @Test
+  fun `an assistant message says which model wrote it and at what effort`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createAssistantMessage(chat, "Two", AiChatModel.GPT_6_2_SOL, effort = "low")
+    testChats.createAssistantMessage(chat, "Six", AiChatModel.CLAUDE_FABLE_5_2, effort = "xhigh")
+    testChats.createAssistantMessage(chat, "Seven", AiChatModel.GPT_6_3_ASTRA, effort = "medium")
+    testChats.createAssistantMessage(chat, "Eight", AiChatModel.CLAUDE_OPUS_5_6, effort = "max")
+    testChats.createAssistantMessage(chat, "Nine", AiChatModel.CLAUDE_SONNET_5_6, effort = "high")
+    testChats.createAssistantMessage(chat, "Ten", AiChatModel.CLAUDE_HAIKU_5_5, effort = "low")
+    testChats.createAssistantMessage(chat, "Three", AiChatModel.GEMINI_4_CARBON, effort = "high")
+    testChats.createAssistantMessage(chat, "Four", AiChatModel.GEMINI_4_NEON, effort = "low")
+    testChats.createAssistantMessage(chat, "Five", AiChatModel.GEMINI_HELIUM, effort = "minimal")
+
+    val models = fetchMessages(chat).edges.map { it.node.model }
+
+    assertThat(models).containsExactly(
+      Gpt6_2SolMessageModel(reasoningEffort = Gpt6_2SolReasoningEffort.LOW),
+      ClaudeFable5_2MessageModel(effort = ClaudeFable5_2Effort.XHIGH),
+      Gpt6_3AstraMessageModel(reasoningEffort = Gpt6_3AstraReasoningEffort.MEDIUM),
+      ClaudeOpus5_6MessageModel(effort = ClaudeOpus5_6Effort.MAX),
+      ClaudeSonnet5_6MessageModel(effort = ClaudeSonnet5_6Effort.HIGH),
+      ClaudeHaiku5_5MessageModel(effort = ClaudeHaiku5_5Effort.LOW),
+      Gemini4CarbonMessageModel(thinkingLevel = Gemini4CarbonThinkingLevel.HIGH),
+      Gemini4NeonMessageModel(thinkingLevel = Gemini4NeonThinkingLevel.LOW),
+      GeminiHeliumMessageModel(thinkingLevel = GeminiHeliumThinkingLevel.MINIMAL),
+    )
+  }
+
+  @Test
+  fun `an assistant message written at the default effort has no effort`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createAssistantMessage(chat, "Hi", AiChatModel.CLAUDE_SONNET_5_6, effort = null)
+
+    val model = fetchMessages(chat).edges.single().node.model
+
+    assertThat(model).isEqualTo(ClaudeSonnet5_6MessageModel(effort = null))
+  }
+
+  @Test
+  fun `a stored effort the model does not accept is an error`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createAssistantMessage(chat, "Hi", AiChatModel.GEMINI_4_CARBON, effort = "minimal")
+
+    assertThatThrownBy { fetchMessages(chat) }
+      .isInstanceOf(IllegalStateException::class.java)
+      .hasMessageContaining("minimal")
+  }
+
+  @Test
+  fun `a message with no recorded model has no model`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createMessage(chat, AiChatMessageRole.USER, "Hello")
+    testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "Hi")
+
+    val models = fetchMessages(chat).edges.map { it.node.model }
+
+    assertThat(models).containsExactly(null, null)
   }
 
   @Test

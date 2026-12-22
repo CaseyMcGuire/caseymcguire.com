@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d1cc46eae22a5757be40d2c5d21ff651>>
+ * @generated SignedSource<<3c9a24d7191d048bf123fcf713e936ff>>
  * @lightSyntaxTransform
  */
 
@@ -9,11 +9,139 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "NOT_LOGGED_IN" | "UNKNOWN" | "%future added value";
+export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "MODEL_NOT_AVAILABLE" | "NOT_LOGGED_IN" | "UNKNOWN" | "%future added value";
+export type ClaudeFable5_2Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
+export type ClaudeHaiku5_5Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
+export type ClaudeOpus5_6Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
+export type ClaudeSonnet5_6Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
+export type Gemini4CarbonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future added value";
+export type Gemini4NeonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future added value";
+export type GeminiHeliumThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "MINIMAL" | "%future added value";
+export type Gpt6_2SolReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
+export type Gpt6_3AstraReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
+export type AiChatModelInput = {
+  claudeFable5_2: ClaudeFable5_2Input;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6: ClaudeOpus5_6Input;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6: ClaudeSonnet5_6Input;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5: ClaudeHaiku5_5Input;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol: Gpt6_2SolInput;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra: Gpt6_3AstraInput;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon: Gemini4CarbonInput;
+  gemini4Neon?: never;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon: Gemini4NeonInput;
+  geminiHelium?: never;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+} | {
+  claudeFable5_2?: never;
+  claudeHaiku5_5?: never;
+  claudeOpus5_6?: never;
+  claudeSonnet5_6?: never;
+  gemini4Carbon?: never;
+  gemini4Neon?: never;
+  geminiHelium: GeminiHeliumInput;
+  gpt6_2Sol?: never;
+  gpt6_3Astra?: never;
+};
+export type ClaudeFable5_2Input = {
+  effort?: ClaudeFable5_2Effort | null | undefined;
+};
+export type ClaudeOpus5_6Input = {
+  effort?: ClaudeOpus5_6Effort | null | undefined;
+};
+export type ClaudeSonnet5_6Input = {
+  effort?: ClaudeSonnet5_6Effort | null | undefined;
+};
+export type ClaudeHaiku5_5Input = {
+  effort?: ClaudeHaiku5_5Effort | null | undefined;
+};
+export type Gpt6_2SolInput = {
+  reasoningEffort?: Gpt6_2SolReasoningEffort | null | undefined;
+};
+export type Gpt6_3AstraInput = {
+  reasoningEffort?: Gpt6_3AstraReasoningEffort | null | undefined;
+};
+export type Gemini4CarbonInput = {
+  thinkingLevel?: Gemini4CarbonThinkingLevel | null | undefined;
+};
+export type Gemini4NeonInput = {
+  thinkingLevel?: Gemini4NeonThinkingLevel | null | undefined;
+};
+export type GeminiHeliumInput = {
+  thinkingLevel?: GeminiHeliumThinkingLevel | null | undefined;
+};
 export type AiChatConversationSendMessageSubscription$variables = {
   connections: ReadonlyArray<string>;
   conversationId?: string | null | undefined;
   message: string;
+  model: AiChatModelInput;
 };
 export type AiChatConversationSendMessageSubscription$data = {
   readonly sendMessage: {
@@ -70,7 +198,12 @@ v2 = {
   "kind": "LocalArgument",
   "name": "message"
 },
-v3 = [
+v3 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "model"
+},
+v4 = [
   {
     "kind": "Variable",
     "name": "conversationId",
@@ -80,31 +213,36 @@ v3 = [
     "kind": "Variable",
     "name": "message",
     "variableName": "message"
+  },
+  {
+    "kind": "Variable",
+    "name": "model",
+    "variableName": "model"
   }
 ],
-v4 = {
+v5 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "__typename",
   "storageKey": null
 },
-v5 = {
+v6 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "conversationId",
   "storageKey": null
 },
-v6 = {
+v7 = {
   "kind": "InlineFragment",
   "selections": [
-    (v5/*:: as any*/)
+    (v6/*:: as any*/)
   ],
   "type": "AiMessageStartedEvent",
   "abstractKey": null
 },
-v7 = {
+v8 = {
   "kind": "InlineFragment",
   "selections": [
     {
@@ -118,22 +256,22 @@ v7 = {
   "type": "AiMessageChunkEvent",
   "abstractKey": null
 },
-v8 = {
+v9 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "cursor",
   "storageKey": null
 },
-v9 = {
+v10 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "id",
   "storageKey": null
 },
-v10 = [
-  (v8/*:: as any*/),
+v11 = [
+  (v9/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -142,7 +280,7 @@ v10 = [
     "name": "node",
     "plural": false,
     "selections": [
-      (v9/*:: as any*/),
+      (v10/*:: as any*/),
       {
         "args": null,
         "kind": "FragmentSpread",
@@ -152,7 +290,7 @@ v10 = [
     "storageKey": null
   }
 ],
-v11 = {
+v12 = {
   "kind": "InlineFragment",
   "selections": [
     {
@@ -173,8 +311,8 @@ v11 = {
   "type": "AiMessageErrorEvent",
   "abstractKey": null
 },
-v12 = [
-  (v8/*:: as any*/),
+v13 = [
+  (v9/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -183,7 +321,7 @@ v12 = [
     "name": "node",
     "plural": false,
     "selections": [
-      (v9/*:: as any*/),
+      (v10/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -202,7 +340,7 @@ v12 = [
     "storageKey": null
   }
 ],
-v13 = [
+v14 = [
   {
     "kind": "Variable",
     "name": "connections",
@@ -214,7 +352,8 @@ return {
     "argumentDefinitions": [
       (v0/*:: as any*/),
       (v1/*:: as any*/),
-      (v2/*:: as any*/)
+      (v2/*:: as any*/),
+      (v3/*:: as any*/)
     ],
     "kind": "Fragment",
     "metadata": null,
@@ -222,19 +361,19 @@ return {
     "selections": [
       {
         "alias": null,
-        "args": (v3/*:: as any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "sendMessage",
         "plural": false,
         "selections": [
-          (v4/*:: as any*/),
-          (v6/*:: as any*/),
+          (v5/*:: as any*/),
           (v7/*:: as any*/),
+          (v8/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
-              (v5/*:: as any*/),
+              (v6/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -242,7 +381,7 @@ return {
                 "kind": "LinkedField",
                 "name": "userMessageEdge",
                 "plural": false,
-                "selections": (v10/*:: as any*/),
+                "selections": (v11/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -252,14 +391,14 @@ return {
                 "kind": "LinkedField",
                 "name": "assistantMessageEdge",
                 "plural": false,
-                "selections": (v10/*:: as any*/),
+                "selections": (v11/*:: as any*/),
                 "storageKey": null
               }
             ],
             "type": "AiMessageCompleteEvent",
             "abstractKey": null
           },
-          (v11/*:: as any*/)
+          (v12/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -272,6 +411,7 @@ return {
     "argumentDefinitions": [
       (v1/*:: as any*/),
       (v2/*:: as any*/),
+      (v3/*:: as any*/),
       (v0/*:: as any*/)
     ],
     "kind": "Operation",
@@ -279,19 +419,19 @@ return {
     "selections": [
       {
         "alias": null,
-        "args": (v3/*:: as any*/),
+        "args": (v4/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "sendMessage",
         "plural": false,
         "selections": [
-          (v4/*:: as any*/),
-          (v6/*:: as any*/),
+          (v5/*:: as any*/),
           (v7/*:: as any*/),
+          (v8/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
-              (v5/*:: as any*/),
+              (v6/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -299,7 +439,7 @@ return {
                 "kind": "LinkedField",
                 "name": "userMessageEdge",
                 "plural": false,
-                "selections": (v12/*:: as any*/),
+                "selections": (v13/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -310,7 +450,7 @@ return {
                 "key": "",
                 "kind": "LinkedHandle",
                 "name": "userMessageEdge",
-                "handleArgs": (v13/*:: as any*/)
+                "handleArgs": (v14/*:: as any*/)
               },
               {
                 "alias": null,
@@ -319,7 +459,7 @@ return {
                 "kind": "LinkedField",
                 "name": "assistantMessageEdge",
                 "plural": false,
-                "selections": (v12/*:: as any*/),
+                "selections": (v13/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -330,29 +470,29 @@ return {
                 "key": "",
                 "kind": "LinkedHandle",
                 "name": "assistantMessageEdge",
-                "handleArgs": (v13/*:: as any*/)
+                "handleArgs": (v14/*:: as any*/)
               }
             ],
             "type": "AiMessageCompleteEvent",
             "abstractKey": null
           },
-          (v11/*:: as any*/)
+          (v12/*:: as any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "0ae3e0a836b08cc9c1b71b4ea971930e",
+    "cacheID": "28b9b7bcd4252a085f778b58af4bd0b8",
     "id": null,
     "metadata": {},
     "name": "AiChatConversationSendMessageSubscription",
     "operationKind": "subscription",
-    "text": "subscription AiChatConversationSendMessageSubscription(\n  $conversationId: ID\n  $message: String!\n) {\n  sendMessage(conversationId: $conversationId, message: $message) {\n    __typename\n    ... on AiMessageStartedEvent {\n      conversationId\n    }\n    ... on AiMessageChunkEvent {\n      delta\n    }\n    ... on AiMessageCompleteEvent {\n      conversationId\n      userMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n      assistantMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n    }\n    ... on AiMessageErrorEvent {\n      errorCode\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n}\n"
+    "text": "subscription AiChatConversationSendMessageSubscription(\n  $conversationId: ID\n  $message: String!\n  $model: AiChatModelInput!\n) {\n  sendMessage(conversationId: $conversationId, message: $message, model: $model) {\n    __typename\n    ... on AiMessageStartedEvent {\n      conversationId\n    }\n    ... on AiMessageChunkEvent {\n      delta\n    }\n    ... on AiMessageCompleteEvent {\n      conversationId\n      userMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n      assistantMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n    }\n    ... on AiMessageErrorEvent {\n      errorCode\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n}\n"
   }
 };
 })();
 
-(node as any).hash = "0443938ea0d94dd375038ad298a065b4";
+(node as any).hash = "7a533cde162bf49cea1e24c025faed50";
 
 export default node;

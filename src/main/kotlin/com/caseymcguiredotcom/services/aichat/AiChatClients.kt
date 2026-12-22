@@ -1,5 +1,7 @@
 package com.caseymcguiredotcom.services.aichat
 
+import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.chat.model.ChatModel
 
@@ -10,8 +12,8 @@ class AiChatClients(
     ChatClient.builder(entry.value).build()
   }
 
-  fun getAvailableProviders(): List<AiChatProvider> {
-    return AiChatProvider.entries.filter { it in clients }
+  fun getAvailableModels(): List<AiChatModel> {
+    return AiChatModel.entries.filter { it.provider in clients }
   }
 
   fun findClient(provider: AiChatProvider): ChatClient? {

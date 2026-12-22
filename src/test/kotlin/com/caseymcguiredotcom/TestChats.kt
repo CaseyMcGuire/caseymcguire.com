@@ -5,6 +5,7 @@ import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
 import entkt.runtime.privacy.ViewerContext
 import java.time.Instant
 import java.util.UUID
@@ -40,6 +41,25 @@ class TestChats(
         content = content,
         chatId = chat.id,
       )
+      .saveAndLoad(setupContext)
+      .getOrThrow()
+  }
+
+  fun createAssistantMessage(
+    chat: AiChat,
+    content: String,
+    model: AiChatModel,
+    effort: String?,
+  ): AiChatMessage {
+    return entClient.aiChatMessages
+      .create(
+        role = AiChatMessageRole.ASSISTANT,
+        content = content,
+        chatId = chat.id,
+      ) {
+        this.model = model
+        this.effort = effort
+      }
       .saveAndLoad(setupContext)
       .getOrThrow()
   }

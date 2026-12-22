@@ -1,0 +1,175 @@
+input AiChatModelInput @oneOf {
+  claudeFable5_2: ClaudeFable5_2Input
+  claudeOpus5_6: ClaudeOpus5_6Input
+  claudeSonnet5_6: ClaudeSonnet5_6Input
+  claudeHaiku5_5: ClaudeHaiku5_5Input
+  gpt6_2Sol: Gpt6_2SolInput
+  gpt6_3Astra: Gpt6_3AstraInput
+  gemini4Carbon: Gemini4CarbonInput
+  gemini4Neon: Gemini4NeonInput
+  geminiHelium: GeminiHeliumInput
+}
+
+input ClaudeFable5_2Input {
+  effort: ClaudeFable5_2Effort # null to use the model's default
+}
+
+enum ClaudeFable5_2Effort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+  MAX
+}
+
+input ClaudeOpus5_6Input {
+  effort: ClaudeOpus5_6Effort # null to use the model's default
+}
+
+enum ClaudeOpus5_6Effort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+  MAX
+}
+
+input ClaudeSonnet5_6Input {
+  effort: ClaudeSonnet5_6Effort # null to use the model's default
+}
+
+enum ClaudeSonnet5_6Effort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+  MAX
+}
+
+input ClaudeHaiku5_5Input {
+  effort: ClaudeHaiku5_5Effort # null to use the model's default
+}
+
+enum ClaudeHaiku5_5Effort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+  MAX
+}
+
+input Gpt6_2SolInput {
+  reasoningEffort: Gpt6_2SolReasoningEffort # null to use the model's default
+}
+
+enum Gpt6_2SolReasoningEffort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+}
+
+input Gpt6_3AstraInput {
+  reasoningEffort: Gpt6_3AstraReasoningEffort # null to use the model's default
+}
+
+enum Gpt6_3AstraReasoningEffort {
+  LOW
+  MEDIUM
+  HIGH
+  XHIGH
+}
+
+input Gemini4CarbonInput {
+  thinkingLevel: Gemini4CarbonThinkingLevel # null to use the model's default
+}
+
+enum Gemini4CarbonThinkingLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+input Gemini4NeonInput {
+  thinkingLevel: Gemini4NeonThinkingLevel # null to use the model's default
+}
+
+enum Gemini4NeonThinkingLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+input GeminiHeliumInput {
+  thinkingLevel: GeminiHeliumThinkingLevel # null to use the model's default
+}
+
+enum GeminiHeliumThinkingLevel {
+  MINIMAL
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AiChatModel {
+  CLAUDE_FABLE_5_2
+  CLAUDE_OPUS_5_6
+  CLAUDE_SONNET_5_6
+  CLAUDE_HAIKU_5_5
+  GPT_6_2_SOL
+  GPT_6_3_ASTRA
+  GEMINI_4_CARBON
+  GEMINI_4_NEON
+  GEMINI_HELIUM
+}
+
+extend type Query {
+  availableAiChatModels: [AiChatModel!]!
+}
+
+union AiMessageModel =
+    ClaudeFable5_2MessageModel
+  | ClaudeOpus5_6MessageModel
+  | ClaudeSonnet5_6MessageModel
+  | ClaudeHaiku5_5MessageModel
+  | Gpt6_2SolMessageModel
+  | Gpt6_3AstraMessageModel
+  | Gemini4CarbonMessageModel
+  | Gemini4NeonMessageModel
+  | GeminiHeliumMessageModel
+
+type ClaudeFable5_2MessageModel {
+  effort: ClaudeFable5_2Effort # null when the model's default was used
+}
+
+type ClaudeOpus5_6MessageModel {
+  effort: ClaudeOpus5_6Effort # null when the model's default was used
+}
+
+type ClaudeSonnet5_6MessageModel {
+  effort: ClaudeSonnet5_6Effort # null when the model's default was used
+}
+
+type ClaudeHaiku5_5MessageModel {
+  effort: ClaudeHaiku5_5Effort # null when the model's default was used
+}
+
+type Gpt6_3AstraMessageModel {
+  reasoningEffort: Gpt6_3AstraReasoningEffort # null when the model's default was used
+}
+
+type Gpt6_2SolMessageModel {
+  reasoningEffort: Gpt6_2SolReasoningEffort # null when the model's default was used
+}
+
+type Gemini4CarbonMessageModel {
+  thinkingLevel: Gemini4CarbonThinkingLevel # null when the model's default was used
+}
+
+type Gemini4NeonMessageModel {
+  thinkingLevel: Gemini4NeonThinkingLevel # null when the model's default was used
+}
+
+type GeminiHeliumMessageModel {
+  thinkingLevel: GeminiHeliumThinkingLevel # null when the model's default was used
+}

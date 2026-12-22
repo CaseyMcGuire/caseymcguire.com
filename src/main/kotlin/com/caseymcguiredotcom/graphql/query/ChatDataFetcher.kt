@@ -34,6 +34,26 @@ import com.caseymcguiredotcom.services.aichat.ChatStreamEvent
 import com.netflix.graphql.dgs.DgsSubscription
 import com.netflix.graphql.dgs.InputArgument
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.codegen.graphql.types.AiMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeHaiku5_5Effort
+import com.caseymcguiredotcom.codegen.graphql.types.ClaudeHaiku5_5MessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraReasoningEffort
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4CarbonMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4CarbonThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4NeonMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gemini4NeonThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumThinkingLevel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolMessageModel
+import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolReasoningEffort
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactor.asFlux
@@ -247,7 +267,51 @@ class ChatDataFetcher(
     role = role.toGqlRole(),
     content = content,
     createdAt = createdAt.toString(),
+    model = toGqlAiMessageModel(),
   )
+
+  private fun AiChatMessage.toGqlAiMessageModel(): AiMessageModel? {
+    val model = model ?: return null
+
+    return when (model) {
+      AiChatModel.CLAUDE_FABLE_5_2 -> ClaudeFable5_2MessageModel(
+        effort = parseStoredEffort<ClaudeFable5_2Effort>(effort),
+      )
+      AiChatModel.CLAUDE_OPUS_5_6 -> ClaudeOpus5_6MessageModel(
+        effort = parseStoredEffort<ClaudeOpus5_6Effort>(effort),
+      )
+      AiChatModel.CLAUDE_SONNET_5_6 -> ClaudeSonnet5_6MessageModel(
+        effort = parseStoredEffort<ClaudeSonnet5_6Effort>(effort),
+      )
+      AiChatModel.CLAUDE_HAIKU_5_5 -> ClaudeHaiku5_5MessageModel(
+        effort = parseStoredEffort<ClaudeHaiku5_5Effort>(effort),
+      )
+      AiChatModel.GPT_6_3_ASTRA -> Gpt6_3AstraMessageModel(
+        reasoningEffort = parseStoredEffort<Gpt6_3AstraReasoningEffort>(effort),
+      )
+      AiChatModel.GPT_6_2_SOL -> Gpt6_2SolMessageModel(
+        reasoningEffort = parseStoredEffort<Gpt6_2SolReasoningEffort>(effort),
+      )
+      AiChatModel.GEMINI_4_CARBON -> Gemini4CarbonMessageModel(
+        thinkingLevel = parseStoredEffort<Gemini4CarbonThinkingLevel>(effort),
+      )
+      AiChatModel.GEMINI_4_NEON -> Gemini4NeonMessageModel(
+        thinkingLevel = parseStoredEffort<Gemini4NeonThinkingLevel>(effort),
+      )
+      AiChatModel.GEMINI_HELIUM -> GeminiHeliumMessageModel(
+        thinkingLevel = parseStoredEffort<GeminiHeliumThinkingLevel>(effort),
+      )
+    }
+  }
+
+  private inline fun <reified Effort : Enum<Effort>> parseStoredEffort(storedEffort: String?): Effort? {
+    if (storedEffort == null) {
+      return null
+    }
+
+    return enumValues<Effort>().find { it.name.lowercase() == storedEffort }
+      ?: error("Stored effort \"$storedEffort\" is not a ${Effort::class.simpleName}")
+  }
 
   private fun AiChatMessage.toAiMessageEdge(): AiMessageEdge = AiMessageEdge(
     node = toGqlAiMessage(),

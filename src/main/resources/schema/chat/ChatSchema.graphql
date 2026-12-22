@@ -47,6 +47,7 @@ type AiMessage {
   role: AiMessageRole!
   content: String!
   createdAt: String!
+  model: AiMessageModel # null on messages the AI did not write and on ones written before this was recorded
 }
 
 enum AiMessageRole {

@@ -2,6 +2,7 @@ type Subscription {
   sendMessage(
     conversationId: ID, # null if this is a new chat
     message: String!
+    model: AiChatModelInput!
   ): AiMessageStreamEvent!
 }
 

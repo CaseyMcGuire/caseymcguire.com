@@ -1,5 +1,7 @@
 package com.caseymcguiredotcom.services.aichat
 
+import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.FakeChatModel
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -7,7 +9,7 @@ import org.junit.jupiter.api.Test
 class AiChatClientsTest {
 
   @Test
-  fun `only the providers that were given a chat model are available`() {
+  fun `only the models of providers that were given a chat model are available`() {
     val clients = AiChatClients(
       mapOf(
         AiChatProvider.GEMINI to FakeChatModel(),
@@ -15,7 +17,16 @@ class AiChatClientsTest {
       )
     )
 
-    assertThat(clients.getAvailableProviders()).containsExactly(AiChatProvider.CLAUDE, AiChatProvider.GEMINI)
+    assertThat(clients.getAvailableModels())
+      .containsExactly(
+        AiChatModel.CLAUDE_FABLE_5_2,
+        AiChatModel.CLAUDE_OPUS_5_6,
+        AiChatModel.CLAUDE_SONNET_5_6,
+        AiChatModel.CLAUDE_HAIKU_5_5,
+        AiChatModel.GEMINI_4_CARBON,
+        AiChatModel.GEMINI_4_NEON,
+        AiChatModel.GEMINI_HELIUM,
+      )
   }
 
   @Test

@@ -21,6 +21,14 @@ class AiChatMessage : EntSchema(
 
   val content by string("content")
 
+  val model by enum<AiChatModel>("model")
+    .nullable()
+    .comment("The AI model that wrote an assistant message. Null on other messages and on ones written before this was recorded.")
+
+  val effort by string("effort")
+    .nullable()
+    .comment("The effort setting sent to the model with the request, in its provider's own words. Null when the model's default was used.")
+
   val createdAt by instant("created_at")
     .defaultNow()
     .immutable()

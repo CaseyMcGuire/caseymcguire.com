@@ -88,9 +88,10 @@ export default function AiChatConversation(props: Props) {
         subscription AiChatConversationSendMessageSubscription(
           $conversationId: ID,
           $message: String!,
+          $model: AiChatModelInput!,
           $connections: [ID!]!,
         ) {
-          sendMessage(conversationId: $conversationId, message: $message) {
+          sendMessage(conversationId: $conversationId, message: $message, model: $model) {
             __typename
             ... on AiMessageStartedEvent {
               conversationId
@@ -125,6 +126,7 @@ export default function AiChatConversation(props: Props) {
       variables: {
         conversationId: props.conversationId ?? null,
         message: text,
+        model: {claudeSonnet5_6: {}},
         connections,
       },
       onNext: (response) => {
