@@ -51,6 +51,8 @@ dependencies {
   implementation("com.jayway.jsonpath:json-path:3.0.0")
   implementation("org.springframework.boot:spring-boot-starter-webflux")
   implementation("org.springframework.ai:spring-ai-starter-model-anthropic")
+  implementation("org.springframework.ai:spring-ai-openai")
+  implementation("org.springframework.ai:spring-ai-google-genai")
   implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
 
   schemas(project(":ent-schema"))

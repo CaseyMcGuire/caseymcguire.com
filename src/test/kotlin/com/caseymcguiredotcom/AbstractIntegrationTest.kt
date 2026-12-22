@@ -40,8 +40,6 @@ import org.testcontainers.utility.DockerImageName
     // outranks the root file:./application.properties.
     "tmdb_api_key=test",
     "spring.ai.anthropic.api-key=test",
-    "spring.ai.openai.api-key=test",
-    "spring.ai.google.genai.api-key=test",
     "mcp.token=test-mcp-token",
   ]
 )
