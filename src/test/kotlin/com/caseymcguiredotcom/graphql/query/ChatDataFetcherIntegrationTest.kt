@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeChatModel
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatModel as GqlAiChatModel
 import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6Input
 import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraInput
@@ -407,6 +408,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val chat = testChats.findChat(UUID.fromString(started.conversationId))!!
     assertThat(events.filterIsInstance<AiMessageChunkEvent>().map { it.delta }).containsExactly("Hello", " there")
     assertThat(complete.conversationId).isEqualTo(started.conversationId)
+    assertThat(complete.conversation).isEqualTo(AiConversation(id = started.conversationId, title = "Hello"))
     assertThat(complete.userMessageEdge.node.content).isEqualTo("Hello")
     assertThat(complete.assistantMessageEdge.node.content).isEqualTo(chatModel.reply)
     assertThat(testChats.fetchMessages(chat).map { it.role to it.content }).containsExactly(
@@ -466,6 +468,33 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     return chatDataFetcher.sendMessageStream(conversationId, message, model)
       .collectList()
       .block()!!
+  }
+
+  @Test
+  fun `a conversation's last used model is the model of its newest reply`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createAssistantMessage(chat, "One", AiChatModel.CLAUDE_OPUS_5_6, effort = null)
+    testChats.createAssistantMessage(chat, "Two", AiChatModel.GEMINI_4_NEON, effort = "low")
+
+    assertThat(fetchLastUsedModel(chat)).isEqualTo(GqlAiChatModel.GEMINI_4_NEON)
+  }
+
+  @Test
+  fun `a conversation with no reply that records a model has no last used model`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createMessage(chat, AiChatMessageRole.USER, "Hello")
+    testChats.createMessage(chat, AiChatMessageRole.ASSISTANT, "Hi")
+
+    assertThat(fetchLastUsedModel(chat)).isNull()
+  }
+
+  private fun fetchLastUsedModel(chat: AiChat): GqlAiChatModel? {
+    val environment = DataFetchingEnvironmentImpl.newDataFetchingEnvironment()
+      .source(AiConversation(id = chat.publicId(), title = chat.title))
+      .build()
+    return chatDataFetcher.getAiConversationLastUsedModel(DgsDataFetchingEnvironment(environment, applicationContext))
   }
 
   private fun fetchMessages(

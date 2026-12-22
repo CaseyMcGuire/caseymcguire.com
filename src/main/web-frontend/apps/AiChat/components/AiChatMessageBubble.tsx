@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 type Props = {
   role: 'USER' | 'ASSISTANT' | 'SYSTEM' | 'TOOL' | '%future added value',
   content: string,
+  modelMarker?: string | null,
 };
 
 const styles = stylex.create({
@@ -17,8 +18,13 @@ const styles = stylex.create({
   userMessageContainer: {
     justifyContent: 'flex-end',
   },
-  message: {
+  messageColumn: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     maxWidth: '75%',
+  },
+  message: {
     padding: 8,
     fontSize: 14,
     fontFamily: '"Noto Sans", sans-serif',
@@ -31,7 +37,14 @@ const styles = stylex.create({
   userMessage: {
     backgroundColor: 'rgb(229, 231, 235)',
     borderRadius: 8,
-  }
+  },
+  modelMarker: {
+    marginTop: 4,
+    marginLeft: 8,
+    fontSize: 11,
+    fontFamily: '"Noto Sans", sans-serif',
+    color: '#a3a3a3',
+  },
 })
 
 export default function AiChatMessageBubble(props: Props) {
@@ -40,12 +53,15 @@ export default function AiChatMessageBubble(props: Props) {
       styles.messageContainer,
       props.role === 'USER' ? styles.userMessageContainer : styles.aiMessageContainer
     ]}>
-      <div sx={[
-        styles.message,
-        props.role === 'USER' ? styles.userMessage : styles.aiMessage
-      ]}
-      >
-        {props.content}
+      <div sx={styles.messageColumn}>
+        <div sx={[
+          styles.message,
+          props.role === 'USER' ? styles.userMessage : styles.aiMessage
+        ]}
+        >
+          {props.content}
+        </div>
+        {props.modelMarker && <div sx={styles.modelMarker}>{props.modelMarker}</div>}
       </div>
     </div>
   )

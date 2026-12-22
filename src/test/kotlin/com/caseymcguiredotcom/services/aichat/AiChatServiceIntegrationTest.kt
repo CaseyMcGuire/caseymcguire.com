@@ -179,6 +179,26 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `the last used model follows the newest reply`() {
+    testUsers.logInAsAdmin()
+    val opus = AiChatModelChoice(AiChatModel.CLAUDE_OPUS_5_6, effort = null)
+    val conversationId = aiChatService.sendMessage(conversationId = null, message = "first", sonnet).conversationId
+
+    aiChatService.sendMessage(conversationId, message = "second", opus)
+
+    assertThat(aiChatService.findLastUsedModel(UUID.fromString(conversationId))).isEqualTo(AiChatModel.CLAUDE_OPUS_5_6)
+  }
+
+  @Test
+  fun `refuses to say the last used model of another user's conversation`() {
+    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
+    testUsers.logInAsAdmin()
+
+    assertThatThrownBy { aiChatService.findLastUsedModel(otherUsersChat.conversationId) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+  }
+
+  @Test
   fun `a new message moves the chat's updated-at forward`() {
     val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin, updatedAt = firstMoment)

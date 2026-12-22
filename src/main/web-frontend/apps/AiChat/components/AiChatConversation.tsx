@@ -9,6 +9,7 @@ import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList
 import {ConnectionHandler, graphql, requestSubscription, useRelayEnvironment} from "react-relay";
 import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
 import {useState} from "react";
+import {getAiChatModelInput, getAiChatModelLabel, KnownAiChatModel} from "apps/AiChat/components/AiChatModels";
 
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
@@ -59,6 +60,8 @@ type StreamingState = {
 type Props = {
   conversationId?: string,
   query: AiChatMessageList_query$key | null,
+  availableModels: ReadonlyArray<KnownAiChatModel>,
+  startingModel: KnownAiChatModel,
 }
 
 export default function AiChatConversation(props: Props) {
@@ -67,6 +70,7 @@ export default function AiChatConversation(props: Props) {
   const [isInFlight, setIsInFlight] = useState(false)
   const [streaming, setStreaming] = useState<StreamingState | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [selectedModel, setSelectedModel] = useState(props.startingModel)
 
   const handleSubmit = (text: string) => {
     if (isInFlight) {
@@ -101,6 +105,10 @@ export default function AiChatConversation(props: Props) {
             }
             ... on AiMessageCompleteEvent {
               conversationId
+              conversation {
+                id
+                lastUsedModel
+              }
               userMessageEdge @appendEdge(connections: $connections) {
                 cursor
                 node {
@@ -126,7 +134,7 @@ export default function AiChatConversation(props: Props) {
       variables: {
         conversationId: props.conversationId ?? null,
         message: text,
-        model: {claudeSonnet5_6: {}},
+        model: getAiChatModelInput(selectedModel),
         connections,
       },
       onNext: (response) => {
@@ -187,14 +195,26 @@ export default function AiChatConversation(props: Props) {
               <AiChatMessageBubble role="USER" content={streaming.userText} />
               {streaming.assistantText === ''
                 ? <AiChatThinkingIndicator />
-                : <AiChatMessageBubble role="ASSISTANT" content={streaming.assistantText} />}
+                : (
+                  <AiChatMessageBubble
+                    role="ASSISTANT"
+                    content={streaming.assistantText}
+                    modelMarker={getAiChatModelLabel(selectedModel)}
+                  />
+                )}
             </>
           )}
           {errorMessage && <AiChatErrorBanner message={errorMessage} />}
         </div>
       </div>
       <div sx={styles.inputContainer}>
-        <AiChatInput onSubmit={handleSubmit} disabled={isInFlight} />
+        <AiChatInput
+          onSubmit={handleSubmit}
+          availableModels={props.availableModels}
+          selectedModel={selectedModel}
+          onSelectModel={setSelectedModel}
+          disabled={isInFlight}
+        />
       </div>
     </div>
   )

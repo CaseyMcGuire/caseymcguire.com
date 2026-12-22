@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatModel as GqlAiChatModel
 import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversationConnection
@@ -173,6 +174,15 @@ class ChatDataFetcher(
     return AiConversation(id = chat.conversationId.toString(), title = chat.title)
   }
 
+  @DgsData(parentType = DgsConstants.AICONVERSATION.TYPE_NAME, field = DgsConstants.AICONVERSATION.LastUsedModel)
+  fun getAiConversationLastUsedModel(dfe: DgsDataFetchingEnvironment): GqlAiChatModel? {
+    val conversation = dfe.getSource<AiConversation>() ?: error("Missing parent AiConversation")
+    val lastUsedModel = aiChatService.findLastUsedModel(UUID.fromString(conversation.id))
+      ?: return null
+
+    return toGqlAiChatModel(lastUsedModel)
+  }
+
   @DgsData(parentType = DgsConstants.AICONVERSATION.TYPE_NAME, field = DgsConstants.AICONVERSATION.Messages)
   fun getAiConversationMessages(
     dfe: DgsDataFetchingEnvironment,
@@ -269,6 +279,7 @@ class ChatDataFetcher(
     )
     is ChatStreamEvent.Complete -> AiMessageCompleteEvent(
       conversationId = conversationId.toString(),
+      conversation = AiConversation(id = chat.conversationId.toString(), title = chat.title),
       userMessageEdge = userMessage.toAiMessageEdge(),
       assistantMessageEdge = assistantMessage.toAiMessageEdge(),
     )

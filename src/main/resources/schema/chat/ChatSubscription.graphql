@@ -22,6 +22,7 @@ type AiMessageStartedEvent {
 
 type AiMessageCompleteEvent {
   conversationId: ID!
+  conversation: AiConversation!
   userMessageEdge: AiMessageEdge!
   assistantMessageEdge: AiMessageEdge!
 }

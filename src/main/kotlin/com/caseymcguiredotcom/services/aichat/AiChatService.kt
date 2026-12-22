@@ -5,12 +5,14 @@ import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
+import com.caseymcguiredotcom.ent.schema.AiChatModel
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.lib.withSecurityContextOnIo
 import com.caseymcguiredotcom.services.SessionService
 import entkt.query.OrderDirection
 import entkt.query.Predicate
+import entkt.query.isNotNull
 import entkt.runtime.privacy.ViewerContext
 import entkt.runtime.result.visibleOrNull
 import kotlinx.coroutines.flow.Flow
@@ -100,6 +102,22 @@ class AiChatService(
       .getOrThrow()
   }
 
+  fun findLastUsedModel(conversationId: UUID): AiChatModel? {
+    val chat = findByConversationId(conversationId)
+      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
+
+    val newestMessageWithModel = entClient.aiChatMessages
+      .query {
+        where(AiChatMessage.chatId eq chat.id)
+        where(AiChatMessage.model.isNotNull())
+        orderBy(AiChatMessage.id.desc())
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .getOrThrow()
+
+    return newestMessageWithModel?.model
+  }
+
   fun findByConversationId(
     conversationId: UUID
   ): AiChat? {
@@ -142,7 +160,7 @@ class AiChatService(
     val assistantMessage = withSecurityContextOnIo {
       appendAssistantMessage(chat, accumulator.toString(), modelChoice, viewerContext)
     }
-    emit(ChatStreamEvent.Complete(chat.conversationId, userMessage, assistantMessage))
+    emit(ChatStreamEvent.Complete(chat, userMessage, assistantMessage))
   }
 
   private fun findOrCreateChat(
@@ -287,10 +305,12 @@ sealed class ChatStreamEvent {
   data class Started(override val conversationId: UUID) : ChatStreamEvent()
   data class Chunk(override val conversationId: UUID, val delta: String) : ChatStreamEvent()
   data class Complete(
-    override val conversationId: UUID,
+    val chat: AiChat,
     val userMessage: AiChatMessage,
     val assistantMessage: AiChatMessage,
-  ) : ChatStreamEvent()
+  ) : ChatStreamEvent() {
+    override val conversationId: UUID = chat.conversationId
+  }
 }
 
 enum class PageDirection {

@@ -1,9 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import {Send} from "lucide-react";
 import {KeyboardEvent, useState} from "react";
+import AiChatModelPicker from "apps/AiChat/components/AiChatModelPicker";
+import {KnownAiChatModel} from "apps/AiChat/components/AiChatModels";
 
 type Props = {
   onSubmit: (text: string) => void,
+  availableModels: ReadonlyArray<KnownAiChatModel>,
+  selectedModel: KnownAiChatModel,
+  onSelectModel: (model: KnownAiChatModel) => void,
   disabled?: boolean,
 }
 
@@ -86,6 +91,12 @@ export default function AiChatInput(props: Props) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Send a message…"
+        disabled={props.disabled}
+      />
+      <AiChatModelPicker
+        availableModels={props.availableModels}
+        selectedModel={props.selectedModel}
+        onSelectModel={props.onSelectModel}
         disabled={props.disabled}
       />
       <button

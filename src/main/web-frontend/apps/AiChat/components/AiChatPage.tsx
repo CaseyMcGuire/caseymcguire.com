@@ -5,6 +5,7 @@ import AiChatSidebar from "apps/AiChat/components/AiChatSidebar";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
+import {chooseStartingModel, isKnownAiChatModel} from "apps/AiChat/components/AiChatModels";
 
 const styles = stylex.create({
   container: {
@@ -32,6 +33,11 @@ const PLACEHOLDER_CONVERSATION_ID = "00000000-0000-0000-0000-000000000000"
 
 const query = graphql`
   query AiChatPageQuery($conversationId: ID!, $hasConversation: Boolean!) {
+    availableAiChatModels
+    aiConversation(id: $conversationId) @include(if: $hasConversation) {
+      id
+      lastUsedModel
+    }
     ...AiChatSidebar_query
     ...AiChatMessageList_query
       @arguments(conversationId: $conversationId)
@@ -50,6 +56,12 @@ export default function AiChatPage(props: Props) {
     conversationId: props.conversationId ?? PLACEHOLDER_CONVERSATION_ID,
     hasConversation,
   });
+  const availableModels = data.availableAiChatModels.filter(isKnownAiChatModel)
+  const startingModel = chooseStartingModel(data.aiConversation?.lastUsedModel ?? null, availableModels)
+  if (startingModel == null) {
+    throw new Error("No AI chat model is available")
+  }
+
   return (
     <div sx={styles.container}>
       <div sx={styles.sidebar}>
@@ -57,8 +69,11 @@ export default function AiChatPage(props: Props) {
       </div>
       <div sx={styles.content}>
         <AiChatConversation
+          key={props.conversationId ?? 'new'}
           conversationId={props.conversationId}
           query={data.messageList ?? null}
+          availableModels={availableModels}
+          startingModel={startingModel}
         />
       </div>
     </div>
