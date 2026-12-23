@@ -13,8 +13,8 @@ class AiChatModelSchemaIntegrationTest @Autowired constructor(
   @Test
   fun `availableAiChatModels lists the models whose provider has a key`() {
     val models: List<String> = queryExecutor.executeAndExtractJsonPath(
-      "{ availableAiChatModels }",
-      "data.availableAiChatModels",
+      "{ availableAiChatModels { model } }",
+      "data.availableAiChatModels[*].model",
     )
 
     assertThat(models).containsExactly(

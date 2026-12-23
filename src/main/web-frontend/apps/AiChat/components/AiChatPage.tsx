@@ -5,7 +5,7 @@ import AiChatSidebar from "apps/AiChat/components/AiChatSidebar";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
-import {chooseStartingModel, isKnownAiChatModel} from "apps/AiChat/components/AiChatModels";
+import {chooseStartingModel, toAiChatModelOption} from "apps/AiChat/components/AiChatModels";
 
 const styles = stylex.create({
   container: {
@@ -33,7 +33,81 @@ const PLACEHOLDER_CONVERSATION_ID = "00000000-0000-0000-0000-000000000000"
 
 const query = graphql`
   query AiChatPageQuery($conversationId: ID!, $hasConversation: Boolean!) {
-    availableAiChatModels
+    availableAiChatModels {
+      __typename
+      ... on ClaudeFable5_2Option {
+        model
+        label
+        claudeFable5_2Efforts: efforts {
+          value
+          label
+        }
+      }
+      ... on ClaudeOpus5_6Option {
+        model
+        label
+        claudeOpus5_6Efforts: efforts {
+          value
+          label
+        }
+      }
+      ... on ClaudeSonnet5_6Option {
+        model
+        label
+        claudeSonnet5_6Efforts: efforts {
+          value
+          label
+        }
+      }
+      ... on ClaudeHaiku5_5Option {
+        model
+        label
+        claudeHaiku5_5Efforts: efforts {
+          value
+          label
+        }
+      }
+      ... on Gpt6_2SolOption {
+        model
+        label
+        gpt6_2SolEfforts: reasoningEfforts {
+          value
+          label
+        }
+      }
+      ... on Gpt6_3AstraOption {
+        model
+        label
+        gpt6_3AstraEfforts: reasoningEfforts {
+          value
+          label
+        }
+      }
+      ... on Gemini4CarbonOption {
+        model
+        label
+        gemini4CarbonEfforts: thinkingLevels {
+          value
+          label
+        }
+      }
+      ... on Gemini4NeonOption {
+        model
+        label
+        gemini4NeonEfforts: thinkingLevels {
+          value
+          label
+        }
+      }
+      ... on GeminiHeliumOption {
+        model
+        label
+        geminiHeliumEfforts: thinkingLevels {
+          value
+          label
+        }
+      }
+    }
     aiConversation(id: $conversationId) @include(if: $hasConversation) {
       id
       lastUsedModel
@@ -56,8 +130,8 @@ export default function AiChatPage(props: Props) {
     conversationId: props.conversationId ?? PLACEHOLDER_CONVERSATION_ID,
     hasConversation,
   });
-  const availableModels = data.availableAiChatModels.filter(isKnownAiChatModel)
-  const startingModel = chooseStartingModel(data.aiConversation?.lastUsedModel ?? null, availableModels)
+  const modelOptions = data.availableAiChatModels.map(toAiChatModelOption)
+  const startingModel = chooseStartingModel(data.aiConversation?.lastUsedModel ?? null, modelOptions)
   if (startingModel == null) {
     throw new Error("No AI chat model is available")
   }
@@ -72,7 +146,7 @@ export default function AiChatPage(props: Props) {
           key={props.conversationId ?? 'new'}
           conversationId={props.conversationId}
           query={data.messageList ?? null}
-          availableModels={availableModels}
+          modelOptions={modelOptions}
           startingModel={startingModel}
         />
       </div>

@@ -1,46 +1,117 @@
 import type {AiChatModelInput} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
-import type {AiChatModel} from "__generated__/relay/AiChatPageQuery.graphql";
+import type {AiChatModel, AiChatPageQuery$data} from "__generated__/relay/AiChatPageQuery.graphql";
 
-export type KnownAiChatModel = Exclude<AiChatModel, '%future added value'>
+type FetchedModelOption = AiChatPageQuery$data['availableAiChatModels'][number]
 
-type ModelDetails = {
+export type AiChatEffortOption = {
+  readonly value: string,
+  readonly label: string,
+}
+
+export type AiChatModelOption = {
+  model: AiChatModel,
   label: string,
-  input: AiChatModelInput,
+  efforts: ReadonlyArray<AiChatEffortOption>,
+  buildInput: (effort: string | null) => AiChatModelInput,
 }
 
-const DEFAULT_MODEL: KnownAiChatModel = 'CLAUDE_SONNET_5_6'
-
-const MODELS: Record<KnownAiChatModel, ModelDetails> = {
-  CLAUDE_FABLE_5_2: {label: 'Claude Fable 5.2', input: {claudeFable5_2: {}}},
-  CLAUDE_OPUS_5_6: {label: 'Claude Opus 5.6', input: {claudeOpus5_6: {}}},
-  CLAUDE_SONNET_5_6: {label: 'Claude Sonnet 5.6', input: {claudeSonnet5_6: {}}},
-  CLAUDE_HAIKU_5_5: {label: 'Claude Haiku 5.5', input: {claudeHaiku5_5: {}}},
-  GPT_6_2_SOL: {label: 'GPT-6.2 Sol', input: {gpt6_2Sol: {}}},
-  GPT_6_3_ASTRA: {label: 'GPT-6.3 Astra', input: {gpt6_3Astra: {}}},
-  GEMINI_4_CARBON: {label: 'Gemini 4 Carbon', input: {gemini4Carbon: {}}},
-  GEMINI_4_NEON: {label: 'Gemini 4 Neon', input: {gemini4Neon: {}}},
-  GEMINI_HELIUM: {label: 'Gemini Helium', input: {geminiHelium: {}}},
+export type AiChatModelChoice = {
+  model: AiChatModel,
+  effort: string | null, // null to use the model's default
 }
 
-export function isKnownAiChatModel(model: string): model is KnownAiChatModel {
-  return model in MODELS
+const DEFAULT_MODEL: AiChatModel = 'CLAUDE_SONNET_5_6'
+
+export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOption {
+  switch (option.__typename) {
+    case 'ClaudeFable5_2Option':
+      return buildOption(option, option.claudeFable5_2Efforts, effort => ({claudeFable5_2: {effort}}))
+    case 'ClaudeOpus5_6Option':
+      return buildOption(option, option.claudeOpus5_6Efforts, effort => ({claudeOpus5_6: {effort}}))
+    case 'ClaudeSonnet5_6Option':
+      return buildOption(option, option.claudeSonnet5_6Efforts, effort => ({claudeSonnet5_6: {effort}}))
+    case 'ClaudeHaiku5_5Option':
+      return buildOption(option, option.claudeHaiku5_5Efforts, effort => ({claudeHaiku5_5: {effort}}))
+    case 'Gpt6_2SolOption':
+      return buildOption(option, option.gpt6_2SolEfforts, reasoningEffort => ({gpt6_2Sol: {reasoningEffort}}))
+    case 'Gpt6_3AstraOption':
+      return buildOption(option, option.gpt6_3AstraEfforts, reasoningEffort => ({gpt6_3Astra: {reasoningEffort}}))
+    case 'Gemini4CarbonOption':
+      return buildOption(option, option.gemini4CarbonEfforts, thinkingLevel => ({gemini4Carbon: {thinkingLevel}}))
+    case 'Gemini4NeonOption':
+      return buildOption(option, option.gemini4NeonEfforts, thinkingLevel => ({gemini4Neon: {thinkingLevel}}))
+    case 'GeminiHeliumOption':
+      return buildOption(option, option.geminiHeliumEfforts, thinkingLevel => ({geminiHelium: {thinkingLevel}}))
+    default:
+      throw new Error(`${option.__typename} is a model option this page does not know how to use`)
+  }
 }
 
-export function getAiChatModelLabel(model: KnownAiChatModel): string {
-  return MODELS[model].label
+function buildOption<Effort extends string>(
+  option: {readonly model: AiChatModel, readonly label: string},
+  efforts: ReadonlyArray<{readonly value: Effort, readonly label: string}>,
+  buildInputForEffort: (effort: Effort | null) => AiChatModelInput,
+): AiChatModelOption {
+  return {
+    model: option.model,
+    label: option.label,
+    efforts,
+    buildInput: (effort) => buildInputForEffort(findAcceptedEffort(efforts, effort)),
+  }
 }
 
-export function getAiChatModelInput(model: KnownAiChatModel): AiChatModelInput {
-  return MODELS[model].input
+function findAcceptedEffort<Effort extends string>(
+  acceptedEfforts: ReadonlyArray<{readonly value: Effort}>,
+  effort: string | null,
+): Effort | null {
+  if (effort == null) {
+    return null
+  }
+
+  const acceptedEffort = acceptedEfforts.find(accepted => accepted.value === effort)
+  if (acceptedEffort == null) {
+    throw new Error(`The model does not accept the effort ${effort}`)
+  }
+
+  return acceptedEffort.value
+}
+
+export function findEffortLabel(option: AiChatModelOption, effort: string | null): string | null {
+  if (effort == null) {
+    return null
+  }
+
+  const acceptedEffort = option.efforts.find(accepted => accepted.value === effort)
+  return acceptedEffort?.label ?? null
+}
+
+export function getOption(
+  options: ReadonlyArray<AiChatModelOption>,
+  model: AiChatModel,
+): AiChatModelOption {
+  const option = options.find(candidate => candidate.model === model)
+  if (option == null) {
+    throw new Error(`${model} is not an available model`)
+  }
+
+  return option
+}
+
+export function formatModelMarker(modelLabel: string, effortLabel: string | null | undefined): string {
+  if (!effortLabel) {
+    return modelLabel
+  }
+  return `${modelLabel} · ${effortLabel}`
 }
 
 export function chooseStartingModel(
-  lastUsedModel: string | null,
-  availableModels: ReadonlyArray<KnownAiChatModel>,
-): KnownAiChatModel | null {
-  const lastUsedAndAvailable = availableModels.find(model => model === lastUsedModel)
-  if (lastUsedAndAvailable) {
-    return lastUsedAndAvailable
+  lastUsedModel: AiChatModel | null,
+  options: ReadonlyArray<AiChatModelOption>,
+): AiChatModel | null {
+  const availableModels = options.map(option => option.model)
+
+  if (lastUsedModel != null && availableModels.includes(lastUsedModel)) {
+    return lastUsedModel
   }
 
   if (availableModels.includes(DEFAULT_MODEL)) {

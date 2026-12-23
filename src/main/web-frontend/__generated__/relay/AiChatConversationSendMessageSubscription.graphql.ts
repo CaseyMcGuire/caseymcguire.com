@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<0c3a3cf30a295ebb5ba96824f21187c2>>
+ * @generated SignedSource<<eaac0baa8cb964b46e1e50b310b7e57a>>
  * @lightSyntaxTransform
  */
 
@@ -370,130 +370,18 @@ v14 = [
         "selections": [
           (v5/*:: as any*/),
           {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "claudeFable5_2Effort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "effort",
-                "storageKey": null
-              }
-            ],
-            "type": "ClaudeFable5_2MessageModel",
-            "abstractKey": null
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "label",
+            "storageKey": null
           },
           {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "claudeOpus5_6Effort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "effort",
-                "storageKey": null
-              }
-            ],
-            "type": "ClaudeOpus5_6MessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "claudeSonnet5_6Effort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "effort",
-                "storageKey": null
-              }
-            ],
-            "type": "ClaudeSonnet5_6MessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "claudeHaiku5_5Effort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "effort",
-                "storageKey": null
-              }
-            ],
-            "type": "ClaudeHaiku5_5MessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "gpt6_2SolEffort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "reasoningEffort",
-                "storageKey": null
-              }
-            ],
-            "type": "Gpt6_2SolMessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "gpt6_3AstraEffort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "reasoningEffort",
-                "storageKey": null
-              }
-            ],
-            "type": "Gpt6_3AstraMessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "gemini4CarbonEffort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "thinkingLevel",
-                "storageKey": null
-              }
-            ],
-            "type": "Gemini4CarbonMessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "gemini4NeonEffort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "thinkingLevel",
-                "storageKey": null
-              }
-            ],
-            "type": "Gemini4NeonMessageModel",
-            "abstractKey": null
-          },
-          {
-            "kind": "InlineFragment",
-            "selections": [
-              {
-                "alias": "geminiHeliumEffort",
-                "args": null,
-                "kind": "ScalarField",
-                "name": "thinkingLevel",
-                "storageKey": null
-              }
-            ],
-            "type": "GeminiHeliumMessageModel",
-            "abstractKey": null
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "effortLabel",
+            "storageKey": null
           }
         ],
         "storageKey": null
@@ -647,12 +535,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a329d9b5b359a465963866f60e1540fe",
+    "cacheID": "81a9e8aab7195886dec6ce2aa0946123",
     "id": null,
     "metadata": {},
     "name": "AiChatConversationSendMessageSubscription",
     "operationKind": "subscription",
-    "text": "subscription AiChatConversationSendMessageSubscription(\n  $conversationId: ID\n  $message: String!\n  $model: AiChatModelInput!\n) {\n  sendMessage(conversationId: $conversationId, message: $message, model: $model) {\n    __typename\n    ... on AiMessageStartedEvent {\n      conversationId\n    }\n    ... on AiMessageChunkEvent {\n      delta\n    }\n    ... on AiMessageCompleteEvent {\n      conversationId\n      conversation {\n        id\n        lastUsedModel\n      }\n      userMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n      assistantMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n    }\n    ... on AiMessageErrorEvent {\n      errorCode\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  model {\n    __typename\n    ... on ClaudeFable5_2MessageModel {\n      claudeFable5_2Effort: effort\n    }\n    ... on ClaudeOpus5_6MessageModel {\n      claudeOpus5_6Effort: effort\n    }\n    ... on ClaudeSonnet5_6MessageModel {\n      claudeSonnet5_6Effort: effort\n    }\n    ... on ClaudeHaiku5_5MessageModel {\n      claudeHaiku5_5Effort: effort\n    }\n    ... on Gpt6_2SolMessageModel {\n      gpt6_2SolEffort: reasoningEffort\n    }\n    ... on Gpt6_3AstraMessageModel {\n      gpt6_3AstraEffort: reasoningEffort\n    }\n    ... on Gemini4CarbonMessageModel {\n      gemini4CarbonEffort: thinkingLevel\n    }\n    ... on Gemini4NeonMessageModel {\n      gemini4NeonEffort: thinkingLevel\n    }\n    ... on GeminiHeliumMessageModel {\n      geminiHeliumEffort: thinkingLevel\n    }\n  }\n}\n"
+    "text": "subscription AiChatConversationSendMessageSubscription(\n  $conversationId: ID\n  $message: String!\n  $model: AiChatModelInput!\n) {\n  sendMessage(conversationId: $conversationId, message: $message, model: $model) {\n    __typename\n    ... on AiMessageStartedEvent {\n      conversationId\n    }\n    ... on AiMessageChunkEvent {\n      delta\n    }\n    ... on AiMessageCompleteEvent {\n      conversationId\n      conversation {\n        id\n        lastUsedModel\n      }\n      userMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n      assistantMessageEdge {\n        cursor\n        node {\n          id\n          ...AiChatMessage_message\n        }\n      }\n    }\n    ... on AiMessageErrorEvent {\n      errorCode\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n"
   }
 };
 })();

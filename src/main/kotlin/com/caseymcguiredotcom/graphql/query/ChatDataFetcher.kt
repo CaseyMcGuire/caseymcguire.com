@@ -298,30 +298,48 @@ class ChatDataFetcher(
 
     return when (model) {
       AiChatModel.CLAUDE_FABLE_5_2 -> ClaudeFable5_2MessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         effort = parseStoredEffort<ClaudeFable5_2Effort>(effort),
       )
       AiChatModel.CLAUDE_OPUS_5_6 -> ClaudeOpus5_6MessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         effort = parseStoredEffort<ClaudeOpus5_6Effort>(effort),
       )
       AiChatModel.CLAUDE_SONNET_5_6 -> ClaudeSonnet5_6MessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         effort = parseStoredEffort<ClaudeSonnet5_6Effort>(effort),
       )
       AiChatModel.CLAUDE_HAIKU_5_5 -> ClaudeHaiku5_5MessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         effort = parseStoredEffort<ClaudeHaiku5_5Effort>(effort),
       )
       AiChatModel.GPT_6_3_ASTRA -> Gpt6_3AstraMessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         reasoningEffort = parseStoredEffort<Gpt6_3AstraReasoningEffort>(effort),
       )
       AiChatModel.GPT_6_2_SOL -> Gpt6_2SolMessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         reasoningEffort = parseStoredEffort<Gpt6_2SolReasoningEffort>(effort),
       )
       AiChatModel.GEMINI_4_CARBON -> Gemini4CarbonMessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         thinkingLevel = parseStoredEffort<Gemini4CarbonThinkingLevel>(effort),
       )
       AiChatModel.GEMINI_4_NEON -> Gemini4NeonMessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         thinkingLevel = parseStoredEffort<Gemini4NeonThinkingLevel>(effort),
       )
       AiChatModel.GEMINI_HELIUM -> GeminiHeliumMessageModel(
+        label = model.label,
+        effortLabel = effort?.let { toEffortLabel(it) },
         thinkingLevel = parseStoredEffort<GeminiHeliumThinkingLevel>(effort),
       )
     }

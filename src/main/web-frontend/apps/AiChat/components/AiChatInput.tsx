@@ -2,13 +2,18 @@ import * as stylex from "@stylexjs/stylex";
 import {Send} from "lucide-react";
 import {KeyboardEvent, useState} from "react";
 import AiChatModelPicker from "apps/AiChat/components/AiChatModelPicker";
-import {KnownAiChatModel} from "apps/AiChat/components/AiChatModels";
+import AiChatEffortPicker from "apps/AiChat/components/AiChatEffortPicker";
+import {
+  AiChatModelChoice,
+  AiChatModelOption,
+  getOption,
+} from "apps/AiChat/components/AiChatModels";
 
 type Props = {
   onSubmit: (text: string) => void,
-  availableModels: ReadonlyArray<KnownAiChatModel>,
-  selectedModel: KnownAiChatModel,
-  onSelectModel: (model: KnownAiChatModel) => void,
+  modelOptions: ReadonlyArray<AiChatModelOption>,
+  modelChoice: AiChatModelChoice,
+  onChangeModelChoice: (choice: AiChatModelChoice) => void,
   disabled?: boolean,
 }
 
@@ -94,9 +99,15 @@ export default function AiChatInput(props: Props) {
         disabled={props.disabled}
       />
       <AiChatModelPicker
-        availableModels={props.availableModels}
-        selectedModel={props.selectedModel}
-        onSelectModel={props.onSelectModel}
+        options={props.modelOptions}
+        selectedModel={props.modelChoice.model}
+        onSelectModel={(model) => props.onChangeModelChoice({model, effort: null})}
+        disabled={props.disabled}
+      />
+      <AiChatEffortPicker
+        efforts={getOption(props.modelOptions, props.modelChoice.model).efforts}
+        selectedEffort={props.modelChoice.effort}
+        onSelectEffort={(effort) => props.onChangeModelChoice({...props.modelChoice, effort})}
         disabled={props.disabled}
       />
       <button

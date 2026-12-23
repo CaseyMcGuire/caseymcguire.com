@@ -124,52 +124,168 @@ enum AiChatModel {
 }
 
 extend type Query {
-  availableAiChatModels: [AiChatModel!]!
+  availableAiChatModels: [AiChatModelOption!]!
 }
 
-union AiMessageModel =
-    ClaudeFable5_2MessageModel
-  | ClaudeOpus5_6MessageModel
-  | ClaudeSonnet5_6MessageModel
-  | ClaudeHaiku5_5MessageModel
-  | Gpt6_2SolMessageModel
-  | Gpt6_3AstraMessageModel
-  | Gemini4CarbonMessageModel
-  | Gemini4NeonMessageModel
-  | GeminiHeliumMessageModel
+interface AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+}
 
-type ClaudeFable5_2MessageModel {
+type ClaudeFable5_2Option implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  efforts: [ClaudeFable5_2EffortOption!]!
+}
+
+type ClaudeFable5_2EffortOption {
+  value: ClaudeFable5_2Effort!
+  label: String!
+}
+
+type ClaudeOpus5_6Option implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  efforts: [ClaudeOpus5_6EffortOption!]!
+}
+
+type ClaudeOpus5_6EffortOption {
+  value: ClaudeOpus5_6Effort!
+  label: String!
+}
+
+type ClaudeSonnet5_6Option implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  efforts: [ClaudeSonnet5_6EffortOption!]!
+}
+
+type ClaudeSonnet5_6EffortOption {
+  value: ClaudeSonnet5_6Effort!
+  label: String!
+}
+
+type ClaudeHaiku5_5Option implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  efforts: [ClaudeHaiku5_5EffortOption!]!
+}
+
+type ClaudeHaiku5_5EffortOption {
+  value: ClaudeHaiku5_5Effort!
+  label: String!
+}
+
+type Gpt6_2SolOption implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  reasoningEfforts: [Gpt6_2SolReasoningEffortOption!]!
+}
+
+type Gpt6_2SolReasoningEffortOption {
+  value: Gpt6_2SolReasoningEffort!
+  label: String!
+}
+
+type Gpt6_3AstraOption implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  reasoningEfforts: [Gpt6_3AstraReasoningEffortOption!]!
+}
+
+type Gpt6_3AstraReasoningEffortOption {
+  value: Gpt6_3AstraReasoningEffort!
+  label: String!
+}
+
+type Gemini4CarbonOption implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  thinkingLevels: [Gemini4CarbonThinkingLevelOption!]!
+}
+
+type Gemini4CarbonThinkingLevelOption {
+  value: Gemini4CarbonThinkingLevel!
+  label: String!
+}
+
+type Gemini4NeonOption implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  thinkingLevels: [Gemini4NeonThinkingLevelOption!]!
+}
+
+type Gemini4NeonThinkingLevelOption {
+  value: Gemini4NeonThinkingLevel!
+  label: String!
+}
+
+type GeminiHeliumOption implements AiChatModelOption {
+  model: AiChatModel!
+  label: String!
+  thinkingLevels: [GeminiHeliumThinkingLevelOption!]!
+}
+
+type GeminiHeliumThinkingLevelOption {
+  value: GeminiHeliumThinkingLevel!
+  label: String!
+}
+
+interface AiMessageModel {
+  label: String!
+  effortLabel: String # the effort as shown to people; null when the model's default was used
+}
+
+type ClaudeFable5_2MessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   effort: ClaudeFable5_2Effort # null when the model's default was used
 }
 
-type ClaudeOpus5_6MessageModel {
+type ClaudeOpus5_6MessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   effort: ClaudeOpus5_6Effort # null when the model's default was used
 }
 
-type ClaudeSonnet5_6MessageModel {
+type ClaudeSonnet5_6MessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   effort: ClaudeSonnet5_6Effort # null when the model's default was used
 }
 
-type ClaudeHaiku5_5MessageModel {
+type ClaudeHaiku5_5MessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   effort: ClaudeHaiku5_5Effort # null when the model's default was used
 }
 
-type Gpt6_3AstraMessageModel {
-  reasoningEffort: Gpt6_3AstraReasoningEffort # null when the model's default was used
-}
-
-type Gpt6_2SolMessageModel {
+type Gpt6_2SolMessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   reasoningEffort: Gpt6_2SolReasoningEffort # null when the model's default was used
 }
 
-type Gemini4CarbonMessageModel {
+type Gpt6_3AstraMessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
+  reasoningEffort: Gpt6_3AstraReasoningEffort # null when the model's default was used
+}
+
+type Gemini4CarbonMessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   thinkingLevel: Gemini4CarbonThinkingLevel # null when the model's default was used
 }
 
-type Gemini4NeonMessageModel {
+type Gemini4NeonMessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   thinkingLevel: Gemini4NeonThinkingLevel # null when the model's default was used
 }
 
-type GeminiHeliumMessageModel {
+type GeminiHeliumMessageModel implements AiMessageModel {
+  label: String!
+  effortLabel: String
   thinkingLevel: GeminiHeliumThinkingLevel # null when the model's default was used
 }

@@ -146,7 +146,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", opusAtHigh)
 
     val assistantMessage = (response as SuccessfulChatResponse).assistantMessageEdge.node
-    assertThat(assistantMessage.model).isEqualTo(ClaudeOpus5_6MessageModel(effort = ClaudeOpus5_6Effort.HIGH))
+    assertThat(assistantMessage.model).isEqualTo(ClaudeOpus5_6MessageModel(label = "Claude Opus 5.6", effortLabel = "High", effort = ClaudeOpus5_6Effort.HIGH))
   }
 
   @Test
@@ -322,15 +322,15 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val models = fetchMessages(chat).edges.map { it.node.model }
 
     assertThat(models).containsExactly(
-      Gpt6_2SolMessageModel(reasoningEffort = Gpt6_2SolReasoningEffort.LOW),
-      ClaudeFable5_2MessageModel(effort = ClaudeFable5_2Effort.XHIGH),
-      Gpt6_3AstraMessageModel(reasoningEffort = Gpt6_3AstraReasoningEffort.MEDIUM),
-      ClaudeOpus5_6MessageModel(effort = ClaudeOpus5_6Effort.MAX),
-      ClaudeSonnet5_6MessageModel(effort = ClaudeSonnet5_6Effort.HIGH),
-      ClaudeHaiku5_5MessageModel(effort = ClaudeHaiku5_5Effort.LOW),
-      Gemini4CarbonMessageModel(thinkingLevel = Gemini4CarbonThinkingLevel.HIGH),
-      Gemini4NeonMessageModel(thinkingLevel = Gemini4NeonThinkingLevel.LOW),
-      GeminiHeliumMessageModel(thinkingLevel = GeminiHeliumThinkingLevel.MINIMAL),
+      Gpt6_2SolMessageModel(label = "GPT-6.2 Sol", effortLabel = "Low", reasoningEffort = Gpt6_2SolReasoningEffort.LOW),
+      ClaudeFable5_2MessageModel(label = "Claude Fable 5.2", effortLabel = "Extra High", effort = ClaudeFable5_2Effort.XHIGH),
+      Gpt6_3AstraMessageModel(label = "GPT-6.3 Astra", effortLabel = "Medium", reasoningEffort = Gpt6_3AstraReasoningEffort.MEDIUM),
+      ClaudeOpus5_6MessageModel(label = "Claude Opus 5.6", effortLabel = "Max", effort = ClaudeOpus5_6Effort.MAX),
+      ClaudeSonnet5_6MessageModel(label = "Claude Sonnet 5.6", effortLabel = "High", effort = ClaudeSonnet5_6Effort.HIGH),
+      ClaudeHaiku5_5MessageModel(label = "Claude Haiku 5.5", effortLabel = "Low", effort = ClaudeHaiku5_5Effort.LOW),
+      Gemini4CarbonMessageModel(label = "Gemini 4 Carbon", effortLabel = "High", thinkingLevel = Gemini4CarbonThinkingLevel.HIGH),
+      Gemini4NeonMessageModel(label = "Gemini 4 Neon", effortLabel = "Low", thinkingLevel = Gemini4NeonThinkingLevel.LOW),
+      GeminiHeliumMessageModel(label = "Gemini Helium", effortLabel = "Minimal", thinkingLevel = GeminiHeliumThinkingLevel.MINIMAL),
     )
   }
 
@@ -342,7 +342,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
     val model = fetchMessages(chat).edges.single().node.model
 
-    assertThat(model).isEqualTo(ClaudeSonnet5_6MessageModel(effort = null))
+    assertThat(model).isEqualTo(ClaudeSonnet5_6MessageModel(label = "Claude Sonnet 5.6", effortLabel = null, effort = null))
   }
 
   @Test
