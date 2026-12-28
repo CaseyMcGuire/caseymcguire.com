@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<eaac0baa8cb964b46e1e50b310b7e57a>>
+ * @generated SignedSource<<6ada3afd55b23a7195d08278e3e1d733>>
  * @lightSyntaxTransform
  */
 
@@ -19,7 +19,7 @@ export type Gemini4CarbonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future ad
 export type Gemini4NeonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future added value";
 export type GeminiHeliumThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "MINIMAL" | "%future added value";
 export type Gpt6_2SolReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
-export type Gpt6_3AstraReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
+export type Gpt6_3AstraReasoningEffort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
 export type AiChatModelInput = {
   claudeFable5_2: ClaudeFable5_2Input;
   claudeHaiku5_5?: never;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2a7a9cb20181343e96d7a00210fde051>>
+ * @generated SignedSource<<b415d9a34ec7518bdd2c4ecd6b6cf87d>>
  * @lightSyntaxTransform
  */
 
@@ -18,7 +18,7 @@ export type Gemini4CarbonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future ad
 export type Gemini4NeonThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "%future added value";
 export type GeminiHeliumThinkingLevel = "HIGH" | "LOW" | "MEDIUM" | "MINIMAL" | "%future added value";
 export type Gpt6_2SolReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
-export type Gpt6_3AstraReasoningEffort = "HIGH" | "LOW" | "MEDIUM" | "XHIGH" | "%future added value";
+export type Gpt6_3AstraReasoningEffort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
 export type AiChatPageQuery$variables = {
   conversationId: string;
   hasConversation: boolean;

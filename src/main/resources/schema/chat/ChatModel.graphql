@@ -78,6 +78,7 @@ enum Gpt6_3AstraReasoningEffort {
   MEDIUM
   HIGH
   XHIGH
+  MAX
 }
 
 input Gemini4CarbonInput {
