@@ -16,7 +16,6 @@ import {
   formatModelMarker,
   getOption,
 } from "apps/AiChat/components/AiChatModels";
-import type {AiChatModel} from "__generated__/relay/AiChatPageQuery.graphql";
 
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
@@ -68,7 +67,7 @@ type Props = {
   conversationId?: string,
   query: AiChatMessageList_query$key | null,
   modelOptions: ReadonlyArray<AiChatModelOption>,
-  startingModel: AiChatModel,
+  startingModelChoice: AiChatModelChoice,
 }
 
 export default function AiChatConversation(props: Props) {
@@ -77,7 +76,7 @@ export default function AiChatConversation(props: Props) {
   const [isInFlight, setIsInFlight] = useState(false)
   const [streaming, setStreaming] = useState<StreamingState | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [modelChoice, setModelChoice] = useState<AiChatModelChoice>({model: props.startingModel, effort: null})
+  const [modelChoice, setModelChoice] = useState<AiChatModelChoice>(props.startingModelChoice)
   const selectedOption = getOption(props.modelOptions, modelChoice.model)
 
   const handleSubmit = (text: string) => {

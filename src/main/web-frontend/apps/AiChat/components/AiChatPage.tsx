@@ -5,7 +5,7 @@ import AiChatSidebar from "apps/AiChat/components/AiChatSidebar";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
-import {chooseStartingModel, toAiChatModelOption} from "apps/AiChat/components/AiChatModels";
+import {chooseStartingModelChoice, toAiChatModelOption} from "apps/AiChat/components/AiChatModels";
 
 const styles = stylex.create({
   container: {
@@ -131,8 +131,8 @@ export default function AiChatPage(props: Props) {
     hasConversation,
   });
   const modelOptions = data.availableAiChatModels.map(toAiChatModelOption)
-  const startingModel = chooseStartingModel(data.aiConversation?.lastUsedModel ?? null, modelOptions)
-  if (startingModel == null) {
+  const startingModelChoice = chooseStartingModelChoice(data.aiConversation?.lastUsedModel ?? null, modelOptions)
+  if (startingModelChoice == null) {
     throw new Error("No AI chat model is available")
   }
 
@@ -147,7 +147,7 @@ export default function AiChatPage(props: Props) {
           conversationId={props.conversationId}
           query={data.messageList ?? null}
           modelOptions={modelOptions}
-          startingModel={startingModel}
+          startingModelChoice={startingModelChoice}
         />
       </div>
     </div>

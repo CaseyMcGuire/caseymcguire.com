@@ -20,7 +20,7 @@ export type AiChatModelChoice = {
   effort: string | null, // null to use the model's default
 }
 
-const DEFAULT_MODEL: AiChatModel = 'CLAUDE_SONNET_5_6'
+const DEFAULT_MODEL_CHOICE: AiChatModelChoice = {model: 'GPT_6_3_ASTRA', effort: 'max'}
 
 export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOption {
   switch (option.__typename) {
@@ -104,19 +104,24 @@ export function formatModelMarker(modelLabel: string, effortLabel: string | null
   return `${modelLabel} · ${effortLabel}`
 }
 
-export function chooseStartingModel(
+export function chooseStartingModelChoice(
   lastUsedModel: AiChatModel | null,
   options: ReadonlyArray<AiChatModelOption>,
-): AiChatModel | null {
+): AiChatModelChoice | null {
   const availableModels = options.map(option => option.model)
 
   if (lastUsedModel != null && availableModels.includes(lastUsedModel)) {
-    return lastUsedModel
+    return {model: lastUsedModel, effort: null}
   }
 
-  if (availableModels.includes(DEFAULT_MODEL)) {
-    return DEFAULT_MODEL
+  if (availableModels.includes(DEFAULT_MODEL_CHOICE.model)) {
+    return DEFAULT_MODEL_CHOICE
   }
 
-  return availableModels[0] ?? null
+  const firstAvailableModel = availableModels[0]
+  if (firstAvailableModel == null) {
+    return null
+  }
+
+  return {model: firstAvailableModel, effort: null}
 }
