@@ -6,7 +6,7 @@ import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.prompt.ChatOptions
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
-import org.springframework.ai.openai.OpenAiChatOptions
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 
 fun buildRequestOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
   return when (choice.model.provider) {
@@ -28,7 +28,7 @@ private fun buildClaudeOptions(choice: AiChatModelChoice): ChatOptions.Builder<*
 }
 
 private fun buildChatGptOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
-  val options = OpenAiChatOptions.builder()
+  val options = OpenAiResponsesChatOptions.builder()
     .model(choice.model.providerModelId)
 
   if (choice.effort != null) {

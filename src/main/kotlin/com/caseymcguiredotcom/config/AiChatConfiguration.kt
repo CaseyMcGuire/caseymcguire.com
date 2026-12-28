@@ -7,8 +7,8 @@ import org.springframework.ai.anthropic.AnthropicChatModel
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.google.genai.GoogleGenAiChatModel
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions
-import org.springframework.ai.openai.OpenAiChatModel
-import org.springframework.ai.openai.OpenAiChatOptions
+import org.springframework.ai.openai.responses.OpenAiResponsesChatModel
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -35,12 +35,12 @@ open class AiChatConfiguration(
     return AiChatClients(chatModels)
   }
 
-  private fun buildChatGptModel(): OpenAiChatModel {
-    val options = OpenAiChatOptions.builder()
+  private fun buildChatGptModel(): OpenAiResponsesChatModel {
+    val options = OpenAiResponsesChatOptions.builder()
       .apiKey(chatGptApiKey)
       .build()
 
-    return OpenAiChatModel.builder()
+    return OpenAiResponsesChatModel.builder()
       .options(options)
       .build()
   }
