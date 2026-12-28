@@ -5,6 +5,7 @@ import CsrfUtils from "../components/csrf/CsrfUtils";
 const sseClient = createClient({
   url: "/graphql",
   credentials: "include",
+  retryAttempts: 0,
   headers: () => ({
     [CsrfUtils.getHeader()]: CsrfUtils.getToken(),
   }),
