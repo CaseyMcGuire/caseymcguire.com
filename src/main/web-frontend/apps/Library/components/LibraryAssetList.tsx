@@ -3,28 +3,15 @@ import * as stylex from "@stylexjs/stylex";
 import {graphql, usePaginationFragment} from "react-relay";
 import {LibraryAssetList_query$key} from "__generated__/relay/LibraryAssetList_query.graphql";
 import {LibraryAssetListPaginationQuery} from "__generated__/relay/LibraryAssetListPaginationQuery.graphql";
-import LibraryAssetRow from "apps/Library/components/LibraryAssetRow";
+import LibraryAssetTable from "apps/Library/components/LibraryAssetTable";
+import LibraryUploadButton from "apps/Library/components/LibraryUploadButton";
+import {useAssetUpload} from "apps/Library/components/useAssetUpload";
 
 const PAGE_SIZE = 20
 
 const styles = stylex.create({
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-  },
-  headerCell: {
-    textAlign: 'left',
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: '#525252',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-    borderBottomColor: '#E5E5E5',
-  },
-  empty: {
-    color: '#525252',
+  uploadButton: {
+    marginBottom: 24,
   },
   loadMore: {
     marginTop: 16,
@@ -50,6 +37,7 @@ export default function LibraryAssetList(props: Props) {
       @refetchable(queryName: "LibraryAssetListPaginationQuery") {
         assets(first: $first, after: $after)
         @connection(key: "LibraryAssetList_assets") {
+          __id
           edges {
             node {
               id
@@ -62,29 +50,19 @@ export default function LibraryAssetList(props: Props) {
     props.query
   )
 
-  const edges = data.assets.edges
-
-  if (edges.length === 0) {
-    return <p sx={styles.empty}>Nothing has been uploaded yet.</p>
-  }
+  const connectionId = data.assets.__id
+  const {uploadFile, isUploading, errorMessage} = useAssetUpload(connectionId)
 
   return (
     <div>
-      <table sx={styles.table}>
-        <thead>
-          <tr>
-            <th sx={styles.headerCell}>Name</th>
-            <th sx={styles.headerCell}>Status</th>
-            <th sx={styles.headerCell}>Size</th>
-            <th sx={styles.headerCell}>Uploaded</th>
-          </tr>
-        </thead>
-        <tbody>
-          {edges.map(edge => (
-            <LibraryAssetRow key={edge.node.id} asset={edge.node} />
-          ))}
-        </tbody>
-      </table>
+      <div sx={styles.uploadButton}>
+        <LibraryUploadButton
+          onFileChosen={uploadFile}
+          isUploading={isUploading}
+          errorMessage={errorMessage}
+        />
+      </div>
+      <LibraryAssetTable edges={data.assets.edges} connectionId={connectionId} />
       {hasNext && (
         <button
           sx={styles.loadMore}

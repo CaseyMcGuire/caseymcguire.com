@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<98af680dbd42edae8af1e88e8b1e43d8>>
+ * @generated SignedSource<<fec0d50f598c5a654171ffa9ffdd56d9>>
  * @lightSyntaxTransform
  */
 
@@ -117,6 +117,13 @@ return {
                     "alias": null,
                     "args": null,
                     "kind": "ScalarField",
+                    "name": "failureReason",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
                     "name": "formattedSize",
                     "storageKey": null
                   },
@@ -171,6 +178,18 @@ return {
               }
             ],
             "storageKey": null
+          },
+          {
+            "kind": "ClientExtension",
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "__id",
+                "storageKey": null
+              }
+            ]
           }
         ],
         "storageKey": null
@@ -187,16 +206,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "eb58bf71671a0f8b8b8015d775791163",
+    "cacheID": "284618ecb380e4ed4b3014ca873a8750",
     "id": null,
     "metadata": {},
     "name": "LibraryAssetListPaginationQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryAssetList_query_2HEEH6\n}\n\nfragment LibraryAssetList_query_2HEEH6 on Query {\n  assets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  displayName\n  status\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryAssetListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryAssetList_query_2HEEH6\n}\n\nfragment LibraryAssetList_query_2HEEH6 on Query {\n  assets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "b88f1e016dd5c886cae23776a9f56d57";
+(node as any).hash = "6c48febfaac8d44c43d64689671d4869";
 
 export default node;

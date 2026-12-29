@@ -1,0 +1,251 @@
+/**
+ * @generated SignedSource<<d7553a5577c17c4028d4a3307a92ee2e>>
+ * @lightSyntaxTransform
+ */
+
+/* tslint:disable */
+/* eslint-disable */
+// @ts-nocheck
+
+import { ConcreteRequest } from 'relay-runtime';
+import { FragmentRefs } from "relay-runtime";
+export type ConfirmAssetUploadInput = {
+  assetId: string;
+};
+export type useAssetUploadConfirmMutation$variables = {
+  input: ConfirmAssetUploadInput;
+};
+export type useAssetUploadConfirmMutation$data = {
+  readonly confirmAssetUpload: {
+    readonly __typename: "FailedConfirmAssetUpload";
+    readonly failedAsset: {
+      readonly id: string;
+      readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+    } | null | undefined;
+    readonly userFacingErrorMessage: string;
+  } | {
+    readonly __typename: "SuccessfulConfirmAssetUpload";
+    readonly asset: {
+      readonly id: string;
+      readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+    };
+  } | {
+    // This will never be '%other', but we need some
+    // value in case none of the concrete values match.
+    readonly __typename: "%other";
+  };
+};
+export type useAssetUploadConfirmMutation = {
+  response: useAssetUploadConfirmMutation$data;
+  variables: useAssetUploadConfirmMutation$variables;
+};
+
+const node: ConcreteRequest = (function(){
+var v0 = [
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "input"
+  }
+],
+v1 = [
+  {
+    "kind": "Variable",
+    "name": "input",
+    "variableName": "input"
+  }
+],
+v2 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "__typename",
+  "storageKey": null
+},
+v3 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "id",
+  "storageKey": null
+},
+v4 = [
+  (v3/*:: as any*/),
+  {
+    "args": null,
+    "kind": "FragmentSpread",
+    "name": "LibraryAssetRow_asset"
+  }
+],
+v5 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "userFacingErrorMessage",
+  "storageKey": null
+},
+v6 = [
+  (v3/*:: as any*/),
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "displayName",
+    "storageKey": null
+  },
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "status",
+    "storageKey": null
+  },
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "failureReason",
+    "storageKey": null
+  },
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "formattedSize",
+    "storageKey": null
+  },
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "createdAt",
+    "storageKey": null
+  }
+];
+return {
+  "fragment": {
+    "argumentDefinitions": (v0/*:: as any*/),
+    "kind": "Fragment",
+    "metadata": null,
+    "name": "useAssetUploadConfirmMutation",
+    "selections": [
+      {
+        "alias": null,
+        "args": (v1/*:: as any*/),
+        "concreteType": null,
+        "kind": "LinkedField",
+        "name": "confirmAssetUpload",
+        "plural": false,
+        "selections": [
+          (v2/*:: as any*/),
+          {
+            "kind": "InlineFragment",
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": "Asset",
+                "kind": "LinkedField",
+                "name": "asset",
+                "plural": false,
+                "selections": (v4/*:: as any*/),
+                "storageKey": null
+              }
+            ],
+            "type": "SuccessfulConfirmAssetUpload",
+            "abstractKey": null
+          },
+          {
+            "kind": "InlineFragment",
+            "selections": [
+              (v5/*:: as any*/),
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": "Asset",
+                "kind": "LinkedField",
+                "name": "failedAsset",
+                "plural": false,
+                "selections": (v4/*:: as any*/),
+                "storageKey": null
+              }
+            ],
+            "type": "FailedConfirmAssetUpload",
+            "abstractKey": null
+          }
+        ],
+        "storageKey": null
+      }
+    ],
+    "type": "Mutation",
+    "abstractKey": null
+  },
+  "kind": "Request",
+  "operation": {
+    "argumentDefinitions": (v0/*:: as any*/),
+    "kind": "Operation",
+    "name": "useAssetUploadConfirmMutation",
+    "selections": [
+      {
+        "alias": null,
+        "args": (v1/*:: as any*/),
+        "concreteType": null,
+        "kind": "LinkedField",
+        "name": "confirmAssetUpload",
+        "plural": false,
+        "selections": [
+          (v2/*:: as any*/),
+          {
+            "kind": "InlineFragment",
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": "Asset",
+                "kind": "LinkedField",
+                "name": "asset",
+                "plural": false,
+                "selections": (v6/*:: as any*/),
+                "storageKey": null
+              }
+            ],
+            "type": "SuccessfulConfirmAssetUpload",
+            "abstractKey": null
+          },
+          {
+            "kind": "InlineFragment",
+            "selections": [
+              (v5/*:: as any*/),
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": "Asset",
+                "kind": "LinkedField",
+                "name": "failedAsset",
+                "plural": false,
+                "selections": (v6/*:: as any*/),
+                "storageKey": null
+              }
+            ],
+            "type": "FailedConfirmAssetUpload",
+            "abstractKey": null
+          }
+        ],
+        "storageKey": null
+      }
+    ]
+  },
+  "params": {
+    "cacheID": "a0779879a5f050d1b5b22a5567ba034a",
+    "id": null,
+    "metadata": {},
+    "name": "useAssetUploadConfirmMutation",
+    "operationKind": "mutation",
+    "text": "mutation useAssetUploadConfirmMutation(\n  $input: ConfirmAssetUploadInput!\n) {\n  confirmAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmAssetUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmAssetUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
+  }
+};
+})();
+
+(node as any).hash = "47c08d49047143b1cc965f7d55ed40c4";
+
+export default node;

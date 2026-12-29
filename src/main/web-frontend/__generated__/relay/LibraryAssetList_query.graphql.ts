@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7a4b91ec9de31c6b0002cc7c81ac8b29>>
+ * @generated SignedSource<<3ac70db4408c92b7dd2f426d3ee74d60>>
  * @lightSyntaxTransform
  */
 
@@ -11,6 +11,7 @@ import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type LibraryAssetList_query$data = {
   readonly assets: {
+    readonly __id: string;
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly id: string;
@@ -149,6 +150,18 @@ return {
             }
           ],
           "storageKey": null
+        },
+        {
+          "kind": "ClientExtension",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "__id",
+              "storageKey": null
+            }
+          ]
         }
       ],
       "storageKey": null
@@ -159,6 +172,6 @@ return {
 };
 })();
 
-(node as any).hash = "b88f1e016dd5c886cae23776a9f56d57";
+(node as any).hash = "6c48febfaac8d44c43d64689671d4869";
 
 export default node;

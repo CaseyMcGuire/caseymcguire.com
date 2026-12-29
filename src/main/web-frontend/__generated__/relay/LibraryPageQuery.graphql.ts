@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<e39a434aed1aa0e890f8b596ecba8e93>>
+ * @generated SignedSource<<6c2403bb31175c7860bfeba4b30f65f2>>
  * @lightSyntaxTransform
  */
 
@@ -97,6 +97,13 @@ return {
                     "alias": null,
                     "args": null,
                     "kind": "ScalarField",
+                    "name": "failureReason",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
                     "name": "formattedSize",
                     "storageKey": null
                   },
@@ -151,6 +158,18 @@ return {
               }
             ],
             "storageKey": null
+          },
+          {
+            "kind": "ClientExtension",
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "__id",
+                "storageKey": null
+              }
+            ]
           }
         ],
         "storageKey": "assets(first:20)"
@@ -167,12 +186,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "09f9bc84a661f60150529830f776520c",
+    "cacheID": "dafd8d950c8ce0f3b0fdd004012a3eef",
     "id": null,
     "metadata": {},
     "name": "LibraryPageQuery",
     "operationKind": "query",
-    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  assets(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  displayName\n  status\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  assets(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();

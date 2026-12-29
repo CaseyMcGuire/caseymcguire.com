@@ -1,0 +1,15 @@
+import {AssetFailureReason} from "__generated__/relay/LibraryAssetRow_asset.graphql";
+
+export function getFailureReasonLabel(reason: AssetFailureReason): string {
+  switch (reason) {
+    case 'FILE_MISSING':
+      return "the file did not reach storage"
+    case 'NOT_A_PDF':
+      return "it is not a PDF"
+    case 'TOO_LARGE':
+      return "it is over the size limit"
+    default:
+      reason satisfies '%future added value'
+      return "the reason is unknown"
+  }
+}

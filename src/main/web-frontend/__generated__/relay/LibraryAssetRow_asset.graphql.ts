@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5ec7ff65dffcc8ce91c210fceebfe5a8>>
+ * @generated SignedSource<<53010fe3e68b4ac730a36c32e35b134a>>
  * @lightSyntaxTransform
  */
 
@@ -8,12 +8,15 @@
 // @ts-nocheck
 
 import { ReaderFragment } from 'relay-runtime';
+export type AssetFailureReason = "FILE_MISSING" | "NOT_A_PDF" | "TOO_LARGE" | "%future added value";
 export type AssetStatus = "FAILED" | "PENDING" | "UPLOADED" | "%future added value";
 import { FragmentRefs } from "relay-runtime";
 export type LibraryAssetRow_asset$data = {
   readonly createdAt: string;
   readonly displayName: string;
+  readonly failureReason: AssetFailureReason | null | undefined;
   readonly formattedSize: string | null | undefined;
+  readonly id: string;
   readonly status: AssetStatus;
   readonly " $fragmentType": "LibraryAssetRow_asset";
 };
@@ -32,6 +35,13 @@ const node: ReaderFragment = {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
+      "name": "id",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
       "name": "displayName",
       "storageKey": null
     },
@@ -40,6 +50,13 @@ const node: ReaderFragment = {
       "args": null,
       "kind": "ScalarField",
       "name": "status",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "failureReason",
       "storageKey": null
     },
     {
@@ -61,6 +78,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "98d886166f154399c4ce11c8450c796c";
+(node as any).hash = "11a7a30380d058ae902143c1e47cf350";
 
 export default node;

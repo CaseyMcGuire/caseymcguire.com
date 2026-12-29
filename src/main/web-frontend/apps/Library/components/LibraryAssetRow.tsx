@@ -1,6 +1,9 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {graphql, useFragment} from "react-relay";
+import LibraryDeleteAssetButton from "apps/Library/components/LibraryDeleteAssetButton";
+import {getFailureReasonLabel} from "apps/Library/components/getFailureReasonLabel";
+import {useDeleteAsset} from "apps/Library/components/useDeleteAsset";
 import {AssetStatus, LibraryAssetRow_asset$key} from "__generated__/relay/LibraryAssetRow_asset.graphql";
 
 const styles = stylex.create({
@@ -22,14 +25,17 @@ const styles = stylex.create({
 
 type Props = {
   asset: LibraryAssetRow_asset$key,
+  connectionId: string,
 }
 
 export default function LibraryAssetRow(props: Props) {
   const asset = useFragment(
     graphql`
       fragment LibraryAssetRow_asset on Asset {
+        id
         displayName
         status
+        failureReason
         formattedSize
         createdAt
       }
@@ -37,16 +43,30 @@ export default function LibraryAssetRow(props: Props) {
     props.asset
   )
 
+  const {deleteAsset, isDeleting} = useDeleteAsset(props.connectionId)
+
   return (
     <tr>
       <td sx={[styles.cell, styles.name]}>{asset.displayName}</td>
       <td sx={[styles.cell, asset.status === 'FAILED' && styles.failed]}>
         {getStatusLabel(asset.status)}
+        {asset.failureReason != null && `: ${getFailureReasonLabel(asset.failureReason)}`}
       </td>
       <td sx={styles.cell}>{asset.formattedSize ?? "—"}</td>
-      <td sx={styles.cell}>{new Date(asset.createdAt).toLocaleString()}</td>
+      <td sx={styles.cell}>{formatUploadTime(asset.createdAt)}</td>
+      <td sx={styles.cell}>
+        <LibraryDeleteAssetButton
+          displayName={asset.displayName}
+          isDeleting={isDeleting}
+          onDelete={() => deleteAsset(asset.id)}
+        />
+      </td>
     </tr>
   )
+}
+
+function formatUploadTime(createdAt: string): string {
+  return new Date(createdAt).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})
 }
 
 function getStatusLabel(status: AssetStatus): string {
