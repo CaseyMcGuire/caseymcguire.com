@@ -31,6 +31,7 @@ dependencyManagement {
     mavenBom("com.netflix.graphql.dgs:graphql-dgs-platform-dependencies:12.2.0")
     mavenBom("org.springframework.boot:spring-boot-dependencies:${springVersion}")
     mavenBom("org.springframework.ai:spring-ai-bom:2.1.0")
+    mavenBom("software.amazon.awssdk:bom:2.55.1")
   }
 }
 
@@ -54,6 +55,7 @@ dependencies {
   implementation("org.springframework.ai:spring-ai-openai")
   implementation("org.springframework.ai:spring-ai-google-genai")
   implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
+  implementation("software.amazon.awssdk:s3")
 
   schemas(project(":ent-schema"))
   entktCodegen("io.entkt:codegen:$entktVersion")
