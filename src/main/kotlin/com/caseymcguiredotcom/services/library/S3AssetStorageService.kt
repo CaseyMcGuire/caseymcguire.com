@@ -47,7 +47,7 @@ class S3AssetStorageService(
       return null
     }
 
-    return StoredObject(sizeBytes = head.contentLength(), contentType = head.contentType())
+    return StoredObject(sizeInBytes = head.contentLength(), contentType = head.contentType())
   }
 
   override fun deleteObject(objectKey: String) {

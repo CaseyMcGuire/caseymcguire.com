@@ -1,6 +1,6 @@
 package com.caseymcguiredotcom.services.library
 
 data class StoredObject(
-  val sizeBytes: Long,
+  val sizeInBytes: Long,
   val contentType: String?,
 )
