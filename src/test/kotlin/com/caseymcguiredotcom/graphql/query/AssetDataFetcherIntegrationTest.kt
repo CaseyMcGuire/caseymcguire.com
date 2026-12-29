@@ -47,6 +47,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     assertThat(asset.status).isEqualTo(AssetStatus.PENDING)
     assertThat(asset.fileType).isNull()
     assertThat(asset.sizeInBytes).isNull()
+    assertThat(asset.formattedSize).isNull()
     assertThat(assetDataFetcher.findAsset(asset.id)).isEqualTo(asset)
   }
 
@@ -108,10 +109,20 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
         displayName = "report.pdf",
         fileType = AssetFileType.PDF,
         sizeInBytes = 1234.0,
+        formattedSize = "1.2 KB",
         status = AssetStatus.UPLOADED,
         createdAt = pendingUpload.asset.createdAt.toString(),
       )
     )
+  }
+
+  @Test
+  fun `an uploaded asset's size is formatted in bytes, kilobytes or megabytes`() {
+    testUsers.logInAsAdmin()
+
+    assertThat(completeUploadOfSize(1023).formattedSize).isEqualTo("1023 B")
+    assertThat(completeUploadOfSize(1536).formattedSize).isEqualTo("1.5 KB")
+    assertThat(completeUploadOfSize(1024 * 1024).formattedSize).isEqualTo("1.0 MB")
   }
 
   @Test
@@ -177,5 +188,18 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     val response = assetDataFetcher.deleteAsset(DeleteAssetInput(assetId = globalIdCodec.encode(GqlAsset::class, -1L))) as FailedAssetResponse
 
     assertThat(response.errorCode).isEqualTo(AssetErrorCode.ASSET_NOT_FOUND)
+  }
+
+  private fun completeUploadOfSize(sizeInBytes: Long): GqlAsset {
+    val pendingUpload = assetService.createPendingUpload("report.pdf")
+    fakeObjectStorageService.store(
+      pendingUpload.asset.storageKey,
+      StoredObject(sizeInBytes = sizeInBytes, contentType = "application/pdf"),
+    )
+    val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
+
+    val response = assetDataFetcher.completeAssetUpload(CompleteAssetUploadInput(assetId = assetId))
+
+    return (response as SuccessfulCompleteAssetUpload).asset
   }
 }

@@ -31,6 +31,7 @@ import com.netflix.graphql.dgs.DgsMutation
 import com.netflix.graphql.dgs.DgsQuery
 import com.netflix.graphql.dgs.InputArgument
 import org.slf4j.LoggerFactory
+import java.util.Locale
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFileType as GqlAssetFileType
 import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus as GqlAssetStatus
@@ -44,6 +45,8 @@ class AssetDataFetcher(
   companion object {
     private const val DEFAULT_PAGE_SIZE = 20
     private const val MAX_PAGE_SIZE = 100
+    private const val BYTES_PER_KILOBYTE = 1024L
+    private const val BYTES_PER_MEGABYTE = 1024L * 1024
   }
 
   private val log = LoggerFactory.getLogger(AssetDataFetcher::class.java)
@@ -134,9 +137,22 @@ class AssetDataFetcher(
       displayName = asset.displayName,
       fileType = asset.fileType?.let { toGqlFileType(it) },
       sizeInBytes = asset.sizeInBytes?.toDouble(),
+      formattedSize = asset.sizeInBytes?.let { formatFileSize(it) },
       status = toGqlStatus(asset.status),
       createdAt = asset.createdAt.toString(),
     )
+  }
+
+  private fun formatFileSize(sizeInBytes: Long): String {
+    if (sizeInBytes < BYTES_PER_KILOBYTE) {
+      return "$sizeInBytes B"
+    }
+
+    if (sizeInBytes < BYTES_PER_MEGABYTE) {
+      return String.format(Locale.ROOT, "%.1f KB", sizeInBytes.toDouble() / BYTES_PER_KILOBYTE)
+    }
+
+    return String.format(Locale.ROOT, "%.1f MB", sizeInBytes.toDouble() / BYTES_PER_MEGABYTE)
   }
 
   private fun toGqlStatus(status: AssetStatus): GqlAssetStatus {

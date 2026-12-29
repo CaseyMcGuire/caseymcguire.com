@@ -3,6 +3,7 @@ type Asset {
   displayName: String!
   fileType: AssetFileType
   sizeInBytes: Float
+  formattedSize: String
   status: AssetStatus!
   createdAt: String!
 }
