@@ -5,6 +5,7 @@ type Asset {
   sizeInBytes: Float
   formattedSize: String
   status: AssetStatus!
+  failureReason: AssetFailureReason
   createdAt: String!
 }
 
@@ -12,6 +13,12 @@ enum AssetStatus {
   PENDING
   UPLOADED
   FAILED
+}
+
+enum AssetFailureReason {
+  FILE_MISSING
+  NOT_A_PDF
+  TOO_LARGE
 }
 
 enum AssetFileType {
@@ -26,18 +33,4 @@ type AssetConnection {
 type AssetEdge {
   node: Asset!
   cursor: String!
-}
-
-type FailedAssetResponse {
-  errorCode: AssetErrorCode!
-  userFacingErrorMessage: String!
-}
-
-enum AssetErrorCode {
-  NOT_AUTHENTICATED
-  PERMISSION_DENIED
-  ASSET_NOT_FOUND
-  VALIDATION_ERROR
-  STORAGE_NOT_CONFIGURED
-  UNKNOWN
 }

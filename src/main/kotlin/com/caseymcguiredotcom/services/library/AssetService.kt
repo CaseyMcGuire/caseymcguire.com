@@ -2,6 +2,7 @@ package com.caseymcguiredotcom.services.library
 
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
@@ -50,7 +51,7 @@ class AssetService(
     return PendingAssetUpload(asset, objectStorageService.buildUploadUrl(storageBucket, storageKey))
   }
 
-  fun completeUpload(assetId: Long): Asset {
+  fun confirmUpload(assetId: Long): Asset {
     getLoggedInUserId()
     val asset = findAsset(assetId)
       ?: throw EntityNotFoundException("Asset not found")
@@ -62,14 +63,20 @@ class AssetService(
     val storedObject = objectStorageService.findStoredObject(asset.storageBucket, asset.storageKey)
     if (storedObject == null) {
       log.warn("Asset {} was reported as uploaded, but no file is stored under {}", asset.id, asset.storageKey)
-      return markFailed(asset)
+      return markFailed(asset, AssetFailureReason.FILE_MISSING)
     }
 
-    val problem = findProblemWithUploadedFile(storedObject)
-    if (problem != null) {
-      log.warn("Asset {} was rejected: {}", asset.id, problem)
+    val failureReason = findReasonToRejectUploadedFile(storedObject)
+    if (failureReason != null) {
+      log.warn(
+        "Asset {} was rejected as {}: its content type is {} and it is {} bytes",
+        asset.id,
+        failureReason,
+        storedObject.contentType,
+        storedObject.sizeInBytes,
+      )
       objectStorageService.deleteObject(asset.storageBucket, asset.storageKey)
-      return markFailed(asset)
+      return markFailed(asset, failureReason)
     }
 
     return entClient.assets
@@ -130,22 +137,23 @@ class AssetService(
     return "assets/$userId/${UUID.randomUUID()}/$safeFileName"
   }
 
-  private fun findProblemWithUploadedFile(storedObject: StoredObject): String? {
+  private fun findReasonToRejectUploadedFile(storedObject: StoredObject): AssetFailureReason? {
     if (storedObject.contentType != PDF_CONTENT_TYPE) {
-      return "its content type is ${storedObject.contentType}, not $PDF_CONTENT_TYPE"
+      return AssetFailureReason.NOT_A_PDF
     }
 
     if (storedObject.sizeInBytes > MAX_FILE_SIZE_IN_BYTES) {
-      return "it is ${storedObject.sizeInBytes} bytes, over the limit of $MAX_FILE_SIZE_IN_BYTES"
+      return AssetFailureReason.TOO_LARGE
     }
 
     return null
   }
 
-  private fun markFailed(asset: Asset): Asset {
+  private fun markFailed(asset: Asset, reason: AssetFailureReason): Asset {
     return entClient.assets
       .update(asset.id) {
         status = AssetStatus.FAILED
+        failureReason = reason
       }
       .saveAndLoad(sessionService.getViewerContext())
       .getOrThrowAppException()

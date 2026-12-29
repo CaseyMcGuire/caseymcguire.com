@@ -12,6 +12,7 @@ CREATE TABLE "asset" (
   "file_type" text,
   "size_in_bytes" bigint,
   "status" text NOT NULL,
+  "failure_reason" text,
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "user_id" integer NOT NULL
 );

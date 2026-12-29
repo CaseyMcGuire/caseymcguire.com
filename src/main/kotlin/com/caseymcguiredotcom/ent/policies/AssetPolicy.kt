@@ -16,6 +16,7 @@ class AssetPolicy(
   private val assetDisplayNameIsValid: AssetDisplayNameIsValid,
   private val newAssetIsPending: NewAssetIsPending,
   private val assetStatusChangeIsAllowed: AssetStatusChangeIsAllowed,
+  private val failureReasonMatchesAssetStatus: FailureReasonMatchesAssetStatus,
 ) : EntityPolicy<Asset, AssetPolicyScope> {
   override fun configure(scope: AssetPolicyScope) = scope.run {
     privacy {
@@ -26,7 +27,7 @@ class AssetPolicy(
     }
     validation {
       create(assetDisplayNameIsValid, newAssetIsPending)
-      update(assetStatusChangeIsAllowed)
+      update(assetStatusChangeIsAllowed, failureReasonMatchesAssetStatus)
     }
   }
 }

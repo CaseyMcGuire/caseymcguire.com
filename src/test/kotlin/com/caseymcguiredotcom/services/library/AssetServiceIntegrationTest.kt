@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeObjectStorageService
 import com.caseymcguiredotcom.TestAssets
 import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.ent.schema.Role
@@ -100,44 +101,47 @@ class AssetServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `completing an upload of a stored PDF marks the asset uploaded with its size and type`() {
+  fun `confirming an upload of a stored PDF marks the asset uploaded with its size and type`() {
     testUsers.logInAsAdmin()
     val pendingAsset = assetService.createPendingUpload("report.pdf").asset
     fakeObjectStorageService.store(pendingAsset.storageKey, StoredObject(sizeInBytes = 1234, contentType = "application/pdf"))
 
-    val asset = assetService.completeUpload(pendingAsset.id)
+    val asset = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(asset.status).isEqualTo(AssetStatus.UPLOADED)
     assertThat(asset.sizeInBytes).isEqualTo(1234)
     assertThat(asset.fileType).isEqualTo(AssetFileType.PDF)
+    assertThat(asset.failureReason).isNull()
   }
 
   @Test
-  fun `completing an upload whose file is not in storage marks the asset failed`() {
+  fun `confirming an upload whose file is not in storage marks the asset failed`() {
     testUsers.logInAsAdmin()
     val pendingAsset = assetService.createPendingUpload("report.pdf").asset
 
-    val asset = assetService.completeUpload(pendingAsset.id)
+    val asset = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(asset.status).isEqualTo(AssetStatus.FAILED)
+    assertThat(asset.failureReason).isEqualTo(AssetFailureReason.FILE_MISSING)
     assertThat(asset.sizeInBytes).isNull()
     assertThat(asset.fileType).isNull()
   }
 
   @Test
-  fun `completing an upload of a file that is not a PDF marks the asset failed and deletes the file`() {
+  fun `confirming an upload of a file that is not a PDF marks the asset failed and deletes the file`() {
     testUsers.logInAsAdmin()
     val pendingAsset = assetService.createPendingUpload("photo.png").asset
     fakeObjectStorageService.store(pendingAsset.storageKey, StoredObject(sizeInBytes = 1234, contentType = "image/png"))
 
-    val asset = assetService.completeUpload(pendingAsset.id)
+    val asset = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(asset.status).isEqualTo(AssetStatus.FAILED)
+    assertThat(asset.failureReason).isEqualTo(AssetFailureReason.NOT_A_PDF)
     assertThat(fakeObjectStorageService.holds(pendingAsset.storageKey)).isFalse()
   }
 
   @Test
-  fun `completing an upload of a file over the size limit marks the asset failed and deletes the file`() {
+  fun `confirming an upload of a file over the size limit marks the asset failed and deletes the file`() {
     testUsers.logInAsAdmin()
     val pendingAsset = assetService.createPendingUpload("huge.pdf").asset
     fakeObjectStorageService.store(
@@ -145,9 +149,10 @@ class AssetServiceIntegrationTest @Autowired constructor(
       StoredObject(sizeInBytes = AssetService.MAX_FILE_SIZE_IN_BYTES + 1, contentType = "application/pdf"),
     )
 
-    val asset = assetService.completeUpload(pendingAsset.id)
+    val asset = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(asset.status).isEqualTo(AssetStatus.FAILED)
+    assertThat(asset.failureReason).isEqualTo(AssetFailureReason.TOO_LARGE)
     assertThat(fakeObjectStorageService.holds(pendingAsset.storageKey)).isFalse()
   }
 
@@ -160,37 +165,37 @@ class AssetServiceIntegrationTest @Autowired constructor(
       StoredObject(sizeInBytes = AssetService.MAX_FILE_SIZE_IN_BYTES, contentType = "application/pdf"),
     )
 
-    val asset = assetService.completeUpload(pendingAsset.id)
+    val asset = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(asset.status).isEqualTo(AssetStatus.UPLOADED)
   }
 
   @Test
-  fun `completing an upload a second time returns the asset unchanged`() {
+  fun `confirming an upload a second time returns the asset unchanged`() {
     testUsers.logInAsAdmin()
     val pendingAsset = assetService.createPendingUpload("report.pdf").asset
     fakeObjectStorageService.store(pendingAsset.storageKey, StoredObject(sizeInBytes = 1234, contentType = "application/pdf"))
-    val uploadedAsset = assetService.completeUpload(pendingAsset.id)
+    val uploadedAsset = assetService.confirmUpload(pendingAsset.id)
 
-    val assetAfterSecondCall = assetService.completeUpload(pendingAsset.id)
+    val assetAfterSecondCall = assetService.confirmUpload(pendingAsset.id)
 
     assertThat(assetAfterSecondCall).isEqualTo(uploadedAsset)
   }
 
   @Test
-  fun `completing an upload of an asset that does not exist fails`() {
+  fun `confirming an upload of an asset that does not exist fails`() {
     testUsers.logInAsAdmin()
 
-    assertThatThrownBy { assetService.completeUpload(-1) }
+    assertThatThrownBy { assetService.confirmUpload(-1) }
       .isInstanceOf(EntityNotFoundException::class.java)
   }
 
   @Test
-  fun `a user who is not an admin cannot complete another user's upload`() {
+  fun `a user who is not an admin cannot confirm another user's upload`() {
     val pendingAsset = testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN))
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    assertThatThrownBy { assetService.completeUpload(pendingAsset.id) }
+    assertThatThrownBy { assetService.confirmUpload(pendingAsset.id) }
       .isInstanceOf(EntityNotFoundException::class.java)
     assertThat(testAssets.findAsset(pendingAsset)?.status).isEqualTo(AssetStatus.PENDING)
   }

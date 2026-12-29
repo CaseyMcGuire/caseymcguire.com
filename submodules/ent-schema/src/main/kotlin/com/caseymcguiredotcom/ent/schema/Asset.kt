@@ -34,6 +34,10 @@ class Asset : EntSchema(
   val status by enum<AssetStatus>("status")
     .comment("PENDING while the browser uploads the file, then UPLOADED once it is confirmed in storage, or FAILED.")
 
+  val failureReason by enum<AssetFailureReason>("failure_reason")
+    .nullable()
+    .comment("Why the upload failed, or null unless the status is FAILED.")
+
   val user by belongsTo<User>("user_id")
     .onDelete(OnDelete.CASCADE)
     .immutable()

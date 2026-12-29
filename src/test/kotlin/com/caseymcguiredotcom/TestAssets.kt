@@ -3,6 +3,7 @@ package com.caseymcguiredotcom
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
+import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import entkt.runtime.privacy.ViewerContext
 import org.springframework.stereotype.Component
@@ -36,6 +37,9 @@ class TestAssets(
     return entClient.assets
       .update(pendingAsset.id) {
         this.status = status
+        if (status == AssetStatus.FAILED) {
+          failureReason = AssetFailureReason.FILE_MISSING
+        }
       }
       .saveAndLoad(setupContext)
       .getOrThrow()

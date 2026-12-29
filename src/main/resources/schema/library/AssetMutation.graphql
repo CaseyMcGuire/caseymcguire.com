@@ -1,6 +1,6 @@
 extend type Mutation {
   startAssetUpload(input: StartAssetUploadInput!): StartAssetUploadResponse!
-  completeAssetUpload(input: CompleteAssetUploadInput!): CompleteAssetUploadResponse!
+  confirmAssetUpload(input: ConfirmAssetUploadInput!): ConfirmAssetUploadResponse!
   deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
 }
 
@@ -8,29 +8,65 @@ input StartAssetUploadInput {
   fileName: String!
 }
 
-input CompleteAssetUploadInput {
-  assetId: ID!
-}
-
-input DeleteAssetInput {
-  assetId: ID!
-}
-
-union StartAssetUploadResponse = SuccessfulStartAssetUpload | FailedAssetResponse
+union StartAssetUploadResponse = SuccessfulStartAssetUpload | FailedStartAssetUpload
 
 type SuccessfulStartAssetUpload {
   uploadUrl: String!
   assetEdge: AssetEdge!
 }
 
-union CompleteAssetUploadResponse = SuccessfulCompleteAssetUpload | FailedAssetResponse
+type FailedStartAssetUpload {
+  reason: StartAssetUploadFailureReason!
+  userFacingErrorMessage: String!
+}
 
-type SuccessfulCompleteAssetUpload {
+enum StartAssetUploadFailureReason {
+  NOT_AUTHENTICATED
+  PERMISSION_DENIED
+  INVALID_FILE_NAME
+  STORAGE_NOT_CONFIGURED
+}
+
+input ConfirmAssetUploadInput {
+  assetId: ID!
+}
+
+union ConfirmAssetUploadResponse = SuccessfulConfirmAssetUpload | FailedConfirmAssetUpload
+
+type SuccessfulConfirmAssetUpload {
   asset: Asset!
 }
 
-union DeleteAssetResponse = SuccessfulDeleteAsset | FailedAssetResponse
+type FailedConfirmAssetUpload {
+  reason: ConfirmAssetUploadFailureReason!
+  userFacingErrorMessage: String!
+  failedAsset: Asset
+}
+
+enum ConfirmAssetUploadFailureReason {
+  NOT_AUTHENTICATED
+  ASSET_NOT_FOUND
+  FILE_MISSING
+  NOT_A_PDF
+  TOO_LARGE
+}
+
+input DeleteAssetInput {
+  assetId: ID!
+}
+
+union DeleteAssetResponse = SuccessfulDeleteAsset | FailedDeleteAsset
 
 type SuccessfulDeleteAsset {
   deletedAssetId: ID!
+}
+
+type FailedDeleteAsset {
+  reason: DeleteAssetFailureReason!
+  userFacingErrorMessage: String!
+}
+
+enum DeleteAssetFailureReason {
+  NOT_AUTHENTICATED
+  ASSET_NOT_FOUND
 }

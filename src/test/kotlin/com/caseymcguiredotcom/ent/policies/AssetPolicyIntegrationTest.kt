@@ -10,6 +10,7 @@ import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
+import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.ent.schema.Role
 import entkt.runtime.privacy.ViewerContext
@@ -176,6 +177,37 @@ class AssetPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `an asset cannot fail without a failure reason`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val asset = testAssets.createPendingAsset(admin)
+
+    val result = entClient.assets
+      .update(asset.id) {
+        status = AssetStatus.FAILED
+      }
+      .save(testUsers.viewerContextFor(admin))
+
+    assertRejectedForField(result, "failureReason")
+    assertThat(testAssets.findAsset(asset)?.status).isEqualTo(AssetStatus.PENDING)
+  }
+
+  @Test
+  fun `an asset that has not failed cannot have a failure reason`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val asset = testAssets.createPendingAsset(admin)
+
+    val result = entClient.assets
+      .update(asset.id) {
+        status = AssetStatus.UPLOADED
+        failureReason = AssetFailureReason.NOT_A_PDF
+      }
+      .save(testUsers.viewerContextFor(admin))
+
+    assertRejectedForField(result, "failureReason")
+    assertThat(testAssets.findAsset(asset)?.status).isEqualTo(AssetStatus.PENDING)
+  }
+
+  @Test
   fun `an admin can update another user's asset`() {
     val asset = testAssets.createPendingAsset(testUsers.createUser(role = null))
     val admin = testUsers.createUser(role = Role.ADMIN)
@@ -272,6 +304,7 @@ class AssetPolicyIntegrationTest @Autowired constructor(
     return entClient.assets
       .update(asset.id) {
         this.status = status
+        failureReason = if (status == AssetStatus.FAILED) AssetFailureReason.FILE_MISSING else null
       }
       .save(viewerContext)
   }

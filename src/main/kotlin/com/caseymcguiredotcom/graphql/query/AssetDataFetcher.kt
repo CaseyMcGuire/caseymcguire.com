@@ -3,19 +3,24 @@ package com.caseymcguiredotcom.graphql.query
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
 import com.caseymcguiredotcom.codegen.graphql.types.AssetConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AssetEdge
-import com.caseymcguiredotcom.codegen.graphql.types.AssetErrorCode
-import com.caseymcguiredotcom.codegen.graphql.types.CompleteAssetUploadInput
-import com.caseymcguiredotcom.codegen.graphql.types.CompleteAssetUploadResponse
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadResponse
+import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetInput
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetResponse
-import com.caseymcguiredotcom.codegen.graphql.types.FailedAssetResponse
+import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
+import com.caseymcguiredotcom.codegen.graphql.types.FailedStartAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
+import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadResponse
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulCompleteAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
 import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
@@ -30,9 +35,9 @@ import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsMutation
 import com.netflix.graphql.dgs.DgsQuery
 import com.netflix.graphql.dgs.InputArgument
-import org.slf4j.LoggerFactory
 import java.util.Locale
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
+import com.caseymcguiredotcom.codegen.graphql.types.AssetFailureReason as GqlAssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFileType as GqlAssetFileType
 import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus as GqlAssetStatus
 
@@ -47,9 +52,9 @@ class AssetDataFetcher(
     private const val MAX_PAGE_SIZE = 100
     private const val BYTES_PER_KILOBYTE = 1024L
     private const val BYTES_PER_MEGABYTE = 1024L * 1024
+    private const val NOT_LOGGED_IN_MESSAGE = "You're not logged in. Please log in and try again."
+    private const val ASSET_NOT_FOUND_MESSAGE = "That asset could not be found."
   }
-
-  private val log = LoggerFactory.getLogger(AssetDataFetcher::class.java)
 
   @DgsQuery(field = DgsConstants.QUERY.Assets)
   fun fetchAssets(
@@ -93,18 +98,18 @@ class AssetDataFetcher(
         assetEdge = toEdge(pendingUpload.asset),
       )
     } catch (e: Exception) {
-      toFailedResponse(e)
+      toFailedStartAssetUpload(e)
     }
   }
 
-  @DgsMutation(field = DgsConstants.MUTATION.CompleteAssetUpload)
-  fun completeAssetUpload(@InputArgument input: CompleteAssetUploadInput): CompleteAssetUploadResponse {
+  @DgsMutation(field = DgsConstants.MUTATION.ConfirmAssetUpload)
+  fun confirmAssetUpload(@InputArgument input: ConfirmAssetUploadInput): ConfirmAssetUploadResponse {
     return try {
-      val asset = assetService.completeUpload(decodeAssetId(input.assetId))
+      val asset = assetService.confirmUpload(decodeAssetId(input.assetId))
 
-      SuccessfulCompleteAssetUpload(asset = toGqlAsset(asset))
+      toConfirmResponse(asset)
     } catch (e: Exception) {
-      toFailedResponse(e)
+      toFailedConfirmAssetUpload(e)
     }
   }
 
@@ -115,13 +120,95 @@ class AssetDataFetcher(
 
       SuccessfulDeleteAsset(deletedAssetId = input.assetId)
     } catch (e: Exception) {
-      toFailedResponse(e)
+      toFailedDeleteAsset(e)
     }
   }
 
   private fun decodeAssetId(assetId: String): Long {
     return globalIdCodec.decodeLongOrNull(assetId, GqlAsset::class)
       ?: throw EntityNotFoundException("Asset not found")
+  }
+
+  private fun toConfirmResponse(asset: Asset): ConfirmAssetUploadResponse {
+    return when (asset.status) {
+      AssetStatus.UPLOADED -> SuccessfulConfirmAssetUpload(asset = toGqlAsset(asset))
+      AssetStatus.FAILED -> toFailedUpload(asset)
+      AssetStatus.PENDING -> error("Asset ${asset.id} is still pending after its upload was confirmed")
+    }
+  }
+
+  private fun toFailedUpload(asset: Asset): FailedConfirmAssetUpload {
+    val failureReason = asset.failureReason
+      ?: error("Asset ${asset.id} failed without a failure reason")
+
+    return when (failureReason) {
+      AssetFailureReason.FILE_MISSING -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.FILE_MISSING,
+        userFacingErrorMessage = "${asset.displayName} could not be uploaded: the file did not reach storage.",
+        failedAsset = toGqlAsset(asset),
+      )
+      AssetFailureReason.NOT_A_PDF -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.NOT_A_PDF,
+        userFacingErrorMessage = "${asset.displayName} could not be uploaded: only PDF files are accepted.",
+        failedAsset = toGqlAsset(asset),
+      )
+      AssetFailureReason.TOO_LARGE -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.TOO_LARGE,
+        userFacingErrorMessage = "${asset.displayName} could not be uploaded: " +
+          "files can be at most ${formatFileSize(AssetService.MAX_FILE_SIZE_IN_BYTES)}.",
+        failedAsset = toGqlAsset(asset),
+      )
+    }
+  }
+
+  private fun toFailedStartAssetUpload(exception: Exception): FailedStartAssetUpload {
+    return when (exception) {
+      is UserNotLoggedInException -> FailedStartAssetUpload(
+        reason = StartAssetUploadFailureReason.NOT_AUTHENTICATED,
+        userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
+      )
+      is PermissionDeniedException -> FailedStartAssetUpload(
+        reason = StartAssetUploadFailureReason.PERMISSION_DENIED,
+        userFacingErrorMessage = "You don't have permission to upload files.",
+      )
+      is InvalidInputException -> FailedStartAssetUpload(
+        reason = StartAssetUploadFailureReason.INVALID_FILE_NAME,
+        userFacingErrorMessage = exception.input,
+      )
+      is ObjectStorageNotConfiguredException -> FailedStartAssetUpload(
+        reason = StartAssetUploadFailureReason.STORAGE_NOT_CONFIGURED,
+        userFacingErrorMessage = "File storage is not set up, so uploads are unavailable.",
+      )
+      else -> throw exception
+    }
+  }
+
+  private fun toFailedConfirmAssetUpload(exception: Exception): FailedConfirmAssetUpload {
+    return when (exception) {
+      is UserNotLoggedInException -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.NOT_AUTHENTICATED,
+        userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
+      )
+      is EntityNotFoundException -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.ASSET_NOT_FOUND,
+        userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
+      )
+      else -> throw exception
+    }
+  }
+
+  private fun toFailedDeleteAsset(exception: Exception): FailedDeleteAsset {
+    return when (exception) {
+      is UserNotLoggedInException -> FailedDeleteAsset(
+        reason = DeleteAssetFailureReason.NOT_AUTHENTICATED,
+        userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
+      )
+      is EntityNotFoundException -> FailedDeleteAsset(
+        reason = DeleteAssetFailureReason.ASSET_NOT_FOUND,
+        userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
+      )
+      else -> throw exception
+    }
   }
 
   private fun toEdge(asset: Asset): AssetEdge {
@@ -139,6 +226,7 @@ class AssetDataFetcher(
       sizeInBytes = asset.sizeInBytes?.toDouble(),
       formattedSize = asset.sizeInBytes?.let { formatFileSize(it) },
       status = toGqlStatus(asset.status),
+      failureReason = asset.failureReason?.let { toGqlFailureReason(it) },
       createdAt = asset.createdAt.toString(),
     )
   }
@@ -163,42 +251,17 @@ class AssetDataFetcher(
     }
   }
 
-  private fun toGqlFileType(fileType: AssetFileType): GqlAssetFileType {
-    return when (fileType) {
-      AssetFileType.PDF -> GqlAssetFileType.PDF
+  private fun toGqlFailureReason(failureReason: AssetFailureReason): GqlAssetFailureReason {
+    return when (failureReason) {
+      AssetFailureReason.FILE_MISSING -> GqlAssetFailureReason.FILE_MISSING
+      AssetFailureReason.NOT_A_PDF -> GqlAssetFailureReason.NOT_A_PDF
+      AssetFailureReason.TOO_LARGE -> GqlAssetFailureReason.TOO_LARGE
     }
   }
 
-  private fun toFailedResponse(exception: Exception): FailedAssetResponse {
-    return when (exception) {
-      is UserNotLoggedInException -> FailedAssetResponse(
-        errorCode = AssetErrorCode.NOT_AUTHENTICATED,
-        userFacingErrorMessage = "You're not logged in. Please log in and try again.",
-      )
-      is PermissionDeniedException -> FailedAssetResponse(
-        errorCode = AssetErrorCode.PERMISSION_DENIED,
-        userFacingErrorMessage = "You don't have permission to do that.",
-      )
-      is EntityNotFoundException -> FailedAssetResponse(
-        errorCode = AssetErrorCode.ASSET_NOT_FOUND,
-        userFacingErrorMessage = "That asset could not be found.",
-      )
-      is InvalidInputException -> FailedAssetResponse(
-        errorCode = AssetErrorCode.VALIDATION_ERROR,
-        userFacingErrorMessage = exception.input,
-      )
-      is ObjectStorageNotConfiguredException -> FailedAssetResponse(
-        errorCode = AssetErrorCode.STORAGE_NOT_CONFIGURED,
-        userFacingErrorMessage = "File storage is not set up, so uploads are unavailable.",
-      )
-      else -> {
-        log.error("An asset request failed", exception)
-
-        FailedAssetResponse(
-          errorCode = AssetErrorCode.UNKNOWN,
-          userFacingErrorMessage = "Something went wrong. Please try again.",
-        )
-      }
+  private fun toGqlFileType(fileType: AssetFileType): GqlAssetFileType {
+    return when (fileType) {
+      AssetFileType.PDF -> GqlAssetFileType.PDF
     }
   }
 
