@@ -9,7 +9,7 @@ CREATE TABLE "asset" (
   "display_name" text NOT NULL,
   "storage_bucket" text NOT NULL,
   "storage_key" text NOT NULL,
-  "content_type" text,
+  "file_type" text,
   "size_in_bytes" bigint,
   "status" text NOT NULL,
   "created_at" timestamptz DEFAULT now() NOT NULL,

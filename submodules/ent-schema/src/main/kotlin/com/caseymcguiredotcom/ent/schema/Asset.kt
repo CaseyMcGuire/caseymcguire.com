@@ -23,9 +23,9 @@ class Asset : EntSchema(
     .immutable()
     .comment("The file's key within the storage bucket.")
 
-  val contentType by string("content_type")
+  val fileType by enum<AssetFileType>("file_type")
     .nullable()
-    .comment("The file's MIME type as storage reports it, or null until the upload is confirmed.")
+    .comment("The kind of file this is, or null until the upload is confirmed.")
 
   val sizeInBytes by long("size_in_bytes")
     .nullable()
