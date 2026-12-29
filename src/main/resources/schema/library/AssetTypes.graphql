@@ -1,0 +1,42 @@
+type Asset {
+  id: ID!
+  displayName: String!
+  fileType: AssetFileType
+  sizeInBytes: Float
+  status: AssetStatus!
+  createdAt: String!
+}
+
+enum AssetStatus {
+  PENDING
+  UPLOADED
+  FAILED
+}
+
+enum AssetFileType {
+  PDF
+}
+
+type AssetConnection {
+  edges: [AssetEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AssetEdge {
+  node: Asset!
+  cursor: String!
+}
+
+type FailedAssetResponse {
+  errorCode: AssetErrorCode!
+  userFacingErrorMessage: String!
+}
+
+enum AssetErrorCode {
+  NOT_AUTHENTICATED
+  PERMISSION_DENIED
+  ASSET_NOT_FOUND
+  VALIDATION_ERROR
+  STORAGE_NOT_CONFIGURED
+  UNKNOWN
+}

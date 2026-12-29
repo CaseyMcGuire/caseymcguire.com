@@ -8,6 +8,10 @@ import kotlin.reflect.KClass
 @Component
 class GlobalIdCodec {
   fun encode(type: KClass<*>, id: Int): String {
+    return encode(type, id.toLong())
+  }
+
+  fun encode(type: KClass<*>, id: Long): String {
     val typeName = type.simpleName
       ?: error("Cannot create a global id for an anonymous class")
 
@@ -16,13 +20,12 @@ class GlobalIdCodec {
 
   // Null when the string is not a global id of the given type.
   fun decodeOrNull(globalId: String, type: KClass<*>): Int? {
-    val parsedGlobalId = parseOrNull(globalId)
+    return findIdOfType(globalId, type)?.toIntOrNull()
+  }
 
-    if (parsedGlobalId == null || parsedGlobalId.type != type.simpleName) {
-      return null
-    }
-
-    return parsedGlobalId.id.toIntOrNull()
+  // Null when the string is not a global id of the given type.
+  fun decodeLongOrNull(globalId: String, type: KClass<*>): Long? {
+    return findIdOfType(globalId, type)?.toLongOrNull()
   }
 
   fun decodeOrThrow(globalId: String, type: KClass<*>): Int {
@@ -44,6 +47,16 @@ class GlobalIdCodec {
   fun parseOrThrow(globalId: String): GlobalId {
     return parseOrNull(globalId)
       ?: throw IllegalArgumentException("Invalid Global ID: $globalId")
+  }
+
+  private fun findIdOfType(globalId: String, type: KClass<*>): String? {
+    val parsedGlobalId = parseOrNull(globalId)
+
+    if (parsedGlobalId == null || parsedGlobalId.type != type.simpleName) {
+      return null
+    }
+
+    return parsedGlobalId.id
   }
 
   private fun decodeBase64OrNull(text: String): String? {

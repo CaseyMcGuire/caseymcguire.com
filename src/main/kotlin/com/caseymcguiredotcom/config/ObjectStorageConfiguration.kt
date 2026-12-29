@@ -8,7 +8,7 @@ import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 
 @Configuration
-open class AssetStorageConfiguration(
+open class ObjectStorageConfiguration(
   @Value("\${library.s3.region}") private val region: String,
 ) {
 

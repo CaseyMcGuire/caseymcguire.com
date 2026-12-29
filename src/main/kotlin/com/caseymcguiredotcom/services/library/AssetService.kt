@@ -1,0 +1,168 @@
+package com.caseymcguiredotcom.services.library
+
+import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.schema.AssetFileType
+import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
+import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
+import com.caseymcguiredotcom.services.SessionService
+import entkt.runtime.result.EntMutationPrivacyDeniedException
+import entkt.runtime.result.EntValidationException
+import entkt.runtime.result.MutationResult
+import entkt.runtime.result.visibleOrNull
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import java.util.UUID
+
+@Service
+class AssetService(
+  private val entClient: EntClient,
+  private val sessionService: SessionService,
+  private val objectStorageService: ObjectStorageService,
+) {
+  companion object {
+    const val MAX_FILE_SIZE_IN_BYTES = 50L * 1024 * 1024
+    private const val PDF_CONTENT_TYPE = "application/pdf"
+    private val CHARACTERS_UNSAFE_IN_A_STORAGE_KEY = Regex("[^A-Za-z0-9._-]")
+  }
+
+  private val log = LoggerFactory.getLogger(AssetService::class.java)
+
+  fun createPendingUpload(fileName: String): PendingAssetUpload {
+    val userId = getLoggedInUserId()
+    val storageBucket = objectStorageService.getBucketForNewUploads()
+    val storageKey = buildStorageKey(userId, fileName)
+
+    val asset = entClient.assets
+      .create(
+        displayName = fileName,
+        storageBucket = storageBucket,
+        storageKey = storageKey,
+        status = AssetStatus.PENDING,
+        userId = userId,
+      )
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
+
+    return PendingAssetUpload(asset, objectStorageService.buildUploadUrl(storageBucket, storageKey))
+  }
+
+  fun completeUpload(assetId: Long): Asset {
+    getLoggedInUserId()
+    val asset = findAsset(assetId)
+      ?: throw EntityNotFoundException("Asset not found")
+
+    if (asset.status != AssetStatus.PENDING) {
+      return asset
+    }
+
+    val storedObject = objectStorageService.findStoredObject(asset.storageBucket, asset.storageKey)
+    if (storedObject == null) {
+      log.warn("Asset {} was reported as uploaded, but no file is stored under {}", asset.id, asset.storageKey)
+      return markFailed(asset)
+    }
+
+    val problem = findProblemWithUploadedFile(storedObject)
+    if (problem != null) {
+      log.warn("Asset {} was rejected: {}", asset.id, problem)
+      objectStorageService.deleteObject(asset.storageBucket, asset.storageKey)
+      return markFailed(asset)
+    }
+
+    return entClient.assets
+      .update(asset.id) {
+        status = AssetStatus.UPLOADED
+        sizeInBytes = storedObject.sizeInBytes
+        fileType = AssetFileType.PDF
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
+  }
+
+  fun fetchAssetsOfCurrentUser(afterAssetId: Long?, limit: Int): List<Asset> {
+    val userId = getLoggedInUserId()
+
+    return entClient.assets
+      .query {
+        where(Asset.userId eq userId)
+        if (afterAssetId != null) {
+          where(Asset.id lt afterAssetId)
+        }
+        orderBy(Asset.id.desc())
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
+  fun findAsset(assetId: Long): Asset? {
+    return entClient.assets
+      .findById(sessionService.getViewerContext(), assetId)
+      .visibleOrNull()
+      .getOrThrow()
+  }
+
+  fun deleteAsset(assetId: Long) {
+    getLoggedInUserId()
+    val asset = findAsset(assetId)
+      ?: throw EntityNotFoundException("Asset not found")
+
+    objectStorageService.deleteObject(asset.storageBucket, asset.storageKey)
+
+    entClient.assets
+      .deleteById(sessionService.getViewerContext(), asset.id)
+      .getOrThrowAppException()
+  }
+
+  private fun getLoggedInUserId(): Int {
+    return sessionService.getLoggedInUserId()
+      ?: throw UserNotLoggedInException()
+  }
+
+  private fun buildStorageKey(userId: Int, fileName: String): String {
+    val safeFileName = fileName
+      .replace(CHARACTERS_UNSAFE_IN_A_STORAGE_KEY, "_")
+      .ifBlank { "file" }
+
+    return "assets/$userId/${UUID.randomUUID()}/$safeFileName"
+  }
+
+  private fun findProblemWithUploadedFile(storedObject: StoredObject): String? {
+    if (storedObject.contentType != PDF_CONTENT_TYPE) {
+      return "its content type is ${storedObject.contentType}, not $PDF_CONTENT_TYPE"
+    }
+
+    if (storedObject.sizeInBytes > MAX_FILE_SIZE_IN_BYTES) {
+      return "it is ${storedObject.sizeInBytes} bytes, over the limit of $MAX_FILE_SIZE_IN_BYTES"
+    }
+
+    return null
+  }
+
+  private fun markFailed(asset: Asset): Asset {
+    return entClient.assets
+      .update(asset.id) {
+        status = AssetStatus.FAILED
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
+  }
+
+  private fun <T> MutationResult<T>.getOrThrowAppException(): T {
+    if (this is MutationResult.Failed) {
+      throw toAppException(exception)
+    }
+    return getOrThrow()
+  }
+
+  private fun toAppException(exception: Exception): Exception {
+    return when (exception) {
+      is EntMutationPrivacyDeniedException -> PermissionDeniedException("Admin access required")
+      is EntValidationException -> InvalidInputException(exception.violations.first().message)
+      else -> exception
+    }
+  }
+}

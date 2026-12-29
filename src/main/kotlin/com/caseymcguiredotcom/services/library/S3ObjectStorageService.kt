@@ -12,19 +12,26 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 import java.time.Duration
 
 @Service
-class S3AssetStorageService(
+class S3ObjectStorageService(
   private val s3Client: S3Client,
   private val s3Presigner: S3Presigner,
-  @Value("\${library.s3.bucket}") private val bucket: String,
-) : AssetStorage {
+  @Value("\${library.s3.bucket}") private val bucketForNewUploads: String,
+) : ObjectStorageService {
   companion object {
     private val UPLOAD_URL_LIFETIME: Duration = Duration.ofMinutes(15)
   }
 
-  override fun buildUploadUrl(objectKey: String): String {
+  override fun getBucketForNewUploads(): String {
+    if (bucketForNewUploads.isBlank()) {
+      throw ObjectStorageNotConfiguredException()
+    }
+    return bucketForNewUploads
+  }
+
+  override fun buildUploadUrl(storageBucket: String, storageKey: String): String {
     val putObjectRequest = PutObjectRequest.builder()
-      .bucket(getBucket())
-      .key(objectKey)
+      .bucket(storageBucket)
+      .key(storageKey)
       .build()
 
     val presignRequest = PutObjectPresignRequest.builder()
@@ -35,10 +42,10 @@ class S3AssetStorageService(
     return s3Presigner.presignPutObject(presignRequest).url().toString()
   }
 
-  override fun findStoredObject(objectKey: String): StoredObject? {
+  override fun findStoredObject(storageBucket: String, storageKey: String): StoredObject? {
     val request = HeadObjectRequest.builder()
-      .bucket(getBucket())
-      .key(objectKey)
+      .bucket(storageBucket)
+      .key(storageKey)
       .build()
 
     val head = try {
@@ -50,19 +57,12 @@ class S3AssetStorageService(
     return StoredObject(sizeInBytes = head.contentLength(), contentType = head.contentType())
   }
 
-  override fun deleteObject(objectKey: String) {
+  override fun deleteObject(storageBucket: String, storageKey: String) {
     val request = DeleteObjectRequest.builder()
-      .bucket(getBucket())
-      .key(objectKey)
+      .bucket(storageBucket)
+      .key(storageKey)
       .build()
 
     s3Client.deleteObject(request)
-  }
-
-  private fun getBucket(): String {
-    if (bucket.isBlank()) {
-      throw AssetStorageNotConfiguredException()
-    }
-    return bucket
   }
 }

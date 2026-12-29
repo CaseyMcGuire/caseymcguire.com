@@ -1,0 +1,4 @@
+extend type Query {
+  assets(first: Int, after: String): AssetConnection!
+  asset(id: ID!): Asset
+}

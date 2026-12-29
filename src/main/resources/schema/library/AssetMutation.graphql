@@ -1,0 +1,36 @@
+extend type Mutation {
+  startAssetUpload(input: StartAssetUploadInput!): StartAssetUploadResponse!
+  completeAssetUpload(input: CompleteAssetUploadInput!): CompleteAssetUploadResponse!
+  deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
+}
+
+input StartAssetUploadInput {
+  fileName: String!
+}
+
+input CompleteAssetUploadInput {
+  assetId: ID!
+}
+
+input DeleteAssetInput {
+  assetId: ID!
+}
+
+union StartAssetUploadResponse = SuccessfulStartAssetUpload | FailedAssetResponse
+
+type SuccessfulStartAssetUpload {
+  uploadUrl: String!
+  assetEdge: AssetEdge!
+}
+
+union CompleteAssetUploadResponse = SuccessfulCompleteAssetUpload | FailedAssetResponse
+
+type SuccessfulCompleteAssetUpload {
+  asset: Asset!
+}
+
+union DeleteAssetResponse = SuccessfulDeleteAsset | FailedAssetResponse
+
+type SuccessfulDeleteAsset {
+  deletedAssetId: ID!
+}
