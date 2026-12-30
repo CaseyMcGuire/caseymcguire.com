@@ -48,7 +48,7 @@ export default function LibraryAssetRow(props: Props) {
   return (
     <tr>
       <td sx={[styles.cell, styles.name]}>{asset.displayName}</td>
-      <td sx={[styles.cell, asset.status === 'FAILED' && styles.failed]}>
+      <td sx={[styles.cell, hasFailed(asset.status) && styles.failed]}>
         {getStatusLabel(asset.status)}
         {asset.failureReason != null && `: ${getFailureReasonLabel(asset.failureReason)}`}
       </td>
@@ -77,7 +77,18 @@ function getStatusLabel(status: AssetStatus): string {
       return "Uploaded"
     case 'FAILED':
       return "Failed"
+    case 'INGESTING':
+      return "Processing"
+    case 'INGESTED':
+      return "Ready"
+    case 'INGESTION_FAILED':
+      return "Processing failed"
     default:
+      status satisfies '%future added value'
       return status
   }
+}
+
+function hasFailed(status: AssetStatus): boolean {
+  return status === 'FAILED' || status === 'INGESTION_FAILED'
 }

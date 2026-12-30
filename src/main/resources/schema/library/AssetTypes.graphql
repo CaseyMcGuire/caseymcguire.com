@@ -13,12 +13,16 @@ enum AssetStatus {
   PENDING
   UPLOADED
   FAILED
+  INGESTING
+  INGESTED
+  INGESTION_FAILED
 }
 
 enum AssetFailureReason {
   FILE_MISSING
   NOT_A_PDF
   TOO_LARGE
+  TIMED_OUT
 }
 
 enum AssetFileType {

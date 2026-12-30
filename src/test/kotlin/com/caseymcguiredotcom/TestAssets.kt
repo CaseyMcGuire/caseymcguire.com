@@ -1,10 +1,13 @@
 package com.caseymcguiredotcom
 
 import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.AssetChunk
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetStatus
+import entkt.postgres.vector.PgVector
+import com.caseymcguiredotcom.ent.schema.AssetChunk as SchemaAssetChunk
 import entkt.runtime.privacy.ViewerContext
 import org.springframework.stereotype.Component
 import java.util.UUID
@@ -29,25 +32,57 @@ class TestAssets(
   }
 
   fun createAssetWithStatus(owner: User, status: AssetStatus): Asset {
-    val pendingAsset = createPendingAsset(owner)
-    if (status == AssetStatus.PENDING) {
-      return pendingAsset
+    var asset = createPendingAsset(owner)
+
+    for (nextStatus in getStatusesLeadingTo(status)) {
+      asset = entClient.assets
+        .update(asset.id) {
+          this.status = nextStatus
+          if (nextStatus == AssetStatus.FAILED) {
+            failureReason = AssetFailureReason.FILE_MISSING
+          }
+        }
+        .saveAndLoad(setupContext)
+        .getOrThrow()
     }
 
-    return entClient.assets
-      .update(pendingAsset.id) {
-        this.status = status
-        if (status == AssetStatus.FAILED) {
-          failureReason = AssetFailureReason.FILE_MISSING
-        }
-      }
+    return asset
+  }
+
+  fun createChunk(asset: Asset, position: Int = 0): AssetChunk {
+    return entClient.assetChunks
+      .create(
+        position = position,
+        pageNumber = 1,
+        content = "chunk $position",
+        embedding = PgVector.of(FloatArray(SchemaAssetChunk.EMBEDDING_DIMENSIONS) { 0.1f }),
+        assetId = asset.id,
+      )
       .saveAndLoad(setupContext)
       .getOrThrow()
+  }
+
+  private fun getStatusesLeadingTo(status: AssetStatus): List<AssetStatus> {
+    return when (status) {
+      AssetStatus.PENDING -> emptyList()
+      AssetStatus.UPLOADED -> listOf(AssetStatus.UPLOADED)
+      AssetStatus.FAILED -> listOf(AssetStatus.FAILED)
+      AssetStatus.INGESTING -> listOf(AssetStatus.UPLOADED, AssetStatus.INGESTING)
+      AssetStatus.INGESTED -> listOf(AssetStatus.UPLOADED, AssetStatus.INGESTING, AssetStatus.INGESTED)
+      AssetStatus.INGESTION_FAILED ->
+        listOf(AssetStatus.UPLOADED, AssetStatus.INGESTING, AssetStatus.INGESTION_FAILED)
+    }
   }
 
   fun findAsset(asset: Asset): Asset? {
     return entClient.assets
       .findById(setupContext, asset.id)
+      .getOrThrow()
+  }
+
+  fun findChunk(chunk: AssetChunk): AssetChunk? {
+    return entClient.assetChunks
+      .findById(setupContext, chunk.id)
       .getOrThrow()
   }
 

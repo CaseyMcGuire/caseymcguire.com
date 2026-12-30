@@ -161,12 +161,36 @@ class AssetPolicyIntegrationTest @Autowired constructor(
 
   @ParameterizedTest
   @CsvSource(
+    "UPLOADED, INGESTING",
+    "INGESTING, INGESTED",
+    "INGESTING, INGESTION_FAILED",
+    "INGESTING, UPLOADED",
+    "INGESTION_FAILED, INGESTING",
+    "INGESTED, INGESTING",
+  )
+  fun `an uploaded asset can move through ingestion`(currentStatus: AssetStatus, nextStatus: AssetStatus) {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val asset = testAssets.createAssetWithStatus(admin, currentStatus)
+
+    changeStatus(asset, nextStatus, testUsers.viewerContextFor(admin)).getOrThrow()
+
+    assertThat(testAssets.findAsset(asset)?.status).isEqualTo(nextStatus)
+  }
+
+  @ParameterizedTest
+  @CsvSource(
     "UPLOADED, PENDING",
     "UPLOADED, FAILED",
+    "UPLOADED, INGESTED",
     "FAILED, PENDING",
     "FAILED, UPLOADED",
+    "FAILED, INGESTING",
+    "INGESTED, UPLOADED",
+    "INGESTED, INGESTION_FAILED",
+    "INGESTION_FAILED, INGESTED",
+    "INGESTION_FAILED, UPLOADED",
   )
-  fun `an asset that has left pending cannot change status`(currentStatus: AssetStatus, nextStatus: AssetStatus) {
+  fun `an asset cannot skip or reverse a step`(currentStatus: AssetStatus, nextStatus: AssetStatus) {
     val admin = testUsers.createUser(role = Role.ADMIN)
     val asset = testAssets.createAssetWithStatus(admin, currentStatus)
 

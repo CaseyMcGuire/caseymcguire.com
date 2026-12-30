@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<53010fe3e68b4ac730a36c32e35b134a>>
+ * @generated SignedSource<<05728953aa613f8a8d90de468a56fef6>>
  * @lightSyntaxTransform
  */
 
@@ -8,8 +8,8 @@
 // @ts-nocheck
 
 import { ReaderFragment } from 'relay-runtime';
-export type AssetFailureReason = "FILE_MISSING" | "NOT_A_PDF" | "TOO_LARGE" | "%future added value";
-export type AssetStatus = "FAILED" | "PENDING" | "UPLOADED" | "%future added value";
+export type AssetFailureReason = "FILE_MISSING" | "NOT_A_PDF" | "TIMED_OUT" | "TOO_LARGE" | "%future added value";
+export type AssetStatus = "FAILED" | "INGESTED" | "INGESTING" | "INGESTION_FAILED" | "PENDING" | "UPLOADED" | "%future added value";
 import { FragmentRefs } from "relay-runtime";
 export type LibraryAssetRow_asset$data = {
   readonly createdAt: string;

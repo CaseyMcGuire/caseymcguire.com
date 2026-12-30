@@ -8,6 +8,8 @@ export function getFailureReasonLabel(reason: AssetFailureReason): string {
       return "it is not a PDF"
     case 'TOO_LARGE':
       return "it is over the size limit"
+    case 'TIMED_OUT':
+      return "the upload was not finished in time"
     default:
       reason satisfies '%future added value'
       return "the reason is unknown"

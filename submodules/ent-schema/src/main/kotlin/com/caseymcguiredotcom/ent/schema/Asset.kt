@@ -32,7 +32,7 @@ class Asset : EntSchema(
     .comment("The file's size in bytes as storage reports it, or null until the upload is confirmed.")
 
   val status by enum<AssetStatus>("status")
-    .comment("PENDING while the browser uploads the file, then UPLOADED once it is confirmed in storage, or FAILED.")
+    .comment("The asset's current stage of upload or ingestion.")
 
   val failureReason by enum<AssetFailureReason>("failure_reason")
     .nullable()

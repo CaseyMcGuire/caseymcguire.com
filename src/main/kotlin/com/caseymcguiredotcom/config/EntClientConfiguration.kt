@@ -3,6 +3,7 @@ package com.caseymcguiredotcom.config
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.policies.AiChatMessagePolicy
 import com.caseymcguiredotcom.ent.policies.AiChatPolicy
+import com.caseymcguiredotcom.ent.policies.AssetChunkPolicy
 import com.caseymcguiredotcom.ent.policies.AssetPolicy
 import com.caseymcguiredotcom.ent.policies.ExercisePolicy
 import com.caseymcguiredotcom.ent.policies.PostPolicy
@@ -25,6 +26,7 @@ class EntClientConfiguration {
     dataSource: DataSource,
     aiChatMessagePolicy: AiChatMessagePolicy,
     aiChatPolicy: AiChatPolicy,
+    assetChunkPolicy: AssetChunkPolicy,
     assetPolicy: AssetPolicy,
     exercisePolicy: ExercisePolicy,
     postPolicy: PostPolicy,
@@ -39,6 +41,7 @@ class EntClientConfiguration {
       policies {
         aiChatMessages(aiChatMessagePolicy)
         aiChats(aiChatPolicy)
+        assetChunks(assetChunkPolicy)
         assets(assetPolicy)
         exercises(exercisePolicy)
         posts(postPolicy)

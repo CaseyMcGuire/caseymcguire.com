@@ -131,7 +131,10 @@ class AssetDataFetcher(
 
   private fun toConfirmResponse(asset: Asset): ConfirmAssetUploadResponse {
     return when (asset.status) {
-      AssetStatus.UPLOADED -> SuccessfulConfirmAssetUpload(asset = toGqlAsset(asset))
+      AssetStatus.UPLOADED,
+      AssetStatus.INGESTING,
+      AssetStatus.INGESTED,
+      AssetStatus.INGESTION_FAILED -> SuccessfulConfirmAssetUpload(asset = toGqlAsset(asset))
       AssetStatus.FAILED -> toFailedUpload(asset)
       AssetStatus.PENDING -> error("Asset ${asset.id} is still pending after its upload was confirmed")
     }
@@ -156,6 +159,11 @@ class AssetDataFetcher(
         reason = ConfirmAssetUploadFailureReason.TOO_LARGE,
         userFacingErrorMessage = "${asset.displayName} could not be uploaded: " +
           "files can be at most ${formatFileSize(AssetService.MAX_FILE_SIZE_IN_BYTES)}.",
+        failedAsset = toGqlAsset(asset),
+      )
+      AssetFailureReason.TIMED_OUT -> FailedConfirmAssetUpload(
+        reason = ConfirmAssetUploadFailureReason.TIMED_OUT,
+        userFacingErrorMessage = "${asset.displayName} could not be uploaded: the upload was not finished in time.",
         failedAsset = toGqlAsset(asset),
       )
     }
@@ -248,6 +256,9 @@ class AssetDataFetcher(
       AssetStatus.PENDING -> GqlAssetStatus.PENDING
       AssetStatus.UPLOADED -> GqlAssetStatus.UPLOADED
       AssetStatus.FAILED -> GqlAssetStatus.FAILED
+      AssetStatus.INGESTING -> GqlAssetStatus.INGESTING
+      AssetStatus.INGESTED -> GqlAssetStatus.INGESTED
+      AssetStatus.INGESTION_FAILED -> GqlAssetStatus.INGESTION_FAILED
     }
   }
 
@@ -256,6 +267,7 @@ class AssetDataFetcher(
       AssetFailureReason.FILE_MISSING -> GqlAssetFailureReason.FILE_MISSING
       AssetFailureReason.NOT_A_PDF -> GqlAssetFailureReason.NOT_A_PDF
       AssetFailureReason.TOO_LARGE -> GqlAssetFailureReason.TOO_LARGE
+      AssetFailureReason.TIMED_OUT -> GqlAssetFailureReason.TIMED_OUT
     }
   }
 
