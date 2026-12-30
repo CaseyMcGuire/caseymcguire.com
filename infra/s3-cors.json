@@ -1,0 +1,15 @@
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": [
+        "http://localhost:8080",
+        "https://caseymcguire.com",
+        "https://www.caseymcguire.com",
+        "https://caseymcguiredotcom.herokuapp.com"
+      ],
+      "AllowedMethods": ["PUT"],
+      "AllowedHeaders": ["*"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+}
