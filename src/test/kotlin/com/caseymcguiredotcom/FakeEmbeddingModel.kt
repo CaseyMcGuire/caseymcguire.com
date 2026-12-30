@@ -15,6 +15,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeEmbeddingModel : EmbeddingModel {
   val requestedBatches = CopyOnWriteArrayList<List<String>>()
 
+  var beforeResponding: () -> Unit = {}
+
   fun embeddingOf(text: String): FloatArray {
     val seed = Math.floorMod(text.hashCode(), 1000)
 
@@ -23,6 +25,7 @@ class FakeEmbeddingModel : EmbeddingModel {
 
   override fun call(request: EmbeddingRequest): EmbeddingResponse {
     requestedBatches.add(request.instructions.toList())
+    beforeResponding()
 
     val embeddings = request.instructions.mapIndexed { index, text -> Embedding(embeddingOf(text), index) }
 

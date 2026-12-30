@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<05728953aa613f8a8d90de468a56fef6>>
+ * @generated SignedSource<<17f764c5588cf2ecc9ec5e1b1c01fe24>>
  * @lightSyntaxTransform
  */
 
@@ -16,6 +16,7 @@ export type LibraryAssetRow_asset$data = {
   readonly displayName: string;
   readonly failureReason: AssetFailureReason | null | undefined;
   readonly formattedSize: string | null | undefined;
+  readonly hasSearchableText: boolean | null | undefined;
   readonly id: string;
   readonly status: AssetStatus;
   readonly " $fragmentType": "LibraryAssetRow_asset";
@@ -63,6 +64,13 @@ const node: ReaderFragment = {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
+      "name": "hasSearchableText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
       "name": "formattedSize",
       "storageKey": null
     },
@@ -78,6 +86,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "11a7a30380d058ae902143c1e47cf350";
+(node as any).hash = "91cdd424c23c61d0773891016c3dce83";
 
 export default node;

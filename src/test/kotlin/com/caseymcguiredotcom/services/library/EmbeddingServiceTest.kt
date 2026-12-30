@@ -2,7 +2,13 @@ package com.caseymcguiredotcom.services.library
 
 import com.caseymcguiredotcom.FakeEmbeddingModel
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.springframework.ai.document.Document
+import org.springframework.ai.embedding.Embedding
+import org.springframework.ai.embedding.EmbeddingModel
+import org.springframework.ai.embedding.EmbeddingRequest
+import org.springframework.ai.embedding.EmbeddingResponse
 
 class EmbeddingServiceTest {
   private val embeddingModel = FakeEmbeddingModel()
@@ -37,5 +43,28 @@ class EmbeddingServiceTest {
 
     assertThat(embeddings).isEmpty()
     assertThat(embeddingModel.requestedBatches).isEmpty()
+  }
+
+  @Test
+  fun `fails when fewer embeddings come back than texts were sent`() {
+    val embeddingServiceWithShortResponses = EmbeddingService(ModelThatDropsTheLastEmbedding())
+
+    assertThatThrownBy { embeddingServiceWithShortResponses.fetchEmbeddings(listOf("first", "second")) }
+      .isInstanceOf(IllegalStateException::class.java)
+      .hasMessage("Asked for 2 embeddings and received 1")
+  }
+
+  private class ModelThatDropsTheLastEmbedding : EmbeddingModel {
+    override fun call(request: EmbeddingRequest): EmbeddingResponse {
+      val embeddings = request.instructions
+        .dropLast(1)
+        .mapIndexed { index, _ -> Embedding(floatArrayOf(0.1f), index) }
+
+      return EmbeddingResponse(embeddings)
+    }
+
+    override fun embed(document: Document): FloatArray {
+      return floatArrayOf(0.1f)
+    }
   }
 }

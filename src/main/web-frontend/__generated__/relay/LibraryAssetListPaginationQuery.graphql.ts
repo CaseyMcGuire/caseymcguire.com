@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fec0d50f598c5a654171ffa9ffdd56d9>>
+ * @generated SignedSource<<bbef3a4084c3cc3f9016db1221ad7db8>>
  * @lightSyntaxTransform
  */
 
@@ -124,6 +124,13 @@ return {
                     "alias": null,
                     "args": null,
                     "kind": "ScalarField",
+                    "name": "hasSearchableText",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
                     "name": "formattedSize",
                     "storageKey": null
                   },
@@ -206,12 +213,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "284618ecb380e4ed4b3014ca873a8750",
+    "cacheID": "ff8b900c40ff0f9b86a5c9c58959f0da",
     "id": null,
     "metadata": {},
     "name": "LibraryAssetListPaginationQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryAssetList_query_2HEEH6\n}\n\nfragment LibraryAssetList_query_2HEEH6 on Query {\n  assets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryAssetListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryAssetList_query_2HEEH6\n}\n\nfragment LibraryAssetList_query_2HEEH6 on Query {\n  assets(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();

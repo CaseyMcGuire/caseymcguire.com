@@ -36,6 +36,7 @@ export default function LibraryAssetRow(props: Props) {
         displayName
         status
         failureReason
+        hasSearchableText
         formattedSize
         createdAt
       }
@@ -49,7 +50,7 @@ export default function LibraryAssetRow(props: Props) {
     <tr>
       <td sx={[styles.cell, styles.name]}>{asset.displayName}</td>
       <td sx={[styles.cell, hasFailed(asset.status) && styles.failed]}>
-        {getStatusLabel(asset.status)}
+        {getStatusLabel(asset.status, asset.hasSearchableText)}
         {asset.failureReason != null && `: ${getFailureReasonLabel(asset.failureReason)}`}
       </td>
       <td sx={styles.cell}>{asset.formattedSize ?? "—"}</td>
@@ -69,7 +70,7 @@ function formatUploadTime(createdAt: string): string {
   return new Date(createdAt).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})
 }
 
-function getStatusLabel(status: AssetStatus): string {
+function getStatusLabel(status: AssetStatus, hasSearchableText: boolean | null | undefined): string {
   switch (status) {
     case 'PENDING':
       return "Uploading"
@@ -80,7 +81,7 @@ function getStatusLabel(status: AssetStatus): string {
     case 'INGESTING':
       return "Processing"
     case 'INGESTED':
-      return "Ready"
+      return hasSearchableText === false ? "No searchable text" : "Ready"
     case 'INGESTION_FAILED':
       return "Processing failed"
     default:

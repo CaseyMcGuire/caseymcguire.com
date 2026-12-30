@@ -29,9 +29,12 @@ import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
+import com.caseymcguiredotcom.services.library.AssetBeingIngestedException
 import com.caseymcguiredotcom.services.library.AssetService
 import com.caseymcguiredotcom.services.library.ObjectStorageNotConfiguredException
 import com.netflix.graphql.dgs.DgsComponent
+import com.netflix.graphql.dgs.DgsData
+import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import com.netflix.graphql.dgs.DgsMutation
 import com.netflix.graphql.dgs.DgsQuery
 import com.netflix.graphql.dgs.InputArgument
@@ -86,6 +89,21 @@ class AssetDataFetcher(
       ?: return null
 
     return assetService.findAsset(assetId)?.let { toGqlAsset(it) }
+  }
+
+  @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.HasSearchableText)
+  fun checkForSearchableText(dfe: DgsDataFetchingEnvironment): Boolean? {
+    val asset = dfe.getSource<GqlAsset>()
+      ?: error("Missing parent Asset")
+
+    if (asset.status != GqlAssetStatus.INGESTED) {
+      return null
+    }
+
+    val assetId = globalIdCodec.decodeLongOrNull(asset.id, GqlAsset::class)
+      ?: error("Asset has an id that cannot be decoded: ${asset.id}")
+
+    return assetService.hasSearchableText(assetId)
   }
 
   @DgsMutation(field = DgsConstants.MUTATION.StartAssetUpload)
@@ -214,6 +232,10 @@ class AssetDataFetcher(
       is EntityNotFoundException -> FailedDeleteAsset(
         reason = DeleteAssetFailureReason.ASSET_NOT_FOUND,
         userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
+      )
+      is AssetBeingIngestedException -> FailedDeleteAsset(
+        reason = DeleteAssetFailureReason.BEING_INGESTED,
+        userFacingErrorMessage = "This file is still being processed. Try again in a moment.",
       )
       else -> throw exception
     }

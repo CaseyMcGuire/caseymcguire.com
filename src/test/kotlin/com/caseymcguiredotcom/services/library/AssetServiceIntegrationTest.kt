@@ -261,6 +261,18 @@ class AssetServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `deleting an asset that is being ingested is refused and keeps its file`() {
+    val asset = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), AssetStatus.INGESTING)
+    fakeObjectStorageService.store(asset.storageKey, StoredObject(sizeInBytes = 1234, contentType = "application/pdf"))
+
+    assertThatThrownBy { assetService.deleteAsset(asset.id) }
+      .isInstanceOf(AssetBeingIngestedException::class.java)
+
+    assertThat(testAssets.findAsset(asset)).isNotNull()
+    assertThat(fakeObjectStorageService.holds(asset.storageKey)).isTrue()
+  }
+
+  @Test
   fun `deleting an asset that does not exist fails`() {
     testUsers.logInAsAdmin()
 

@@ -10,6 +10,7 @@ import entkt.postgres.vector.PgVector
 import com.caseymcguiredotcom.ent.schema.AssetChunk as SchemaAssetChunk
 import entkt.runtime.privacy.ViewerContext
 import org.springframework.stereotype.Component
+import java.time.Instant
 import java.util.UUID
 
 @Component
@@ -18,7 +19,7 @@ class TestAssets(
 ) {
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test asset setup")
 
-  fun createPendingAsset(owner: User): Asset {
+  fun createPendingAsset(owner: User, createdAt: Instant = Instant.now()): Asset {
     return entClient.assets
       .create(
         displayName = "report.pdf",
@@ -26,7 +27,9 @@ class TestAssets(
         storageKey = "assets/${owner.id}/${UUID.randomUUID()}/report.pdf",
         status = AssetStatus.PENDING,
         userId = owner.id,
-      )
+      ) {
+        this.createdAt = createdAt
+      }
       .saveAndLoad(setupContext)
       .getOrThrow()
   }
@@ -77,6 +80,22 @@ class TestAssets(
   fun findAsset(asset: Asset): Asset? {
     return entClient.assets
       .findById(setupContext, asset.id)
+      .getOrThrow()
+  }
+
+  fun holdRowLock(asset: Asset, whileLocked: () -> Unit) {
+    entClient
+      .withTransaction { tx ->
+        tx.assets
+          .query {
+            where(Asset.id eq asset.id)
+          }
+          .forUpdate()
+          .firstOrNull(setupContext)
+          .orRollback()
+
+        whileLocked()
+      }
       .getOrThrow()
   }
 

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<6c2403bb31175c7860bfeba4b30f65f2>>
+ * @generated SignedSource<<02c584b75f32f38abe6809875602dd8b>>
  * @lightSyntaxTransform
  */
 
@@ -104,6 +104,13 @@ return {
                     "alias": null,
                     "args": null,
                     "kind": "ScalarField",
+                    "name": "hasSearchableText",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
                     "name": "formattedSize",
                     "storageKey": null
                   },
@@ -186,12 +193,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "dafd8d950c8ce0f3b0fdd004012a3eef",
+    "cacheID": "d499ec6fd18424c7e3291458a48d2625",
     "id": null,
     "metadata": {},
     "name": "LibraryPageQuery",
     "operationKind": "query",
-    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  assets(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  assets(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();

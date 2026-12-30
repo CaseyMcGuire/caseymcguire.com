@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.services.library
 
 import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.AssetChunk
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
@@ -118,10 +119,27 @@ class AssetService(
       .getOrThrow()
   }
 
+  // Loads a chunk only to learn that one exists, because entkt has no existence query yet.
+  fun hasSearchableText(assetId: Long): Boolean {
+    val anyChunk = entClient.assetChunks
+      .query {
+        where(AssetChunk.assetId eq assetId)
+        limit(1)
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .getOrThrow()
+
+    return anyChunk != null
+  }
+
   fun deleteAsset(assetId: Long) {
     getLoggedInUserId()
     val asset = findAsset(assetId)
       ?: throw EntityNotFoundException("Asset not found")
+
+    if (asset.status == AssetStatus.INGESTING) {
+      throw AssetBeingIngestedException()
+    }
 
     objectStorageService.deleteObject(asset.storageBucket, asset.storageKey)
 

@@ -10,6 +10,7 @@ import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.ent.schema.Role
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -22,9 +23,15 @@ class AssetIngestionServiceIntegrationTest @Autowired constructor(
   private val assetIngestionService: AssetIngestionService,
   private val fakeObjectStorageService: FakeObjectStorageService,
   private val fakeEmbeddingModel: FakeEmbeddingModel,
+  private val assetIngestionRecovery: AssetIngestionRecovery,
   private val testUsers: TestUsers,
   private val testAssets: TestAssets,
 ) : AbstractIntegrationTest() {
+
+  @AfterEach
+  fun restoreEmbeddingModel() {
+    fakeEmbeddingModel.beforeResponding = {}
+  }
 
   @Test
   fun `ingesting an uploaded PDF saves a chunk per passage and marks the asset ingested`() {
@@ -107,6 +114,27 @@ class AssetIngestionServiceIntegrationTest @Autowired constructor(
     assertThat(batchesWithTheText).hasSize(1)
     assertThat(testAssets.findAsset(asset)?.status).isEqualTo(AssetStatus.INGESTED)
     assertThat(testAssets.fetchChunksOf(asset)).hasSize(1)
+  }
+
+  @Test
+  fun `an asset is not reset as abandoned while it is being ingested`() {
+    val asset = createUploadedAsset(textOfEachPage = listOf("Some text"))
+    val otherThread = Executors.newSingleThreadExecutor()
+    var statusAfterResetDuringIngestion: AssetStatus? = null
+    fakeEmbeddingModel.beforeResponding = {
+      val resetAndReadStatus = otherThread.submit<AssetStatus?> {
+        assetIngestionRecovery.resetIngestionsWithoutAWorker()
+        testAssets.findAsset(asset)?.status
+      }
+
+      statusAfterResetDuringIngestion = resetAndReadStatus.get(30, TimeUnit.SECONDS)
+    }
+
+    assetIngestionService.ingest(asset.id)
+    otherThread.shutdown()
+
+    assertThat(statusAfterResetDuringIngestion).isEqualTo(AssetStatus.INGESTING)
+    assertThat(testAssets.findAsset(asset)?.status).isEqualTo(AssetStatus.INGESTED)
   }
 
   @Test

@@ -70,4 +70,5 @@ type FailedDeleteAsset {
 enum DeleteAssetFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
+  BEING_INGESTED
 }

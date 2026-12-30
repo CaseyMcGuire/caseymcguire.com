@@ -6,6 +6,7 @@ type Asset {
   formattedSize: String
   status: AssetStatus!
   failureReason: AssetFailureReason
+  hasSearchableText: Boolean
   createdAt: String!
 }
 

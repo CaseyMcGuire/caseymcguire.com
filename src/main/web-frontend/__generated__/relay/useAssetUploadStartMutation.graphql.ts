@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<0522e1584925f67817d9a2a5bc153aa8>>
+ * @generated SignedSource<<f3730dc4e7697d40befdd13c67f01cc0>>
  * @lightSyntaxTransform
  */
 
@@ -230,6 +230,13 @@ return {
                         "alias": null,
                         "args": null,
                         "kind": "ScalarField",
+                        "name": "hasSearchableText",
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
                         "name": "formattedSize",
                         "storageKey": null
                       },
@@ -273,12 +280,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "d1128cfb9ebe465b17c28583742f8678",
+    "cacheID": "d2a0e540e48a74ed38c4d3eeea7f1df7",
     "id": null,
     "metadata": {},
     "name": "useAssetUploadStartMutation",
     "operationKind": "mutation",
-    "text": "mutation useAssetUploadStartMutation(\n  $input: StartAssetUploadInput!\n) {\n  startAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartAssetUpload {\n      uploadUrl\n      assetEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartAssetUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useAssetUploadStartMutation(\n  $input: StartAssetUploadInput!\n) {\n  startAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartAssetUpload {\n      uploadUrl\n      assetEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartAssetUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();

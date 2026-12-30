@@ -14,6 +14,20 @@ class EmbeddingService(
   fun fetchEmbeddings(texts: List<String>): List<FloatArray> {
     return texts
       .chunked(TEXTS_PER_REQUEST)
-      .flatMap { batch -> embeddingModel.embed(batch) }
+      .flatMap { batch -> fetchEmbeddingsForBatch(batch) }
+  }
+
+  private fun fetchEmbeddingsForBatch(batch: List<String>): List<FloatArray> {
+    val embeddings = embeddingModel.embed(batch)
+
+    requireOneEmbeddingPerText(batch, embeddings)
+
+    return embeddings
+  }
+
+  private fun requireOneEmbeddingPerText(texts: List<String>, embeddings: List<FloatArray>) {
+    check(embeddings.size == texts.size) {
+      "Asked for ${texts.size} embeddings and received ${embeddings.size}"
+    }
   }
 }

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d7553a5577c17c4028d4a3307a92ee2e>>
+ * @generated SignedSource<<f6e22f7a94ce6c4d08396effa4985272>>
  * @lightSyntaxTransform
  */
 
@@ -105,6 +105,13 @@ v6 = [
     "args": null,
     "kind": "ScalarField",
     "name": "failureReason",
+    "storageKey": null
+  },
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "hasSearchableText",
     "storageKey": null
   },
   {
@@ -236,12 +243,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a0779879a5f050d1b5b22a5567ba034a",
+    "cacheID": "6fb025456a7ed1631bdc56f6d9230d09",
     "id": null,
     "metadata": {},
     "name": "useAssetUploadConfirmMutation",
     "operationKind": "mutation",
-    "text": "mutation useAssetUploadConfirmMutation(\n  $input: ConfirmAssetUploadInput!\n) {\n  confirmAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmAssetUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmAssetUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useAssetUploadConfirmMutation(\n  $input: ConfirmAssetUploadInput!\n) {\n  confirmAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmAssetUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmAssetUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
