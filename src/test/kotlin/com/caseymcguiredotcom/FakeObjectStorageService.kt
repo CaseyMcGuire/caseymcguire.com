@@ -5,6 +5,8 @@ import com.caseymcguiredotcom.services.library.ObjectStorageNotConfiguredExcepti
 import com.caseymcguiredotcom.services.library.StoredObject
 import org.springframework.context.annotation.Primary
 import org.springframework.stereotype.Component
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
 @Component
@@ -18,8 +20,14 @@ class FakeObjectStorageService : ObjectStorageService {
 
   private val storedObjects = ConcurrentHashMap<String, StoredObject>()
 
+  private val storedContents = ConcurrentHashMap<String, ByteArray>()
+
   fun store(storageKey: String, storedObject: StoredObject) {
     storedObjects[storageKey] = storedObject
+  }
+
+  fun storeContent(storageKey: String, content: ByteArray) {
+    storedContents[storageKey] = content
   }
 
   fun holds(storageKey: String): Boolean {
@@ -41,7 +49,14 @@ class FakeObjectStorageService : ObjectStorageService {
     return storedObjects[storageKey]
   }
 
+  override fun downloadObject(storageBucket: String, storageKey: String, destination: Path) {
+    val content = storedContents[storageKey] ?: error("No content is stored at $storageKey")
+
+    Files.write(destination, content)
+  }
+
   override fun deleteObject(storageBucket: String, storageKey: String) {
     storedObjects.remove(storageKey)
+    storedContents.remove(storageKey)
   }
 }

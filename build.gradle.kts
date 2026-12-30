@@ -56,6 +56,7 @@ dependencies {
   implementation("org.springframework.ai:spring-ai-google-genai")
   implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
   implementation("software.amazon.awssdk:s3")
+  implementation("org.apache.pdfbox:pdfbox:3.0.7")
 
   schemas(project(":ent-schema"))
   entktCodegen("io.entkt:codegen:$entktVersion")

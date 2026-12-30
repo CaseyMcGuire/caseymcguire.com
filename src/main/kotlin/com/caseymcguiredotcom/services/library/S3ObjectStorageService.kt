@@ -4,11 +4,15 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
+import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.time.Duration
 
 @Service
@@ -55,6 +59,17 @@ class S3ObjectStorageService(
     }
 
     return StoredObject(sizeInBytes = head.contentLength(), contentType = head.contentType())
+  }
+
+  override fun downloadObject(storageBucket: String, storageKey: String, destination: Path) {
+    val request = GetObjectRequest.builder()
+      .bucket(storageBucket)
+      .key(storageKey)
+      .build()
+
+    s3Client.getObject(request).use { content ->
+      Files.copy(content, destination, StandardCopyOption.REPLACE_EXISTING)
+    }
   }
 
   override fun deleteObject(storageBucket: String, storageKey: String) {
