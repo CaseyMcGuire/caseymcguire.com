@@ -52,13 +52,19 @@ class TestAssets(
     return asset
   }
 
-  fun createChunk(asset: Asset, position: Int = 0): AssetChunk {
+  fun createChunk(
+    asset: Asset,
+    position: Int = 0,
+    pageNumber: Int = 1,
+    content: String = "chunk $position",
+    embedding: FloatArray = FloatArray(SchemaAssetChunk.EMBEDDING_DIMENSIONS) { 0.1f },
+  ): AssetChunk {
     return entClient.assetChunks
       .create(
         position = position,
-        pageNumber = 1,
-        content = "chunk $position",
-        embedding = PgVector.of(FloatArray(SchemaAssetChunk.EMBEDDING_DIMENSIONS) { 0.1f }),
+        pageNumber = pageNumber,
+        content = content,
+        embedding = PgVector.of(embedding),
         assetId = asset.id,
       )
       .saveAndLoad(setupContext)
