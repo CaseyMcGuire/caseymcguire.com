@@ -3,6 +3,8 @@ package com.caseymcguiredotcom.graphql.query
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
 import com.caseymcguiredotcom.codegen.graphql.types.AssetConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AssetEdge
+import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
+import com.caseymcguiredotcom.codegen.graphql.types.AssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadResponse
@@ -16,6 +18,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
@@ -84,11 +87,12 @@ class AssetDataFetcher(
   }
 
   @DgsQuery(field = DgsConstants.QUERY.Asset)
-  fun findAsset(@InputArgument id: String): GqlAsset? {
-    val assetId = globalIdCodec.decodeLongOrNull(id, GqlAsset::class)
-      ?: return null
+  fun findAsset(@InputArgument id: String): AssetResponse {
+    val asset = globalIdCodec.decodeLongOrNull(id, GqlAsset::class)
+      ?.let { assetService.findAsset(it) }
+      ?: return AssetNotFoundResponse(userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE)
 
-    return assetService.findAsset(assetId)?.let { toGqlAsset(it) }
+    return SuccessfulAssetResponse(asset = toGqlAsset(asset))
   }
 
   @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.HasSearchableText)

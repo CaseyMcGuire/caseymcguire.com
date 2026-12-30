@@ -1,0 +1,100 @@
+import * as React from "react";
+import * as stylex from "@stylexjs/stylex";
+import {Document, pdfjs} from "react-pdf";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
+import PdfPageSlot from "apps/Library/components/pdf/PdfPageSlot";
+import PdfToolbar from "apps/Library/components/pdf/PdfToolbar";
+import {usePdfViewer} from "apps/Library/components/pdf/usePdfViewer";
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString()
+
+const PAGE_WIDTH_AT_FULL_ZOOM = 800
+
+const styles = stylex.create({
+  viewer: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  scrollArea: {
+    flexGrow: 1,
+    overflow: 'auto',
+    backgroundColor: '#F0F0F0',
+  },
+  pages: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 16,
+    width: 'max-content',
+    minWidth: '100%',
+    boxSizing: 'border-box',
+  },
+  message: {
+    padding: 24,
+    fontSize: 14,
+    color: '#525252',
+  },
+});
+
+type Props = {
+  url: string,
+}
+
+export default function PdfViewer(props: Props) {
+  const viewer = usePdfViewer()
+  const {loadedPdf} = viewer
+
+  const pageWidth = Math.round(PAGE_WIDTH_AT_FULL_ZOOM * viewer.zoom)
+
+  return (
+    <div sx={styles.viewer}>
+      {loadedPdf != null && (
+        <PdfToolbar
+          currentPage={viewer.currentPage}
+          pageCount={loadedPdf.pageCount}
+          zoom={viewer.zoom}
+          canZoomIn={viewer.canZoomIn}
+          canZoomOut={viewer.canZoomOut}
+          onJumpToPage={viewer.scrollToPage}
+          onZoomIn={viewer.zoomIn}
+          onZoomOut={viewer.zoomOut}
+        />
+      )}
+
+      <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>
+        <Document
+          file={props.url}
+          suspense={false}
+          loading={<div sx={styles.message}>Loading…</div>}
+          error={<div sx={styles.message}>This file could not be shown.</div>}
+          externalLinkTarget="_blank"
+          externalLinkRel="noopener noreferrer"
+          onLoadSuccess={viewer.recordLoadedPdf}
+          onItemClick={item => viewer.scrollToPage(item.pageNumber)}
+        >
+          {loadedPdf != null && (
+            <div sx={styles.pages}>
+              {Array.from({length: loadedPdf.pageCount}, (_, index) => (
+                <PdfPageSlot
+                  key={index}
+                  pageNumber={index + 1}
+                  width={pageWidth}
+                  height={Math.round(pageWidth * loadedPdf.pageHeightPerWidth)}
+                  scrollRootRef={viewer.scrollRootRef}
+                  onBecomeCurrent={viewer.markPageAsCurrent}
+                />
+              ))}
+            </div>
+          )}
+        </Document>
+      </div>
+    </div>
+  )
+}

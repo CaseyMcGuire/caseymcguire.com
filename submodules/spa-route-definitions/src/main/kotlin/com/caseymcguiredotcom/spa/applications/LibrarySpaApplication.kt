@@ -10,5 +10,6 @@ object LibrarySpaApplication : SinglePageApplicationDefinition {
   override val appRootPath = "./src/main/web-frontend/apps/Library/LibraryRoot"
   override val routes = listOf(
     route("", "LibraryIndex"),
+    route("assets/{assetId}", "ViewAsset"),
   )
 }

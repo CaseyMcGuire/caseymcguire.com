@@ -5,6 +5,7 @@ import com.caseymcguiredotcom.FakeObjectStorageService
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFileType
+import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
 import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
@@ -15,6 +16,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.FailedStartAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
@@ -53,7 +55,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     assertThat(asset.fileType).isNull()
     assertThat(asset.sizeInBytes).isNull()
     assertThat(asset.formattedSize).isNull()
-    assertThat(assetDataFetcher.findAsset(asset.id)).isEqualTo(asset)
+    assertThat(assetDataFetcher.findAsset(asset.id)).isEqualTo(SuccessfulAssetResponse(asset = asset))
   }
 
   @Test
@@ -190,10 +192,10 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `asset returns null for an id that is not an asset's`() {
+  fun `asset reports an id that is not an asset's as not found`() {
     testUsers.logInAsAdmin()
 
-    assertThat(assetDataFetcher.findAsset("not-an-asset-id")).isNull()
+    assertThat(assetDataFetcher.findAsset("not-an-asset-id")).isInstanceOf(AssetNotFoundResponse::class.java)
   }
 
   @Test
@@ -205,7 +207,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     val response = assetDataFetcher.deleteAsset(DeleteAssetInput(assetId = assetId)) as SuccessfulDeleteAsset
 
     assertThat(response.deletedAssetId).isEqualTo(assetId)
-    assertThat(assetDataFetcher.findAsset(assetId)).isNull()
+    assertThat(assetDataFetcher.findAsset(assetId)).isInstanceOf(AssetNotFoundResponse::class.java)
   }
 
   @Test

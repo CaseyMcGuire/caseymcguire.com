@@ -39,17 +39,22 @@ class AssetViewUrlIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `the asset query does not return another user's asset, so no view url is given for it`() {
+  fun `another user's asset is reported as not found, so no view url is given for it`() {
     val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = null), AssetStatus.INGESTED)
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val foundAsset: Any? = queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset")
+    val response: Map<String, Any?> = queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset")
 
-    assertThat(foundAsset).isNull()
+    assertThat(response).isEqualTo(
+      mapOf(
+        "__typename" to "AssetNotFoundResponse",
+        "userFacingErrorMessage" to "That asset could not be found.",
+      )
+    )
   }
 
   private fun fetchViewUrl(asset: Asset): String? {
-    return queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset.viewUrl")
+    return queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset.asset.viewUrl")
   }
 
   private fun buildQuery(asset: Asset): String {
@@ -58,7 +63,15 @@ class AssetViewUrlIntegrationTest @Autowired constructor(
     return """
       query {
         asset(id: "$assetId") {
-          viewUrl
+          __typename
+          ... on SuccessfulAssetResponse {
+            asset {
+              viewUrl
+            }
+          }
+          ... on AssetNotFoundResponse {
+            userFacingErrorMessage
+          }
         }
       }
     """.trimIndent()

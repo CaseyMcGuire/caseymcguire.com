@@ -48,11 +48,15 @@ class AssetSearchableTextIntegrationTest @Autowired constructor(
       """
       query {
         asset(id: "$assetId") {
-          hasSearchableText
+          ... on SuccessfulAssetResponse {
+            asset {
+              hasSearchableText
+            }
+          }
         }
       }
       """.trimIndent(),
-      "data.asset.hasSearchableText",
+      "data.asset.asset.hasSearchableText",
     )
   }
 }

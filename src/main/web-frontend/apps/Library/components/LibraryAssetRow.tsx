@@ -1,10 +1,12 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import {SpaLink} from "@spa-kit/react-router";
 import {graphql, useFragment} from "react-relay";
 import LibraryDeleteAssetButton from "apps/Library/components/LibraryDeleteAssetButton";
 import {getFailureReasonLabel} from "apps/Library/components/getFailureReasonLabel";
 import {useDeleteAsset} from "apps/Library/components/useDeleteAsset";
 import {AssetStatus, LibraryAssetRow_asset$key} from "__generated__/relay/LibraryAssetRow_asset.graphql";
+import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
   cell: {
@@ -48,7 +50,9 @@ export default function LibraryAssetRow(props: Props) {
 
   return (
     <tr>
-      <td sx={[styles.cell, styles.name]}>{asset.displayName}</td>
+      <td sx={[styles.cell, styles.name]}>
+        <SpaLink to={LibraryRoutes.ViewAsset({assetId: asset.id})}>{asset.displayName}</SpaLink>
+      </td>
       <td sx={[styles.cell, hasFailed(asset.status) && styles.failed]}>
         {getStatusLabel(asset.status, asset.hasSearchableText)}
         {asset.failureReason != null && `: ${getFailureReasonLabel(asset.failureReason)}`}
