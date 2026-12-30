@@ -9,6 +9,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,6 +24,7 @@ class S3ObjectStorageService(
 ) : ObjectStorageService {
   companion object {
     private val UPLOAD_URL_LIFETIME: Duration = Duration.ofMinutes(15)
+    private val DOWNLOAD_URL_LIFETIME: Duration = Duration.ofMinutes(15)
   }
 
   override fun getBucketForNewUploads(): String {
@@ -59,6 +61,20 @@ class S3ObjectStorageService(
     }
 
     return StoredObject(sizeInBytes = head.contentLength(), contentType = head.contentType())
+  }
+
+  override fun buildDownloadUrl(storageBucket: String, storageKey: String): String {
+    val getObjectRequest = GetObjectRequest.builder()
+      .bucket(storageBucket)
+      .key(storageKey)
+      .build()
+
+    val presignRequest = GetObjectPresignRequest.builder()
+      .signatureDuration(DOWNLOAD_URL_LIFETIME)
+      .getObjectRequest(getObjectRequest)
+      .build()
+
+    return s3Presigner.presignGetObject(presignRequest).url().toString()
   }
 
   override fun downloadObject(storageBucket: String, storageKey: String, destination: Path) {

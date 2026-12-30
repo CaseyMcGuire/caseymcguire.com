@@ -106,6 +106,17 @@ class AssetDataFetcher(
     return assetService.hasSearchableText(assetId)
   }
 
+  @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.ViewUrl)
+  fun findViewUrl(dfe: DgsDataFetchingEnvironment): String? {
+    val asset = dfe.getSource<GqlAsset>()
+      ?: error("Missing parent Asset")
+
+    val assetId = globalIdCodec.decodeLongOrNull(asset.id, GqlAsset::class)
+      ?: error("Asset has an id that cannot be decoded: ${asset.id}")
+
+    return assetService.findViewUrl(assetId)
+  }
+
   @DgsMutation(field = DgsConstants.MUTATION.StartAssetUpload)
   fun startAssetUpload(@InputArgument input: StartAssetUploadInput): StartAssetUploadResponse {
     return try {

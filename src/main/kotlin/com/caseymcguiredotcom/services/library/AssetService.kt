@@ -144,6 +144,17 @@ class AssetService(
       .getOrThrow()
   }
 
+  fun findViewUrl(assetId: Long): String? {
+    val asset = findAsset(assetId)
+      ?: return null
+
+    if (!hasFileInStorage(asset)) {
+      return null
+    }
+
+    return objectStorageService.buildDownloadUrl(asset.storageBucket, asset.storageKey)
+  }
+
   // Loads a chunk only to learn that one exists, because entkt has no existence query yet.
   fun hasSearchableText(assetId: Long): Boolean {
     val anyChunk = entClient.assetChunks
@@ -171,6 +182,18 @@ class AssetService(
     entClient.assets
       .deleteById(sessionService.getViewerContext(), asset.id)
       .getOrThrowAppException()
+  }
+
+  private fun hasFileInStorage(asset: Asset): Boolean {
+    return when (asset.status) {
+      AssetStatus.PENDING,
+      AssetStatus.FAILED -> false
+
+      AssetStatus.UPLOADED,
+      AssetStatus.INGESTING,
+      AssetStatus.INGESTED,
+      AssetStatus.INGESTION_FAILED -> true
+    }
   }
 
   private fun getLoggedInUserId(): Int {

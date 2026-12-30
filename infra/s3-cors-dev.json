@@ -4,8 +4,30 @@
       "AllowedOrigins": [
         "http://localhost:8080"
       ],
-      "AllowedMethods": ["PUT"],
-      "AllowedHeaders": ["*"],
+      "AllowedMethods": [
+        "PUT"
+      ],
+      "AllowedHeaders": [
+        "*"
+      ],
+      "MaxAgeSeconds": 3000
+    },
+    {
+      "AllowedOrigins": [
+        "http://localhost:8080"
+      ],
+      "AllowedMethods": [
+        "GET"
+      ],
+      "AllowedHeaders": [
+        "*"
+      ],
+      "ExposeHeaders": [
+        "Accept-Ranges",
+        "Content-Range",
+        "Content-Length",
+        "Content-Encoding"
+      ],
       "MaxAgeSeconds": 3000
     }
   ]

@@ -9,6 +9,8 @@ interface ObjectStorageService {
 
   fun findStoredObject(storageBucket: String, storageKey: String): StoredObject?
 
+  fun buildDownloadUrl(storageBucket: String, storageKey: String): String
+
   fun downloadObject(storageBucket: String, storageKey: String, destination: Path)
 
   fun deleteObject(storageBucket: String, storageKey: String)

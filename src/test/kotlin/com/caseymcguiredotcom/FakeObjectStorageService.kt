@@ -49,6 +49,10 @@ class FakeObjectStorageService : ObjectStorageService {
     return storedObjects[storageKey]
   }
 
+  override fun buildDownloadUrl(storageBucket: String, storageKey: String): String {
+    return "https://storage.test/download/$storageBucket/$storageKey"
+  }
+
   override fun downloadObject(storageBucket: String, storageKey: String, destination: Path) {
     val content = storedContents[storageKey] ?: error("No content is stored at $storageKey")
 

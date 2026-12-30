@@ -13,9 +13,10 @@ file first, then apply it by hand.
 
 ## `s3-cors-prod.json` and `s3-cors-dev.json`
 
-Each bucket's CORS rule. The browser uploads a file straight to S3, and S3 refuses that unless
-the page's origin is listed. Add an origin to the production rule when the site gets a new
-domain, and change the development rule if the local port changes.
+Each bucket's CORS rules. The browser uploads a file straight to S3 and, to show one, downloads
+it straight from S3. S3 refuses both unless the page's origin is listed: the first rule allows
+the upload and the second the download. Add an origin to both production rules when the site
+gets a new domain, and change the development rules if the local port changes.
 
 Apply a rule (this replaces the bucket's whole rule):
 
