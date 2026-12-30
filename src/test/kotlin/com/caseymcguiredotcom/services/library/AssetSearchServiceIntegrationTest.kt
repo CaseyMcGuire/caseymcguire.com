@@ -79,6 +79,20 @@ class AssetSearchServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `a search within given assets returns only their passages, even when another asset matches better`() {
+    val owner = testUsers.logInAsAdmin()
+    val searchedAsset = testAssets.createAssetWithStatus(owner, AssetStatus.INGESTED)
+    val otherAsset = testAssets.createAssetWithStatus(owner, AssetStatus.INGESTED)
+    val weakMatch = testAssets.createChunk(searchedAsset, position = 0, embedding = embeddingNear(topic = 6, offTopicBy = 2f))
+    testAssets.createChunk(otherAsset, position = 0, embedding = embeddingNear(topic = 6, offTopicBy = 0f))
+    fakeEmbeddingModel.assignEmbedding("a question on topic 6", embeddingNear(topic = 6, offTopicBy = 0f))
+
+    val results = assetSearchService.search("a question on topic 6", limit = 5, assetIdsToSearch = listOf(searchedAsset.id))
+
+    assertThat(results.map { it.chunk }).containsExactly(weakMatch)
+  }
+
+  @Test
   fun `a search fails for a viewer who cannot load a matching passage`() {
     val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = Role.ADMIN), AssetStatus.INGESTED)
     testAssets.createChunk(asset, embedding = embeddingNear(topic = 4, offTopicBy = 0f))

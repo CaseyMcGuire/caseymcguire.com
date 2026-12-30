@@ -18,13 +18,13 @@ class AssetSearchService(
   private val sessionService: SessionService,
   private val embeddingService: EmbeddingService,
 ) {
-  fun search(query: String, limit: Int): List<AssetSearchResult> {
+  fun search(query: String, limit: Int, assetIdsToSearch: List<Long>? = null): List<AssetSearchResult> {
     requireQueryHasText(query)
 
     val viewerContext = sessionService.getViewerContext()
     val queryEmbedding = embeddingService.fetchEmbeddings(listOf(query)).single()
 
-    val nearestChunks = fetchNearestChunks(queryEmbedding, limit, viewerContext)
+    val nearestChunks = fetchNearestChunks(queryEmbedding, limit, assetIdsToSearch, viewerContext)
     val assetsById = fetchAssetsById(nearestChunks.map { it.assetId }.distinct(), viewerContext)
 
     return nearestChunks.map { chunk ->
@@ -47,10 +47,14 @@ class AssetSearchService(
   private fun fetchNearestChunks(
     queryEmbedding: FloatArray,
     limit: Int,
+    assetIdsToSearch: List<Long>?,
     viewerContext: ViewerContext<AppViewer>,
   ): List<AssetChunk> {
     return entClient.assetChunks
       .query {
+        if (assetIdsToSearch != null) {
+          where(AssetChunk.assetId `in` assetIdsToSearch)
+        }
         orderBy(AssetChunk.embedding.cosineDistance(PgVector.of(queryEmbedding)).asc())
         limit(limit)
       }

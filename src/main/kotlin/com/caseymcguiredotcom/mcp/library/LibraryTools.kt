@@ -26,6 +26,7 @@ class LibraryTools(
   companion object {
     private const val DEFAULT_SEARCH_MATCHES = 8
     private const val MAX_SEARCH_MATCHES = 20
+    private const val MAX_ASSETS_PER_SEARCH = 20
     private const val ASSETS_PER_PAGE = 100
     private const val DEFAULT_PASSAGES_PER_READ = 10
     private const val MAX_PASSAGES_PER_READ = 50
@@ -36,7 +37,8 @@ class LibraryTools(
     description = "Search the text of the PDF documents uploaded to the library. The search is by meaning, " +
       "so ask a question or describe what you are looking for; exact keywords are not required. " +
       "Returns the best-matching passages, best first, each with the document it is from, its page number " +
-      "and a similarity score where 1 is an exact match. To read more of a document around a passage, " +
+      "and a similarity score where 1 is an exact match. Searches every document unless assetIds is given, " +
+      "which limits the search to those documents. To read more of a document around a passage, " +
       "call read_library_asset with the passage's assetId and position.",
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
@@ -44,11 +46,21 @@ class LibraryTools(
     @McpToolParam(description = "What to look for, as a question or a description.") query: String,
     @McpToolParam(required = false, description = "How many passages to return, from 1 to 20. Defaults to 8.")
     limit: Int?,
+    @McpToolParam(
+      required = false,
+      description = "Ids of up to 20 documents to search within, from list_library_assets or an earlier " +
+        "search. Omit to search every document.",
+    )
+    assetIds: List<String>?,
   ): LibrarySearchToolResult {
     val matchLimit = limit ?: DEFAULT_SEARCH_MATCHES
     requireInRange("limit", matchLimit, 1..MAX_SEARCH_MATCHES)
 
-    val searchResults = withAppExceptionsAsToolErrors { assetSearchService.search(query, matchLimit) }
+    val assetIdsToSearch = assetIds?.let { decodeAssetIdsToSearch(it) }
+
+    val searchResults = withAppExceptionsAsToolErrors {
+      assetSearchService.search(query, matchLimit, assetIdsToSearch)
+    }
 
     return LibrarySearchToolResult(
       matches = searchResults.map {
@@ -130,6 +142,17 @@ class LibraryTools(
       },
       nextFromPosition = if (hasMore) page.last().position + 1 else null,
     )
+  }
+
+  private fun decodeAssetIdsToSearch(assetIds: List<String>): List<Long> {
+    requireInRange("the number of assetIds", assetIds.size, 1..MAX_ASSETS_PER_SEARCH)
+
+    return assetIds.map { assetId ->
+      val asset = assetService.findAsset(decodeAssetId(assetId))
+        ?: throw McpToolException("Asset $assetId not found")
+
+      asset.id
+    }
   }
 
   private fun requireInRange(parameterName: String, value: Int, range: IntRange) {

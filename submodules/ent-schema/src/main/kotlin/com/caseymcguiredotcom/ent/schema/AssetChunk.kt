@@ -1,9 +1,6 @@
 package com.caseymcguiredotcom.ent.schema
 
-import entkt.postgres.vector.VectorMetric
-import entkt.postgres.vector.hnsw
 import entkt.postgres.vector.postgresVector
-import entkt.postgres.vector.postgresVectorIndex
 import entkt.schema.EntId
 import entkt.schema.EntSchema
 import entkt.schema.OnDelete
@@ -40,6 +37,4 @@ class AssetChunk : EntSchema(
     .comment("The embedding of the content.")
 
   val byAssetAndPosition = index("asset_chunk_asset_id_position_idx", asset.fk, position).unique()
-
-  val byEmbedding = postgresVectorIndex("asset_chunk_embedding_idx", embedding).hnsw(VectorMetric.Cosine)
 }

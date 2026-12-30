@@ -61,6 +61,55 @@ class LibraryToolsIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `search_library given assetIds returns passages from those documents only`() {
+    val searchedAsset = createIngestedAsset()
+    val otherAsset = createIngestedAsset()
+    testAssets.createChunk(searchedAsset, position = 0, content = "In the searched document", embedding = embeddingNear(topic = 7, offTopicBy = 2f))
+    testAssets.createChunk(otherAsset, position = 0, content = "In another document", embedding = embeddingNear(topic = 7, offTopicBy = 0f))
+    fakeEmbeddingModel.assignEmbedding("library question 7", embeddingNear(topic = 7, offTopicBy = 0f))
+
+    val result = mcp.callTool(
+      "search_library",
+      mapOf("query" to "library question 7", "assetIds" to listOf(encode(searchedAsset))),
+    )
+
+    val matches = result.path("matches").values().toList()
+    assertThat(matches.map { it.path("text").asString() }).containsExactly("In the searched document")
+  }
+
+  @Test
+  fun `search_library reports an assetId that is not an asset's`() {
+    val error = mcp.callToolExpectingError(
+      "search_library",
+      mapOf("query" to "anything", "assetIds" to listOf("not-an-asset-id")),
+    )
+
+    assertThat(error).contains("not-an-asset-id is not an asset id")
+  }
+
+  @Test
+  fun `search_library reports an assetId of an asset that does not exist`() {
+    val idOfNoAsset = globalIdCodec.encode(GqlAsset::class, Long.MAX_VALUE)
+
+    val error = mcp.callToolExpectingError(
+      "search_library",
+      mapOf("query" to "anything", "assetIds" to listOf(idOfNoAsset)),
+    )
+
+    assertThat(error).contains("Asset $idOfNoAsset not found")
+  }
+
+  @Test
+  fun `search_library reports an empty list of assetIds`() {
+    val error = mcp.callToolExpectingError(
+      "search_library",
+      mapOf("query" to "anything", "assetIds" to emptyList<String>()),
+    )
+
+    assertThat(error).contains("the number of assetIds must be between 1 and 20, but was 0")
+  }
+
+  @Test
   fun `search_library reports a limit outside the allowed range`() {
     val error = mcp.callToolExpectingError("search_library", mapOf("query" to "anything", "limit" to 21))
 
