@@ -1,0 +1,149 @@
+package com.caseymcguiredotcom.mcp.library
+
+import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
+import com.caseymcguiredotcom.mcp.McpToolException
+import com.caseymcguiredotcom.mcp.library.results.LibraryAssetListToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryAssetPassagesToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryAssetSummaryToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryPassageToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibrarySearchMatchToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibrarySearchToolResult
+import com.caseymcguiredotcom.mcp.withAppExceptionsAsToolErrors
+import com.caseymcguiredotcom.services.library.AssetSearchService
+import com.caseymcguiredotcom.services.library.AssetService
+import org.springframework.ai.mcp.annotation.McpTool
+import org.springframework.ai.mcp.annotation.McpToolParam
+import org.springframework.stereotype.Component
+import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
+
+@Component
+class LibraryTools(
+  private val assetService: AssetService,
+  private val assetSearchService: AssetSearchService,
+  private val globalIdCodec: GlobalIdCodec,
+) {
+  companion object {
+    private const val DEFAULT_SEARCH_MATCHES = 8
+    private const val MAX_SEARCH_MATCHES = 20
+    private const val ASSETS_PER_PAGE = 100
+    private const val DEFAULT_PASSAGES_PER_READ = 10
+    private const val MAX_PASSAGES_PER_READ = 50
+  }
+
+  @McpTool(
+    name = "search_library",
+    description = "Search the text of the PDF documents uploaded to the library. The search is by meaning, " +
+      "so ask a question or describe what you are looking for; exact keywords are not required. " +
+      "Returns the best-matching passages, best first, each with the document it is from, its page number " +
+      "and a similarity score where 1 is an exact match. To read more of a document around a passage, " +
+      "call read_library_asset with the passage's assetId and position.",
+    annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+  )
+  fun searchLibrary(
+    @McpToolParam(description = "What to look for, as a question or a description.") query: String,
+    @McpToolParam(required = false, description = "How many passages to return, from 1 to 20. Defaults to 8.")
+    limit: Int?,
+  ): LibrarySearchToolResult {
+    val matchLimit = limit ?: DEFAULT_SEARCH_MATCHES
+    requireInRange("limit", matchLimit, 1..MAX_SEARCH_MATCHES)
+
+    val searchResults = withAppExceptionsAsToolErrors { assetSearchService.search(query, matchLimit) }
+
+    return LibrarySearchToolResult(
+      matches = searchResults.map {
+        LibrarySearchMatchToolResult(
+          assetId = encodeAssetId(it.asset),
+          assetName = it.asset.displayName,
+          pageNumber = it.chunk.pageNumber,
+          position = it.chunk.position,
+          text = it.chunk.content,
+          similarity = it.similarity,
+        )
+      },
+    )
+  }
+
+  @McpTool(
+    name = "list_library_assets",
+    description = "List the documents uploaded to the library, newest first, with each one's id, file name and " +
+      "status. Only documents whose status is INGESTED can be searched or read. Returns up to 100 at a time. " +
+      "When nextAfterId is not null there are more: call again with afterId set to it.",
+    annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+  )
+  fun listLibraryAssets(
+    @McpToolParam(required = false, description = "The nextAfterId of the previous call. Omit for the first call.")
+    afterId: String?,
+  ): LibraryAssetListToolResult {
+    val assets = assetService.fetchAssetsOfAllUsers(
+      afterAssetId = afterId?.let { decodeAssetId(it) },
+      limit = ASSETS_PER_PAGE + 1,
+    )
+    val page = assets.take(ASSETS_PER_PAGE)
+    val hasMore = assets.size > ASSETS_PER_PAGE
+
+    return LibraryAssetListToolResult(
+      assets = page.map {
+        LibraryAssetSummaryToolResult(
+          id = encodeAssetId(it),
+          name = it.displayName,
+          status = it.status.name,
+          uploadedAt = it.createdAt.toString(),
+        )
+      },
+      nextAfterId = if (hasMore) encodeAssetId(page.last()) else null,
+    )
+  }
+
+  @McpTool(
+    name = "read_library_asset",
+    description = "Read a library document's text as a run of consecutive passages, in reading order. " +
+      "Each passage repeats the last few words of the one before it. Start at position 0 to read from the " +
+      "beginning, or at a position from search_library to read on from a match. " +
+      "When nextFromPosition is not null there is more: call again with fromPosition set to it.",
+    annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+  )
+  fun readLibraryAsset(
+    @McpToolParam(description = "The document's id, from search_library or list_library_assets.") assetId: String,
+    @McpToolParam(required = false, description = "The position of the first passage to return. Defaults to 0.")
+    fromPosition: Int?,
+    @McpToolParam(required = false, description = "How many passages to return, from 1 to 50. Defaults to 10.")
+    count: Int?,
+  ): LibraryAssetPassagesToolResult {
+    val firstPosition = fromPosition ?: 0
+    val passageCount = count ?: DEFAULT_PASSAGES_PER_READ
+    requireInRange("fromPosition", firstPosition, 0..Int.MAX_VALUE)
+    requireInRange("count", passageCount, 1..MAX_PASSAGES_PER_READ)
+
+    val asset = assetService.findAsset(decodeAssetId(assetId))
+      ?: throw McpToolException("Asset $assetId not found")
+
+    val chunks = assetService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
+    val page = chunks.take(passageCount)
+    val hasMore = chunks.size > passageCount
+
+    return LibraryAssetPassagesToolResult(
+      assetId = encodeAssetId(asset),
+      assetName = asset.displayName,
+      passages = page.map {
+        LibraryPassageToolResult(position = it.position, pageNumber = it.pageNumber, text = it.content)
+      },
+      nextFromPosition = if (hasMore) page.last().position + 1 else null,
+    )
+  }
+
+  private fun requireInRange(parameterName: String, value: Int, range: IntRange) {
+    if (value !in range) {
+      throw McpToolException("$parameterName must be between ${range.first} and ${range.last}, but was $value")
+    }
+  }
+
+  private fun encodeAssetId(asset: Asset): String {
+    return globalIdCodec.encode(GqlAsset::class, asset.id)
+  }
+
+  private fun decodeAssetId(assetId: String): Long {
+    return globalIdCodec.decodeLongOrNull(assetId, GqlAsset::class)
+      ?: throw McpToolException("$assetId is not an asset id")
+  }
+}

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component
 
 @Component
 class AssetPolicy(
+  private val allowAiAgentViewer: AllowAiAgentViewer,
   private val allowIfAdmin: AllowIfAdmin,
   private val allowIfAssetOwner: AllowIfAssetOwner,
   private val allowIfUpdatedAssetOwner: AllowIfUpdatedAssetOwner,
@@ -20,7 +21,7 @@ class AssetPolicy(
 ) : EntityPolicy<Asset, AssetPolicyScope> {
   override fun configure(scope: AssetPolicyScope) = scope.run {
     privacy {
-      load(allowIfAdmin, allowIfAssetOwner)
+      load(allowAiAgentViewer, allowIfAdmin, allowIfAssetOwner)
       create(denyCreatingAssetsForOtherUsers, requireAdminViewer)
       update(allowIfAdmin, allowIfUpdatedAssetOwner)
       delete(allowIfAdmin, allowIfDeletedAssetOwner)

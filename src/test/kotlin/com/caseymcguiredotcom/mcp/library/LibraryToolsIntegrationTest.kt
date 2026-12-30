@@ -1,0 +1,178 @@
+package com.caseymcguiredotcom.mcp.library
+
+import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.FakeEmbeddingModel
+import com.caseymcguiredotcom.TestAssets
+import com.caseymcguiredotcom.TestMcpClient
+import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
+import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.schema.AssetChunk
+import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
+
+class LibraryToolsIntegrationTest @Autowired constructor(
+  private val mcp: TestMcpClient,
+  private val globalIdCodec: GlobalIdCodec,
+  private val fakeEmbeddingModel: FakeEmbeddingModel,
+  private val testUsers: TestUsers,
+  private val testAssets: TestAssets,
+) : AbstractIntegrationTest() {
+  companion object {
+    private const val FIRST_DIMENSION_USED_BY_THESE_TESTS = 600
+    private const val DIMENSIONS_PER_TOPIC = 3
+  }
+
+  @Test
+  fun `search_library returns the best-matching passages first, with where each is from`() {
+    val asset = createIngestedAsset()
+    testAssets.createChunk(asset, position = 0, pageNumber = 1, content = "Off topic", embedding = embeddingNear(topic = 0, offTopicBy = 2f))
+    testAssets.createChunk(asset, position = 1, pageNumber = 4, content = "On topic", embedding = embeddingNear(topic = 0, offTopicBy = 0f))
+    fakeEmbeddingModel.assignEmbedding("library question 0", embeddingNear(topic = 0, offTopicBy = 0f))
+
+    val result = mcp.callTool("search_library", mapOf("query" to "library question 0", "limit" to 2))
+
+    val matches = result.path("matches").values().toList()
+    assertThat(matches.map { it.path("text").asString() }).containsExactly("On topic", "Off topic")
+    assertThat(matches[0].path("assetId").asString()).isEqualTo(encode(asset))
+    assertThat(matches[0].path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(matches[0].path("pageNumber").asInt()).isEqualTo(4)
+    assertThat(matches[0].path("position").asInt()).isEqualTo(1)
+    assertThat(matches[0].path("similarity").asDouble()).isCloseTo(1.0, within(0.0001))
+  }
+
+  @Test
+  fun `search_library returns 8 passages when no limit is given`() {
+    val asset = createIngestedAsset()
+    for (position in 0 until 9) {
+      testAssets.createChunk(asset, position = position, embedding = embeddingNear(topic = 1, offTopicBy = position / 10f))
+    }
+    fakeEmbeddingModel.assignEmbedding("library question 1", embeddingNear(topic = 1, offTopicBy = 0f))
+
+    val result = mcp.callTool("search_library", mapOf("query" to "library question 1"))
+
+    assertThat(result.path("matches").size()).isEqualTo(8)
+  }
+
+  @Test
+  fun `search_library reports a limit outside the allowed range`() {
+    val error = mcp.callToolExpectingError("search_library", mapOf("query" to "anything", "limit" to 21))
+
+    assertThat(error).contains("limit must be between 1 and 20, but was 21")
+  }
+
+  @Test
+  fun `search_library reports a blank query`() {
+    val error = mcp.callToolExpectingError("search_library", mapOf("query" to "  "))
+
+    assertThat(error).contains("A search needs some text to search for")
+  }
+
+  @Test
+  fun `list_library_assets returns each asset's id, name and status, whoever owns it`() {
+    val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = null), AssetStatus.INGESTED)
+
+    val listedAsset = listEveryAsset().single { it.id == encode(asset) }
+
+    assertThat(listedAsset.name).isEqualTo(asset.displayName)
+    assertThat(listedAsset.status).isEqualTo("INGESTED")
+  }
+
+  @Test
+  fun `list_library_assets reports an afterId that is not an asset's id`() {
+    val wikiId = globalIdCodec.encode(GqlWiki::class, 1)
+
+    val error = mcp.callToolExpectingError("list_library_assets", mapOf("afterId" to wikiId))
+
+    assertThat(error).contains("$wikiId is not an asset id")
+  }
+
+  @Test
+  fun `read_library_asset returns an asset's passages in reading order`() {
+    val asset = createIngestedAsset()
+    testAssets.createChunk(asset, position = 1, pageNumber = 2, content = "Second")
+    testAssets.createChunk(asset, position = 0, pageNumber = 1, content = "First")
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset)))
+
+    assertThat(result.path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(result.path("passages").values().map { it.path("text").asString() }).containsExactly("First", "Second")
+    assertThat(result.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(1, 2)
+    assertThat(result.path("nextFromPosition").isNull).isTrue()
+  }
+
+  @Test
+  fun `read_library_asset reads on from a position and says where the next read starts`() {
+    val asset = createIngestedAsset()
+    for (position in 0 until 5) {
+      testAssets.createChunk(asset, position = position, content = "Passage $position")
+    }
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset), "fromPosition" to 1, "count" to 2))
+
+    assertThat(result.path("passages").values().map { it.path("text").asString() }).containsExactly("Passage 1", "Passage 2")
+    assertThat(result.path("nextFromPosition").asInt()).isEqualTo(3)
+  }
+
+  @Test
+  fun `read_library_asset reports an asset that does not exist`() {
+    val missingAssetId = globalIdCodec.encode(GqlAsset::class, Long.MAX_VALUE)
+
+    val error = mcp.callToolExpectingError("read_library_asset", mapOf("assetId" to missingAssetId))
+
+    assertThat(error).contains("Asset $missingAssetId not found")
+  }
+
+  @Test
+  fun `read_library_asset reports a count outside the allowed range`() {
+    val asset = createIngestedAsset()
+
+    val error = mcp.callToolExpectingError("read_library_asset", mapOf("assetId" to encode(asset), "count" to 0))
+
+    assertThat(error).contains("count must be between 1 and 50, but was 0")
+  }
+
+  private data class ListedAsset(val id: String, val name: String, val status: String)
+
+  private fun listEveryAsset(): List<ListedAsset> {
+    val listedAssets = mutableListOf<ListedAsset>()
+    var result = mcp.callTool("list_library_assets")
+
+    while (true) {
+      listedAssets += result.path("assets").values().map {
+        ListedAsset(it.path("id").asString(), it.path("name").asString(), it.path("status").asString())
+      }
+      if (result.path("nextAfterId").isNull) {
+        break
+      }
+      result = mcp.callTool("list_library_assets", mapOf("afterId" to result.path("nextAfterId").asString()))
+    }
+
+    return listedAssets
+  }
+
+  private fun createIngestedAsset(): Asset {
+    return testAssets.createAssetWithStatus(testUsers.createUser(role = Role.ADMIN), AssetStatus.INGESTED)
+  }
+
+  private fun encode(asset: Asset): String {
+    return globalIdCodec.encode(GqlAsset::class, asset.id)
+  }
+
+  private fun embeddingNear(topic: Int, offTopicBy: Float): FloatArray {
+    val embedding = FloatArray(AssetChunk.EMBEDDING_DIMENSIONS)
+    val firstDimensionOfTopic = FIRST_DIMENSION_USED_BY_THESE_TESTS + topic * DIMENSIONS_PER_TOPIC
+
+    embedding[firstDimensionOfTopic] = 1f
+    embedding[firstDimensionOfTopic + 1] = -1f
+    embedding[firstDimensionOfTopic + 2] = offTopicBy
+
+    return embedding
+  }
+}

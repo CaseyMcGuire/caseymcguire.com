@@ -112,6 +112,31 @@ class AssetService(
       .getOrThrow()
   }
 
+  fun fetchAssetsOfAllUsers(afterAssetId: Long?, limit: Int): List<Asset> {
+    return entClient.assets
+      .query {
+        if (afterAssetId != null) {
+          where(Asset.id lt afterAssetId)
+        }
+        orderBy(Asset.id.desc())
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
+  fun fetchChunks(assetId: Long, fromPosition: Int, limit: Int): List<AssetChunk> {
+    return entClient.assetChunks
+      .query {
+        where(AssetChunk.assetId eq assetId)
+        where(AssetChunk.position gte fromPosition)
+        orderBy(AssetChunk.position.asc())
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
   fun findAsset(assetId: Long): Asset? {
     return entClient.assets
       .findById(sessionService.getViewerContext(), assetId)

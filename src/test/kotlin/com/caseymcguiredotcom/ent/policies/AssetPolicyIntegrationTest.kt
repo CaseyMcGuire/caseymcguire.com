@@ -83,12 +83,33 @@ class AssetPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `an AI agent cannot load an asset`() {
+  fun `an AI agent can load any user's asset`() {
+    val asset = testAssets.createPendingAsset(testUsers.createUser(role = null))
+
+    val loadedAsset = entClient.assets
+      .findById(testUsers.aiAgentViewerContext, asset.id)
+      .getOrThrow()
+
+    assertThat(loadedAsset).isEqualTo(asset)
+  }
+
+  @Test
+  fun `an AI agent cannot delete an asset`() {
     val asset = testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN))
 
-    val result = entClient.assets.findById(testUsers.aiAgentViewerContext, asset.id)
+    val result = entClient.assets.deleteById(testUsers.aiAgentViewerContext, asset.id)
 
-    assertLoadDenied(result)
+    assertWriteDenied(result)
+    assertThat(testAssets.findAsset(asset)).isNotNull()
+  }
+
+  @Test
+  fun `an AI agent cannot create an asset`() {
+    val owner = testUsers.createUser(role = Role.ADMIN)
+
+    val result = saveAssetFor(owner, testUsers.aiAgentViewerContext)
+
+    assertWriteDenied(result)
   }
 
   @Test

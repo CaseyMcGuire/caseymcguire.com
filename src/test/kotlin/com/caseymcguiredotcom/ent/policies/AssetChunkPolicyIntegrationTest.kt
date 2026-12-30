@@ -56,6 +56,17 @@ class AssetChunkPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `an AI agent can load the chunks of any user's asset`() {
+    val chunk = testAssets.createChunk(testAssets.createPendingAsset(testUsers.createUser(role = null)))
+
+    val loadedChunk = entClient.assetChunks
+      .findById(testUsers.aiAgentViewerContext, chunk.id)
+      .getOrThrow()
+
+    assertThat(loadedChunk).isEqualTo(chunk)
+  }
+
+  @Test
   fun `an anonymous viewer cannot load a chunk`() {
     val chunk = testAssets.createChunk(testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN)))
 
