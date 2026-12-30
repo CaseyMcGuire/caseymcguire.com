@@ -80,6 +80,16 @@ class TestAssets(
       .getOrThrow()
   }
 
+  fun fetchChunksOf(asset: Asset): List<AssetChunk> {
+    return entClient.assetChunks
+      .query {
+        where(AssetChunk.assetId eq asset.id)
+        orderBy(AssetChunk.position.asc())
+      }
+      .all(setupContext)
+      .getOrThrow()
+  }
+
   fun findChunk(chunk: AssetChunk): AssetChunk? {
     return entClient.assetChunks
       .findById(setupContext, chunk.id)

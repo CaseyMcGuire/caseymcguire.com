@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.services.library
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.FakeAssetIngestionQueue
 import com.caseymcguiredotcom.FakeObjectStorageService
 import com.caseymcguiredotcom.TestAssets
 import com.caseymcguiredotcom.TestUsers
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired
 class AssetServiceIntegrationTest @Autowired constructor(
   private val assetService: AssetService,
   private val fakeObjectStorageService: FakeObjectStorageService,
+  private val fakeAssetIngestionQueue: FakeAssetIngestionQueue,
   private val testUsers: TestUsers,
   private val testAssets: TestAssets,
 ) : AbstractIntegrationTest() {
@@ -112,6 +114,27 @@ class AssetServiceIntegrationTest @Autowired constructor(
     assertThat(asset.sizeInBytes).isEqualTo(1234)
     assertThat(asset.fileType).isEqualTo(AssetFileType.PDF)
     assertThat(asset.failureReason).isNull()
+  }
+
+  @Test
+  fun `confirming an upload of a stored PDF queues the asset for ingestion`() {
+    testUsers.logInAsAdmin()
+    val pendingAsset = assetService.createPendingUpload("report.pdf").asset
+    fakeObjectStorageService.store(pendingAsset.storageKey, StoredObject(sizeInBytes = 1234, contentType = "application/pdf"))
+
+    assetService.confirmUpload(pendingAsset.id)
+
+    assertThat(fakeAssetIngestionQueue.addedAssetIds).contains(pendingAsset.id)
+  }
+
+  @Test
+  fun `confirming an upload that fails does not queue the asset for ingestion`() {
+    testUsers.logInAsAdmin()
+    val pendingAsset = assetService.createPendingUpload("report.pdf").asset
+
+    assetService.confirmUpload(pendingAsset.id)
+
+    assertThat(fakeAssetIngestionQueue.addedAssetIds).doesNotContain(pendingAsset.id)
   }
 
   @Test

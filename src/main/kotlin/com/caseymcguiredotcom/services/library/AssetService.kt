@@ -15,6 +15,7 @@ import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
 import entkt.runtime.result.visibleOrNull
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -23,6 +24,7 @@ class AssetService(
   private val entClient: EntClient,
   private val sessionService: SessionService,
   private val objectStorageService: ObjectStorageService,
+  private val eventPublisher: ApplicationEventPublisher,
 ) {
   companion object {
     const val MAX_FILE_SIZE_IN_BYTES = 50L * 1024 * 1024
@@ -79,7 +81,7 @@ class AssetService(
       return markFailed(asset, failureReason)
     }
 
-    return entClient.assets
+    val uploadedAsset = entClient.assets
       .update(asset.id) {
         status = AssetStatus.UPLOADED
         sizeInBytes = storedObject.sizeInBytes
@@ -87,6 +89,10 @@ class AssetService(
       }
       .saveAndLoad(sessionService.getViewerContext())
       .getOrThrowAppException()
+
+    eventPublisher.publishEvent(AssetUploadedEvent(uploadedAsset.id))
+
+    return uploadedAsset
   }
 
   fun fetchAssetsOfCurrentUser(afterAssetId: Long?, limit: Int): List<Asset> {
