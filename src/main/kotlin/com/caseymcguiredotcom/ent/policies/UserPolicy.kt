@@ -8,12 +8,13 @@ import org.springframework.stereotype.Component
 @Component
 class UserPolicy(
   private val allowOwnUser: AllowOwnUser,
+  private val allowIfAdmin: AllowIfAdmin,
   private val allowAnonymousRegistration: AllowAnonymousRegistration,
   private val requireAdminViewer: RequireAdminViewer,
 ) : EntityPolicy<User, UserPolicyScope> {
   override fun configure(scope: UserPolicyScope) = scope.run {
     privacy {
-      load(allowOwnUser)
+      load(allowOwnUser, allowIfAdmin)
       create(allowAnonymousRegistration, requireAdminViewer)
     }
   }

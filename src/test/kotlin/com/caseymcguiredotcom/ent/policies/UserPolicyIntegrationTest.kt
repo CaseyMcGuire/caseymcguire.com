@@ -37,13 +37,15 @@ class UserPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `an admin cannot load another user`() {
+  fun `an admin can load another user`() {
     val admin = testUsers.createUser(role = Role.ADMIN)
     val otherUser = testUsers.createUser(role = null)
 
-    val result = entClient.users.findById(testUsers.viewerContextFor(admin), otherUser.id)
+    val loadedUser = entClient.users
+      .findById(testUsers.viewerContextFor(admin), otherUser.id)
+      .getOrThrow()
 
-    assertLoadDenied(result)
+    assertThat(loadedUser).isEqualTo(otherUser)
   }
 
   @Test
