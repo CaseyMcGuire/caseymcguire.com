@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import {Document, pdfjs} from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
+import PdfOutlinePanel from "apps/Library/components/pdf/PdfOutlinePanel";
 import PdfPageSlot from "apps/Library/components/pdf/PdfPageSlot";
 import PdfToolbar from "apps/Library/components/pdf/PdfToolbar";
 import {usePdfViewer} from "apps/Library/components/pdf/usePdfViewer";
@@ -21,8 +22,14 @@ const styles = stylex.create({
     flexGrow: 1,
     minHeight: 0,
   },
+  body: {
+    display: 'flex',
+    flexGrow: 1,
+    minHeight: 0,
+  },
   scrollArea: {
     flexGrow: 1,
+    minWidth: 0,
     overflow: 'auto',
     backgroundColor: '#F0F0F0',
   },
@@ -52,6 +59,7 @@ export default function PdfViewer(props: Props) {
   const {loadedPdf} = viewer
 
   const pageWidth = Math.round(PAGE_WIDTH_AT_FULL_ZOOM * viewer.zoom)
+  const hasOutline = viewer.outline.length > 0
 
   return (
     <div sx={styles.viewer}>
@@ -62,38 +70,46 @@ export default function PdfViewer(props: Props) {
           zoom={viewer.zoom}
           canZoomIn={viewer.canZoomIn}
           canZoomOut={viewer.canZoomOut}
+          hasOutline={hasOutline}
+          onToggleOutline={viewer.toggleOutline}
           onJumpToPage={viewer.scrollToPage}
           onZoomIn={viewer.zoomIn}
           onZoomOut={viewer.zoomOut}
         />
       )}
 
-      <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>
-        <Document
-          file={props.url}
-          suspense={false}
-          loading={<div sx={styles.message}>Loading…</div>}
-          error={<div sx={styles.message}>This file could not be shown.</div>}
-          externalLinkTarget="_blank"
-          externalLinkRel="noopener noreferrer"
-          onLoadSuccess={viewer.recordLoadedPdf}
-          onItemClick={item => viewer.scrollToPage(item.pageNumber)}
-        >
-          {loadedPdf != null && (
-            <div sx={styles.pages}>
-              {Array.from({length: loadedPdf.pageCount}, (_, index) => (
-                <PdfPageSlot
-                  key={index}
-                  pageNumber={index + 1}
-                  width={pageWidth}
-                  height={Math.round(pageWidth * loadedPdf.pageHeightPerWidth)}
-                  scrollRootRef={viewer.scrollRootRef}
-                  onBecomeCurrent={viewer.markPageAsCurrent}
-                />
-              ))}
-            </div>
-          )}
-        </Document>
+      <div sx={styles.body}>
+        {hasOutline && viewer.isOutlineOpen && (
+          <PdfOutlinePanel entries={viewer.outline} onJumpToPage={viewer.scrollToPage} />
+        )}
+
+        <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>
+          <Document
+            file={props.url}
+            suspense={false}
+            loading={<div sx={styles.message}>Loading…</div>}
+            error={<div sx={styles.message}>This file could not be shown.</div>}
+            externalLinkTarget="_blank"
+            externalLinkRel="noopener noreferrer"
+            onLoadSuccess={viewer.recordLoadedPdf}
+            onItemClick={item => viewer.scrollToPage(item.pageNumber)}
+          >
+            {loadedPdf != null && (
+              <div sx={styles.pages}>
+                {Array.from({length: loadedPdf.pageCount}, (_, index) => (
+                  <PdfPageSlot
+                    key={index}
+                    pageNumber={index + 1}
+                    width={pageWidth}
+                    height={Math.round(pageWidth * loadedPdf.pageHeightPerWidth)}
+                    scrollRootRef={viewer.scrollRootRef}
+                    onBecomeCurrent={viewer.markPageAsCurrent}
+                  />
+                ))}
+              </div>
+            )}
+          </Document>
+        </div>
       </div>
     </div>
   )

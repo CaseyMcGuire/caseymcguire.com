@@ -1,8 +1,10 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import {TableOfContents} from "lucide-react";
 
 const styles = stylex.create({
   toolbar: {
+    position: 'relative',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -12,6 +14,22 @@ const styles = stylex.create({
     borderBottomStyle: 'solid',
     borderBottomColor: '#E5E5E5',
     fontSize: 14,
+  },
+  outlineButton: {
+    position: 'absolute',
+    left: 12,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+    borderWidth: 0,
+    borderRadius: 4,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': '#F0F0F0',
+    },
+    color: '#404040',
+    cursor: 'pointer',
   },
   group: {
     display: 'flex',
@@ -30,6 +48,8 @@ type Props = {
   zoom: number,
   canZoomIn: boolean,
   canZoomOut: boolean,
+  hasOutline: boolean,
+  onToggleOutline: () => void,
   onJumpToPage: (pageNumber: number) => void,
   onZoomIn: () => void,
   onZoomOut: () => void,
@@ -49,6 +69,12 @@ export default function PdfToolbar(props: Props) {
 
   return (
     <div sx={styles.toolbar}>
+      {props.hasOutline && (
+        <button type="button" title="Contents" sx={styles.outlineButton} onClick={props.onToggleOutline}>
+          <TableOfContents size={20} />
+        </button>
+      )}
+
       <form sx={styles.group} onSubmit={jumpToEnteredPage}>
         <label htmlFor="pdf-page">Page</label>
         <input
