@@ -21,7 +21,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
-import com.caseymcguiredotcom.services.library.AssetService
+import com.caseymcguiredotcom.services.library.DocumentService
 import com.caseymcguiredotcom.services.library.StoredObject
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -31,7 +31,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
 class AssetDataFetcherIntegrationTest @Autowired constructor(
   private val assetDataFetcher: AssetDataFetcher,
-  private val assetService: AssetService,
+  private val documentService: DocumentService,
   private val fakeObjectStorageService: FakeObjectStorageService,
   private val globalIdCodec: GlobalIdCodec,
   private val testUsers: TestUsers,
@@ -101,7 +101,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `confirmAssetUpload returns the uploaded asset with its size and type`() {
     testUsers.logInAsAdmin()
-    val pendingUpload = assetService.createPendingUpload("report.pdf")
+    val pendingUpload = documentService.startUpload("report.pdf")
     fakeObjectStorageService.store(
       pendingUpload.asset.storageKey,
       StoredObject(sizeInBytes = 1234, contentType = "application/pdf"),
@@ -136,7 +136,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `confirmAssetUpload rejects the upload when its file is not in storage`() {
     testUsers.logInAsAdmin()
-    val pendingUpload = assetService.createPendingUpload("report.pdf")
+    val pendingUpload = documentService.startUpload("report.pdf")
     val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
 
     val response = assetDataFetcher.confirmAssetUpload(ConfirmAssetUploadInput(assetId = assetId)) as FailedConfirmAssetUpload
@@ -151,7 +151,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `confirmAssetUpload gives the same rejection when called again`() {
     testUsers.logInAsAdmin()
-    val pendingUpload = assetService.createPendingUpload("photo.png")
+    val pendingUpload = documentService.startUpload("photo.png")
     fakeObjectStorageService.store(
       pendingUpload.asset.storageKey,
       StoredObject(sizeInBytes = 1234, contentType = "image/png"),
@@ -178,8 +178,8 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `assets pages through the current user's assets, newest first`() {
     testUsers.logInAsAdmin()
-    val olderAsset = assetService.createPendingUpload("older.pdf").asset
-    val newerAsset = assetService.createPendingUpload("newer.pdf").asset
+    val olderAsset = documentService.startUpload("older.pdf").asset
+    val newerAsset = documentService.startUpload("newer.pdf").asset
 
     val firstPage = assetDataFetcher.fetchAssets(first = 1, after = null)
     val secondPage = assetDataFetcher.fetchAssets(first = 1, after = firstPage.pageInfo.endCursor)
@@ -202,7 +202,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   @Test
   fun `deleteAsset returns the deleted asset's id and the asset is gone`() {
     testUsers.logInAsAdmin()
-    val pendingUpload = assetService.createPendingUpload("report.pdf")
+    val pendingUpload = documentService.startUpload("report.pdf")
     val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
 
     val response = assetDataFetcher.deleteAsset(DeleteAssetInput(assetId = assetId)) as SuccessfulDeleteAsset
@@ -221,7 +221,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   private fun confirmUploadOfSize(sizeInBytes: Long): GqlAsset {
-    val pendingUpload = assetService.createPendingUpload("report.pdf")
+    val pendingUpload = documentService.startUpload("report.pdf")
     fakeObjectStorageService.store(
       pendingUpload.asset.storageKey,
       StoredObject(sizeInBytes = sizeInBytes, contentType = "application/pdf"),

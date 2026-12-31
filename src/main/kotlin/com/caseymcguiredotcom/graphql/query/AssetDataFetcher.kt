@@ -39,8 +39,9 @@ import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.library.AssetBeingIngestedException
-import com.caseymcguiredotcom.services.library.AssetChange
 import com.caseymcguiredotcom.services.library.AssetService
+import com.caseymcguiredotcom.services.library.DocumentChange
+import com.caseymcguiredotcom.services.library.DocumentService
 import com.caseymcguiredotcom.services.library.ObjectStorageNotConfiguredException
 import com.caseymcguiredotcom.services.library.getLoadedMetadata
 import com.netflix.graphql.dgs.DgsComponent
@@ -58,6 +59,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus as GqlAssetStatu
 @DgsComponent
 class AssetDataFetcher(
   private val assetService: AssetService,
+  private val documentService: DocumentService,
   private val globalIdCodec: GlobalIdCodec,
   private val cursorService: CursorService,
 ) {
@@ -80,7 +82,7 @@ class AssetDataFetcher(
 
     val afterAssetId = after?.let { cursorService.decode(it, AssetCursor::class.java).assetId }
 
-    val fetchedAssets = assetService.fetchAssetsOfCurrentUser(afterAssetId, limit = pageSize + 1)
+    val fetchedAssets = documentService.fetchDocumentsOfCurrentUser(afterAssetId, limit = pageSize + 1)
     val edges = fetchedAssets.take(pageSize).map { toEdge(it) }
 
     return AssetConnection(
@@ -97,7 +99,7 @@ class AssetDataFetcher(
   @DgsQuery(field = DgsConstants.QUERY.Asset)
   fun findAsset(@InputArgument id: String): AssetResponse {
     val asset = globalIdCodec.decodeLongOrNull(id, GqlAsset::class)
-      ?.let { assetService.findAsset(it) }
+      ?.let { documentService.findDocument(it) }
       ?: return AssetNotFoundResponse(userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE)
 
     return SuccessfulAssetResponse(asset = toGqlAsset(asset))
@@ -115,7 +117,7 @@ class AssetDataFetcher(
     val assetId = globalIdCodec.decodeLongOrNull(asset.id, GqlAsset::class)
       ?: error("Asset has an id that cannot be decoded: ${asset.id}")
 
-    return assetService.hasSearchableText(assetId)
+    return documentService.hasSearchableText(assetId)
   }
 
   @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.ViewUrl)
@@ -132,7 +134,7 @@ class AssetDataFetcher(
   @DgsMutation(field = DgsConstants.MUTATION.StartAssetUpload)
   fun startAssetUpload(@InputArgument input: StartAssetUploadInput): StartAssetUploadResponse {
     return try {
-      val pendingUpload = assetService.createPendingUpload(input.fileName)
+      val pendingUpload = documentService.startUpload(input.fileName)
 
       SuccessfulStartAssetUpload(
         uploadUrl = pendingUpload.uploadUrl,
@@ -146,7 +148,7 @@ class AssetDataFetcher(
   @DgsMutation(field = DgsConstants.MUTATION.ConfirmAssetUpload)
   fun confirmAssetUpload(@InputArgument input: ConfirmAssetUploadInput): ConfirmAssetUploadResponse {
     return try {
-      val asset = assetService.confirmUpload(decodeAssetId(input.assetId))
+      val asset = documentService.confirmUpload(decodeAssetId(input.assetId))
 
       toConfirmResponse(asset)
     } catch (e: Exception) {
@@ -157,7 +159,7 @@ class AssetDataFetcher(
   @DgsMutation(field = DgsConstants.MUTATION.UpdateAsset)
   fun updateAsset(@InputArgument input: UpdateAssetInput): UpdateAssetResponse {
     return try {
-      val asset = assetService.updateAsset(decodeAssetId(input.assetId), input.patches.map { toAssetChange(it) })
+      val asset = documentService.updateDocument(decodeAssetId(input.assetId), input.patches.map { toDocumentChange(it) })
 
       SuccessfulUpdateAsset(asset = toGqlAsset(asset))
     } catch (e: Exception) {
@@ -176,11 +178,11 @@ class AssetDataFetcher(
     }
   }
 
-  private fun toAssetChange(patch: AssetPatch): AssetChange {
+  private fun toDocumentChange(patch: AssetPatch): DocumentChange {
     val displayName = patch.setDisplayName
 
     return when {
-      displayName != null -> AssetChange.SetDisplayName(displayName)
+      displayName != null -> DocumentChange.SetDisplayName(displayName)
       else -> error("AssetPatch names no change")
     }
   }

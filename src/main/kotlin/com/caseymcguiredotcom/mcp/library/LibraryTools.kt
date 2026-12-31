@@ -13,7 +13,7 @@ import com.caseymcguiredotcom.mcp.library.results.LibraryTextMatchToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibraryTextMatchesToolResult
 import com.caseymcguiredotcom.mcp.withAppExceptionsAsToolErrors
 import com.caseymcguiredotcom.services.library.AssetSearchService
-import com.caseymcguiredotcom.services.library.AssetService
+import com.caseymcguiredotcom.services.library.DocumentService
 import com.caseymcguiredotcom.services.library.getLoadedMetadata
 import org.springframework.ai.mcp.annotation.McpTool
 import org.springframework.ai.mcp.annotation.McpToolParam
@@ -22,7 +22,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
 @Component
 class LibraryTools(
-  private val assetService: AssetService,
+  private val documentService: DocumentService,
   private val assetSearchService: AssetSearchService,
   private val globalIdCodec: GlobalIdCodec,
 ) {
@@ -92,7 +92,7 @@ class LibraryTools(
     @McpToolParam(required = false, description = "The nextAfterId of the previous call. Omit for the first call.")
     afterId: String?,
   ): LibraryAssetListToolResult {
-    val assets = assetService.fetchAssetsOfAllUsers(
+    val assets = documentService.fetchDocumentsOfAllUsers(
       afterAssetId = afterId?.let { decodeAssetId(it) },
       limit = ASSETS_PER_PAGE + 1,
     )
@@ -134,10 +134,10 @@ class LibraryTools(
     requireInRange("fromPosition", firstPosition, 0..Int.MAX_VALUE)
     requireInRange("count", passageCount, 1..MAX_PASSAGES_PER_READ)
 
-    val asset = assetService.findAsset(decodeAssetId(assetId))
+    val asset = documentService.findDocument(decodeAssetId(assetId))
       ?: throw McpToolException("Asset $assetId not found")
 
-    val chunks = assetService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
+    val chunks = documentService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
     val page = chunks.take(passageCount)
     val hasMore = chunks.size > passageCount
 
@@ -173,10 +173,10 @@ class LibraryTools(
       throw McpToolException("text must not be blank")
     }
 
-    val asset = assetService.findAsset(decodeAssetId(assetId))
+    val asset = documentService.findDocument(decodeAssetId(assetId))
       ?: throw McpToolException("Asset $assetId not found")
 
-    val matchingChunks = assetService.fetchChunksContaining(asset.id, textToFind)
+    val matchingChunks = documentService.fetchChunksContaining(asset.id, textToFind)
 
     return LibraryTextMatchesToolResult(
       assetId = encodeAssetId(asset),
@@ -206,7 +206,7 @@ class LibraryTools(
     requireInRange("the number of assetIds", assetIds.size, 1..MAX_ASSETS_PER_SEARCH)
 
     return assetIds.map { assetId ->
-      val asset = assetService.findAsset(decodeAssetId(assetId))
+      val asset = documentService.findDocument(decodeAssetId(assetId))
         ?: throw McpToolException("Asset $assetId not found")
 
       asset.id
