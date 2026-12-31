@@ -11,9 +11,12 @@ class Asset : EntSchema(
 ) {
   override val id = EntId.long()
 
-  val displayName by string("display_name")
+  val fileName by string("file_name")
     .immutable()
-    .comment("The name shown for the asset: the name of the uploaded file.")
+    .comment("The name of the file as it was uploaded.")
+
+  val displayName by string("display_name")
+    .comment("The name shown for the asset. It starts as the uploaded file's name and can be changed.")
 
   val storageBucket by string("storage_bucket")
     .immutable()

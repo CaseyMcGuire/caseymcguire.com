@@ -152,6 +152,47 @@ class AssetPolicyIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `changing an asset's display name to a blank one is rejected`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val asset = testAssets.createPendingAsset(admin)
+
+    val result = changeDisplayName(asset, " ", testUsers.viewerContextFor(admin))
+
+    assertRejectedForField(result, "displayName")
+  }
+
+  @Test
+  fun `changing an asset's display name to one over 255 characters is rejected`() {
+    val admin = testUsers.createUser(role = Role.ADMIN)
+    val asset = testAssets.createPendingAsset(admin)
+
+    val result = changeDisplayName(asset, "a".repeat(256), testUsers.viewerContextFor(admin))
+
+    assertRejectedForField(result, "displayName")
+  }
+
+  @Test
+  fun `an owner can change their asset's display name`() {
+    val owner = testUsers.createUser(role = null)
+    val asset = testAssets.createPendingAsset(owner)
+
+    changeDisplayName(asset, "Renamed", testUsers.viewerContextFor(owner)).getOrThrow()
+
+    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Renamed")
+  }
+
+  @Test
+  fun `a user cannot change the display name of another user's asset`() {
+    val asset = testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN))
+    val otherUser = testUsers.createUser(role = null)
+
+    val result = changeDisplayName(asset, "Renamed", testUsers.viewerContextFor(otherUser))
+
+    assertWriteDenied(result)
+    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+  }
+
+  @Test
   fun `an asset with a display name over 255 characters is rejected`() {
     val admin = testUsers.createUser(role = Role.ADMIN)
 
@@ -332,12 +373,25 @@ class AssetPolicyIntegrationTest @Autowired constructor(
   ): MutationResult<*> {
     return entClient.assets
       .create(
+        fileName = "report.pdf",
         displayName = displayName,
         storageBucket = "test-bucket",
         storageKey = "assets/${owner.id}/report.pdf",
         status = status,
         userId = owner.id,
       )
+      .save(viewerContext)
+  }
+
+  private fun changeDisplayName(
+    asset: Asset,
+    displayName: String,
+    viewerContext: ViewerContext<AppViewer>,
+  ): MutationResult<*> {
+    return entClient.assets
+      .update(asset.id) {
+        this.displayName = displayName
+      }
       .save(viewerContext)
   }
 

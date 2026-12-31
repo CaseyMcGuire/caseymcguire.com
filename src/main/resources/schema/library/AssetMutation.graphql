@@ -1,6 +1,7 @@
 extend type Mutation {
   startAssetUpload(input: StartAssetUploadInput!): StartAssetUploadResponse!
   confirmAssetUpload(input: ConfirmAssetUploadInput!): ConfirmAssetUploadResponse!
+  updateAsset(input: UpdateAssetInput!): UpdateAssetResponse!
   deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
 }
 
@@ -50,6 +51,33 @@ enum ConfirmAssetUploadFailureReason {
   NOT_A_PDF
   TOO_LARGE
   TIMED_OUT
+}
+
+input UpdateAssetInput {
+  assetId: ID!
+  patches: [AssetPatch!]!
+}
+
+input AssetPatch @oneOf {
+  setDisplayName: String
+}
+
+union UpdateAssetResponse = SuccessfulUpdateAsset | FailedUpdateAsset
+
+type SuccessfulUpdateAsset {
+  asset: Asset!
+}
+
+type FailedUpdateAsset {
+  reason: UpdateAssetFailureReason!
+  invalidField: String
+  userFacingErrorMessage: String!
+}
+
+enum UpdateAssetFailureReason {
+  NOT_AUTHENTICATED
+  ASSET_NOT_FOUND
+  INVALID_INPUT
 }
 
 input DeleteAssetInput {

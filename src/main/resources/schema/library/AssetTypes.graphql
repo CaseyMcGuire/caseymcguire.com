@@ -1,6 +1,7 @@
 type Asset {
   id: ID!
   displayName: String!
+  fileName: String!
   fileType: AssetFileType
   sizeInBytes: Float
   formattedSize: String

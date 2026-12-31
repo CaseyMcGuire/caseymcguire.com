@@ -114,6 +114,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
       GqlAsset(
         id = assetId,
         displayName = "report.pdf",
+        fileName = "report.pdf",
         fileType = AssetFileType.PDF,
         sizeInBytes = 1234.0,
         formattedSize = "1.2 KB",

@@ -42,6 +42,7 @@ class AssetService(
 
     val asset = entClient.assets
       .create(
+        fileName = fileName,
         displayName = fileName,
         storageBucket = storageBucket,
         storageKey = storageKey,
@@ -180,6 +181,37 @@ class AssetService(
     return anyChunk != null
   }
 
+  fun updateAsset(assetId: Long, changes: List<AssetChange>): Asset {
+    getLoggedInUserId()
+    val asset = findAsset(assetId)
+      ?: throw EntityNotFoundException("Asset not found")
+
+    requireEachFieldChangedOnce(changes)
+
+    if (changes.isEmpty()) {
+      return asset
+    }
+
+    return entClient.assets
+      .update(asset.id) {
+        for (change in changes) {
+          when (change) {
+            is AssetChange.SetDisplayName -> displayName = change.displayName.trim()
+          }
+        }
+      }
+      .saveAndLoad(sessionService.getViewerContext())
+      .getOrThrowAppException()
+  }
+
+  private fun requireEachFieldChangedOnce(changes: List<AssetChange>) {
+    val hasTwoChangesToOneField = changes.groupBy { it::class }.any { it.value.size > 1 }
+
+    if (hasTwoChangesToOneField) {
+      throw InvalidInputException("A field can be changed only once in a save")
+    }
+  }
+
   fun deleteAsset(assetId: Long) {
     getLoggedInUserId()
     val asset = findAsset(assetId)
@@ -253,7 +285,7 @@ class AssetService(
   private fun toAppException(exception: Exception): Exception {
     return when (exception) {
       is EntMutationPrivacyDeniedException -> PermissionDeniedException("Admin access required")
-      is EntValidationException -> InvalidInputException(exception.violations.first().message)
+      is EntValidationException -> exception.violations.first().let { InvalidInputException(it.message, it.field) }
       else -> exception
     }
   }

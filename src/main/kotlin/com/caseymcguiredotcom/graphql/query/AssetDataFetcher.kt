@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.codegen.graphql.DgsConstants
 import com.caseymcguiredotcom.codegen.graphql.types.AssetConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AssetEdge
 import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
+import com.caseymcguiredotcom.codegen.graphql.types.AssetPatch
 import com.caseymcguiredotcom.codegen.graphql.types.AssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
@@ -14,6 +15,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.FailedStartAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.FailedUpdateAsset
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
@@ -22,6 +24,10 @@ import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateAsset
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetInput
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetResponse
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
@@ -33,6 +39,7 @@ import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.library.AssetBeingIngestedException
+import com.caseymcguiredotcom.services.library.AssetChange
 import com.caseymcguiredotcom.services.library.AssetService
 import com.caseymcguiredotcom.services.library.ObjectStorageNotConfiguredException
 import com.netflix.graphql.dgs.DgsComponent
@@ -146,6 +153,17 @@ class AssetDataFetcher(
     }
   }
 
+  @DgsMutation(field = DgsConstants.MUTATION.UpdateAsset)
+  fun updateAsset(@InputArgument input: UpdateAssetInput): UpdateAssetResponse {
+    return try {
+      val asset = assetService.updateAsset(decodeAssetId(input.assetId), input.patches.map { toAssetChange(it) })
+
+      SuccessfulUpdateAsset(asset = toGqlAsset(asset))
+    } catch (e: Exception) {
+      toFailedUpdateAsset(e)
+    }
+  }
+
   @DgsMutation(field = DgsConstants.MUTATION.DeleteAsset)
   fun deleteAsset(@InputArgument input: DeleteAssetInput): DeleteAssetResponse {
     return try {
@@ -154,6 +172,15 @@ class AssetDataFetcher(
       SuccessfulDeleteAsset(deletedAssetId = input.assetId)
     } catch (e: Exception) {
       toFailedDeleteAsset(e)
+    }
+  }
+
+  private fun toAssetChange(patch: AssetPatch): AssetChange {
+    val displayName = patch.setDisplayName
+
+    return when {
+      displayName != null -> AssetChange.SetDisplayName(displayName)
+      else -> error("AssetPatch names no change")
     }
   }
 
@@ -238,6 +265,25 @@ class AssetDataFetcher(
     }
   }
 
+  private fun toFailedUpdateAsset(exception: Exception): FailedUpdateAsset {
+    return when (exception) {
+      is UserNotLoggedInException -> FailedUpdateAsset(
+        reason = UpdateAssetFailureReason.NOT_AUTHENTICATED,
+        userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
+      )
+      is EntityNotFoundException -> FailedUpdateAsset(
+        reason = UpdateAssetFailureReason.ASSET_NOT_FOUND,
+        userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
+      )
+      is InvalidInputException -> FailedUpdateAsset(
+        reason = UpdateAssetFailureReason.INVALID_INPUT,
+        invalidField = exception.field,
+        userFacingErrorMessage = exception.input,
+      )
+      else -> throw exception
+    }
+  }
+
   private fun toFailedDeleteAsset(exception: Exception): FailedDeleteAsset {
     return when (exception) {
       is UserNotLoggedInException -> FailedDeleteAsset(
@@ -267,6 +313,7 @@ class AssetDataFetcher(
     return GqlAsset(
       id = globalIdCodec.encode(GqlAsset::class, asset.id),
       displayName = asset.displayName,
+      fileName = asset.fileName,
       fileType = asset.fileType?.let { toGqlFileType(it) },
       sizeInBytes = asset.sizeInBytes?.toDouble(),
       formattedSize = asset.sizeInBytes?.let { formatFileSize(it) },

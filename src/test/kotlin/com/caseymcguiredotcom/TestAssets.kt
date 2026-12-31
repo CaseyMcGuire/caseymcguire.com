@@ -22,6 +22,7 @@ class TestAssets(
   fun createPendingAsset(owner: User, createdAt: Instant = Instant.now()): Asset {
     return entClient.assets
       .create(
+        fileName = "report.pdf",
         displayName = "report.pdf",
         storageBucket = "test-bucket",
         storageKey = "assets/${owner.id}/${UUID.randomUUID()}/report.pdf",

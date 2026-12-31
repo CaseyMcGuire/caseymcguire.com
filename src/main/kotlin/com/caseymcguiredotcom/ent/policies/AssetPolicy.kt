@@ -15,6 +15,7 @@ class AssetPolicy(
   private val denyCreatingAssetsForOtherUsers: DenyCreatingAssetsForOtherUsers,
   private val requireAdminViewer: RequireAdminViewer,
   private val assetDisplayNameIsValid: AssetDisplayNameIsValid,
+  private val updatedAssetDisplayNameIsValid: UpdatedAssetDisplayNameIsValid,
   private val newAssetIsPending: NewAssetIsPending,
   private val assetStatusChangeIsAllowed: AssetStatusChangeIsAllowed,
   private val failureReasonMatchesAssetStatus: FailureReasonMatchesAssetStatus,
@@ -28,7 +29,7 @@ class AssetPolicy(
     }
     validation {
       create(assetDisplayNameIsValid, newAssetIsPending)
-      update(assetStatusChangeIsAllowed, failureReasonMatchesAssetStatus)
+      update(updatedAssetDisplayNameIsValid, assetStatusChangeIsAllowed, failureReasonMatchesAssetStatus)
     }
   }
 }
