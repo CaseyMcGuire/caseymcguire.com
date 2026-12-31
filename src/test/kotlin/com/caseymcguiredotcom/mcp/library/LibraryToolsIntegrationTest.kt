@@ -143,6 +143,74 @@ class LibraryToolsIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `find_text_in_library_asset returns the passages containing the text, in reading order, ignoring capitals`() {
+    val asset = createIngestedAsset()
+    testAssets.createChunk(asset, position = 2, pageNumber = 7, content = "W THE CHALLENGE OF THE FUTURE HENEVER I INTERVIEW")
+    testAssets.createChunk(asset, position = 0, pageNumber = 4, content = "Contents 1 The Challenge of the Future 2 Party")
+    testAssets.createChunk(asset, position = 1, pageNumber = 5, content = "Preface")
+
+    val result = mcp.callTool(
+      "find_text_in_library_asset",
+      mapOf("assetId" to encode(asset), "text" to "the challenge of the future"),
+    )
+
+    val matches = result.path("matches").values().toList()
+    assertThat(result.path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(result.path("totalMatches").asInt()).isEqualTo(2)
+    assertThat(matches.map { it.path("position").asInt() }).containsExactly(0, 2)
+    assertThat(matches.map { it.path("pageNumber").asInt() }).containsExactly(4, 7)
+    assertThat(matches[1].path("excerpt").asString()).isEqualTo("W THE CHALLENGE OF THE FUTURE HENEVER I INTERVIEW")
+  }
+
+  @Test
+  fun `find_text_in_library_asset shows only the text around a match in a long passage`() {
+    val asset = createIngestedAsset()
+    val content = "a".repeat(200) + " the heading " + "b".repeat(200)
+    testAssets.createChunk(asset, position = 0, content = content)
+
+    val result = mcp.callTool("find_text_in_library_asset", mapOf("assetId" to encode(asset), "text" to "the heading"))
+
+    val excerpt = result.path("matches").values().single().path("excerpt").asString()
+    assertThat(excerpt).isEqualTo("a".repeat(79) + " the heading " + "b".repeat(79))
+  }
+
+  @Test
+  fun `find_text_in_library_asset returns at most 25 matches and says how many there are`() {
+    val asset = createIngestedAsset()
+    for (position in 0 until 27) {
+      testAssets.createChunk(asset, position = position, content = "Hitler appears in passage $position")
+    }
+
+    val result = mcp.callTool("find_text_in_library_asset", mapOf("assetId" to encode(asset), "text" to "Hitler"))
+
+    assertThat(result.path("matches").size()).isEqualTo(25)
+    assertThat(result.path("totalMatches").asInt()).isEqualTo(27)
+  }
+
+  @Test
+  fun `find_text_in_library_asset looks only in the given document and reports no matches as an empty list`() {
+    val asset = createIngestedAsset()
+    testAssets.createChunk(createIngestedAsset(), position = 0, content = "Stalingrad")
+
+    val result = mcp.callTool("find_text_in_library_asset", mapOf("assetId" to encode(asset), "text" to "Stalingrad"))
+
+    assertThat(result.path("matches").size()).isEqualTo(0)
+    assertThat(result.path("totalMatches").asInt()).isEqualTo(0)
+  }
+
+  @Test
+  fun `find_text_in_library_asset reports blank text and an asset that does not exist`() {
+    val asset = createIngestedAsset()
+    val missingAssetId = globalIdCodec.encode(GqlAsset::class, Long.MAX_VALUE)
+
+    val blankTextError = mcp.callToolExpectingError("find_text_in_library_asset", mapOf("assetId" to encode(asset), "text" to "  "))
+    val missingAssetError = mcp.callToolExpectingError("find_text_in_library_asset", mapOf("assetId" to missingAssetId, "text" to "anything"))
+
+    assertThat(blankTextError).contains("text must not be blank")
+    assertThat(missingAssetError).contains("Asset $missingAssetId not found")
+  }
+
+  @Test
   fun `read_library_asset returns an asset's passages in reading order`() {
     val asset = createIngestedAsset()
     testAssets.createChunk(asset, position = 1, pageNumber = 2, content = "Second")

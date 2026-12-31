@@ -9,6 +9,8 @@ import com.caseymcguiredotcom.mcp.library.results.LibraryAssetSummaryToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibraryPassageToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibrarySearchMatchToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibrarySearchToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryTextMatchToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryTextMatchesToolResult
 import com.caseymcguiredotcom.mcp.withAppExceptionsAsToolErrors
 import com.caseymcguiredotcom.services.library.AssetSearchService
 import com.caseymcguiredotcom.services.library.AssetService
@@ -30,6 +32,8 @@ class LibraryTools(
     private const val ASSETS_PER_PAGE = 100
     private const val DEFAULT_PASSAGES_PER_READ = 10
     private const val MAX_PASSAGES_PER_READ = 50
+    private const val MAX_TEXT_MATCHES = 25
+    private const val CHARACTERS_AROUND_A_MATCH = 80
   }
 
   @McpTool(
@@ -112,6 +116,8 @@ class LibraryTools(
     description = "Read a library document's text as a run of consecutive passages, in reading order. " +
       "Each passage repeats the last few words of the one before it. Start at position 0 to read from the " +
       "beginning, or at a position from search_library to read on from a match. " +
+      "To read or summarize one chapter or section, first call find_text_in_library_asset with its heading " +
+      "and with the next heading, then read from the first position up to the second. " +
       "When nextFromPosition is not null there is more: call again with fromPosition set to it.",
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
@@ -142,6 +148,57 @@ class LibraryTools(
       },
       nextFromPosition = if (hasMore) page.last().position + 1 else null,
     )
+  }
+
+  @McpTool(
+    name = "find_text_in_library_asset",
+    description = "Find the passages of one library document that contain an exact piece of text, ignoring " +
+      "capitals. Use it to find where a chapter or section is: look for its heading to find where it starts " +
+      "and for the next heading to find where it ends, then call read_library_asset from the first position. " +
+      "Look for the words the document prints: many books head a chapter with its title alone, so when " +
+      "you only have a chapter's number, first read the table of contents with read_library_asset from " +
+      "position 0 to learn its title and the next chapter's. " +
+      "A heading usually also appears in the table of contents, so expect more than one match. Returns up to " +
+      "25 matches in reading order, each with its position, page number and the text around the match; " +
+      "totalMatches says how many there are in all.",
+    annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+  )
+  fun findTextInLibraryAsset(
+    @McpToolParam(description = "The document's id, from search_library or list_library_assets.") assetId: String,
+    @McpToolParam(description = "The exact text to find, such as a chapter heading.") text: String,
+  ): LibraryTextMatchesToolResult {
+    val textToFind = text.trim().replace(Regex("\\s+"), " ")
+    if (textToFind.isEmpty()) {
+      throw McpToolException("text must not be blank")
+    }
+
+    val asset = assetService.findAsset(decodeAssetId(assetId))
+      ?: throw McpToolException("Asset $assetId not found")
+
+    val matchingChunks = assetService.fetchChunksContaining(asset.id, textToFind)
+
+    return LibraryTextMatchesToolResult(
+      assetId = encodeAssetId(asset),
+      assetName = asset.displayName,
+      matches = matchingChunks.take(MAX_TEXT_MATCHES).map {
+        LibraryTextMatchToolResult(
+          position = it.position,
+          pageNumber = it.pageNumber,
+          excerpt = buildExcerptAround(it.content, textToFind),
+        )
+      },
+      totalMatches = matchingChunks.size,
+    )
+  }
+
+  // Returns the first place the text appears in a passage, with up to 80 characters either side of it,
+  // so the caller can tell a real heading from a mention without being sent the whole passage.
+  private fun buildExcerptAround(content: String, text: String): String {
+    val matchStart = content.indexOf(text, ignoreCase = true)
+    val excerptStart = (matchStart - CHARACTERS_AROUND_A_MATCH).coerceAtLeast(0)
+    val excerptEnd = (matchStart + text.length + CHARACTERS_AROUND_A_MATCH).coerceAtMost(content.length)
+
+    return content.substring(excerptStart, excerptEnd)
   }
 
   private fun decodeAssetIdsToSearch(assetIds: List<String>): List<Long> {

@@ -126,15 +126,27 @@ class AssetService(
   }
 
   fun fetchChunks(assetId: Long, fromPosition: Int, limit: Int): List<AssetChunk> {
-    return entClient.assetChunks
+    return entClient.assetChunks.indexes
+      .assetId(assetId)
       .query {
-        where(AssetChunk.assetId eq assetId)
         where(AssetChunk.position gte fromPosition)
         orderBy(AssetChunk.position.asc())
         limit(limit)
       }
       .all(sessionService.getViewerContext())
       .getOrThrow()
+  }
+
+  // Loads every chunk of the asset and matches in Kotlin, because entkt can only match text with its case.
+  fun fetchChunksContaining(assetId: Long, text: String): List<AssetChunk> {
+    return entClient.assetChunks.indexes
+      .assetId(assetId)
+      .query {
+        orderBy(AssetChunk.position.asc())
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+      .filter { it.content.contains(text, ignoreCase = true) }
   }
 
   fun findAsset(assetId: Long): Asset? {
