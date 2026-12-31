@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
-class AssetUpdateIntegrationTest @Autowired constructor(
+class DocumentUpdateIntegrationTest @Autowired constructor(
   private val queryExecutor: DgsQueryExecutor,
   private val globalIdCodec: GlobalIdCodec,
   private val testUsers: TestUsers,
@@ -23,17 +23,17 @@ class AssetUpdateIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
   companion object {
     private val UPDATE_ASSET = """
-      mutation UpdateAsset(${'$'}input: UpdateAssetInput!) {
-        updateAsset(input: ${'$'}input) {
+      mutation UpdateDocument(${'$'}input: UpdateDocumentInput!) {
+        updateDocument(input: ${'$'}input) {
           __typename
-          ... on SuccessfulUpdateAsset {
+          ... on SuccessfulUpdateDocument {
             asset {
               id
               displayName
               fileName
             }
           }
-          ... on FailedUpdateAsset {
+          ... on FailedUpdateDocument {
             reason
             invalidField
             userFacingErrorMessage
@@ -47,11 +47,11 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `a patch that sets the display name changes it and keeps the file name`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Zero to One")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Zero to One")))
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "SuccessfulUpdateAsset",
+        "__typename" to "SuccessfulUpdateDocument",
         "asset" to mapOf(
           "id" to encodeId(asset),
           "displayName" to "Zero to One",
@@ -67,7 +67,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `spaces around the new display name are removed`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    updateAsset(encodeId(asset), listOf(setDisplayName("  Zero to One \n")))
+    updateDocument(encodeId(asset), listOf(setDisplayName("  Zero to One \n")))
 
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Zero to One")
   }
@@ -76,9 +76,9 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `an update with no patches succeeds and changes nothing`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), emptyList())
+    val response = updateDocument(encodeId(asset), emptyList())
 
-    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
@@ -86,11 +86,11 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `two patches to the same field are refused and neither is applied`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("First"), setDisplayName("Second")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("First"), setDisplayName("Second")))
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "FailedUpdateAsset",
+        "__typename" to "FailedUpdateDocument",
         "reason" to "INVALID_INPUT",
         "invalidField" to null,
         "userFacingErrorMessage" to "A field can be changed only once in a save",
@@ -117,9 +117,9 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `an asset can be updated in any status`(status: AssetStatus) {
     val asset = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), status)
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Renamed")))
 
-    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
     assertThat(testAssets.findAsset(asset)?.status).isEqualTo(status)
   }
@@ -130,9 +130,9 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val asset = testAssets.createPendingAsset(owner)
     testUsers.logInAs(owner)
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Renamed")))
 
-    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
   }
 
@@ -141,9 +141,9 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val asset = testAssets.createPendingAsset(testUsers.createUser(role = null))
     testUsers.logInAsAdmin()
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Renamed")))
 
-    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
   }
 
@@ -151,11 +151,11 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `a blank display name is refused, naming the field, and the asset keeps its name`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("   ")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("   ")))
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "FailedUpdateAsset",
+        "__typename" to "FailedUpdateDocument",
         "reason" to "INVALID_INPUT",
         "invalidField" to "displayName",
         "userFacingErrorMessage" to "A document needs a display name",
@@ -168,7 +168,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `a display name longer than 255 characters is refused`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("a".repeat(256))))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("a".repeat(256))))
 
     assertThat(response["reason"]).isEqualTo("INVALID_INPUT")
     assertThat(response["invalidField"]).isEqualTo("displayName")
@@ -180,9 +180,9 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `a display name of exactly 255 characters is accepted`() {
     val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("a".repeat(255))))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("a".repeat(255))))
 
-    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
   }
 
   @Test
@@ -190,11 +190,11 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val asset = testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN))
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Renamed")))
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "FailedUpdateAsset",
+        "__typename" to "FailedUpdateDocument",
         "reason" to "ASSET_NOT_FOUND",
         "invalidField" to null,
         "userFacingErrorMessage" to "That asset could not be found.",
@@ -207,7 +207,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `an id that is not an asset's is reported as not found`() {
     testUsers.logInAsAdmin()
 
-    val response = updateAsset("not-an-asset-id", listOf(setDisplayName("Renamed")))
+    val response = updateDocument("not-an-asset-id", listOf(setDisplayName("Renamed")))
 
     assertThat(response["reason"]).isEqualTo("ASSET_NOT_FOUND")
   }
@@ -216,11 +216,11 @@ class AssetUpdateIntegrationTest @Autowired constructor(
   fun `a viewer who is not logged in cannot update an asset`() {
     val asset = testAssets.createPendingAsset(testUsers.createUser(role = Role.ADMIN))
 
-    val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
+    val response = updateDocument(encodeId(asset), listOf(setDisplayName("Renamed")))
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "FailedUpdateAsset",
+        "__typename" to "FailedUpdateDocument",
         "reason" to "NOT_AUTHENTICATED",
         "invalidField" to null,
         "userFacingErrorMessage" to "You're not logged in. Please log in and try again.",
@@ -237,10 +237,10 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     return mapOf("setDisplayName" to displayName)
   }
 
-  private fun updateAsset(assetId: String, patches: List<Map<String, Any?>>): Map<String, Any?> {
+  private fun updateDocument(assetId: String, patches: List<Map<String, Any?>>): Map<String, Any?> {
     return queryExecutor.executeAndExtractJsonPath(
       UPDATE_ASSET,
-      "data.updateAsset",
+      "data.updateDocument",
       mapOf("input" to mapOf("assetId" to assetId, "patches" to patches)),
     )
   }

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f6e22f7a94ce6c4d08396effa4985272>>
+ * @generated SignedSource<<4470a1c8250c2f51216cccefac8758c5>>
  * @lightSyntaxTransform
  */
 
@@ -9,22 +9,22 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type ConfirmAssetUploadInput = {
+export type ConfirmDocumentUploadInput = {
   assetId: string;
 };
-export type useAssetUploadConfirmMutation$variables = {
-  input: ConfirmAssetUploadInput;
+export type useDocumentUploadConfirmMutation$variables = {
+  input: ConfirmDocumentUploadInput;
 };
-export type useAssetUploadConfirmMutation$data = {
-  readonly confirmAssetUpload: {
-    readonly __typename: "FailedConfirmAssetUpload";
+export type useDocumentUploadConfirmMutation$data = {
+  readonly confirmDocumentUpload: {
+    readonly __typename: "FailedConfirmDocumentUpload";
     readonly failedAsset: {
       readonly id: string;
       readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
     } | null | undefined;
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulConfirmAssetUpload";
+    readonly __typename: "SuccessfulConfirmDocumentUpload";
     readonly asset: {
       readonly id: string;
       readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
@@ -35,9 +35,9 @@ export type useAssetUploadConfirmMutation$data = {
     readonly __typename: "%other";
   };
 };
-export type useAssetUploadConfirmMutation = {
-  response: useAssetUploadConfirmMutation$data;
-  variables: useAssetUploadConfirmMutation$variables;
+export type useDocumentUploadConfirmMutation = {
+  response: useDocumentUploadConfirmMutation$data;
+  variables: useDocumentUploadConfirmMutation$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -134,14 +134,14 @@ return {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
-    "name": "useAssetUploadConfirmMutation",
+    "name": "useDocumentUploadConfirmMutation",
     "selections": [
       {
         "alias": null,
         "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "confirmAssetUpload",
+        "name": "confirmDocumentUpload",
         "plural": false,
         "selections": [
           (v2/*:: as any*/),
@@ -159,7 +159,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "SuccessfulConfirmAssetUpload",
+            "type": "SuccessfulConfirmDocumentUpload",
             "abstractKey": null
           },
           {
@@ -177,7 +177,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "FailedConfirmAssetUpload",
+            "type": "FailedConfirmDocumentUpload",
             "abstractKey": null
           }
         ],
@@ -191,14 +191,14 @@ return {
   "operation": {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
-    "name": "useAssetUploadConfirmMutation",
+    "name": "useDocumentUploadConfirmMutation",
     "selections": [
       {
         "alias": null,
         "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "confirmAssetUpload",
+        "name": "confirmDocumentUpload",
         "plural": false,
         "selections": [
           (v2/*:: as any*/),
@@ -216,7 +216,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "SuccessfulConfirmAssetUpload",
+            "type": "SuccessfulConfirmDocumentUpload",
             "abstractKey": null
           },
           {
@@ -234,7 +234,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "FailedConfirmAssetUpload",
+            "type": "FailedConfirmDocumentUpload",
             "abstractKey": null
           }
         ],
@@ -243,16 +243,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "6fb025456a7ed1631bdc56f6d9230d09",
+    "cacheID": "f84533812a03a65476cb60f6a546da02",
     "id": null,
     "metadata": {},
-    "name": "useAssetUploadConfirmMutation",
+    "name": "useDocumentUploadConfirmMutation",
     "operationKind": "mutation",
-    "text": "mutation useAssetUploadConfirmMutation(\n  $input: ConfirmAssetUploadInput!\n) {\n  confirmAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmAssetUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmAssetUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadConfirmMutation(\n  $input: ConfirmDocumentUploadInput!\n) {\n  confirmDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmDocumentUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmDocumentUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "47c08d49047143b1cc965f7d55ed40c4";
+(node as any).hash = "d5e763e7e583c9e0fc87478772931170";
 
 export default node;

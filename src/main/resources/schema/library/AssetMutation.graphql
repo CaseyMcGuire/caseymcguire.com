@@ -1,50 +1,50 @@
 extend type Mutation {
-  startAssetUpload(input: StartAssetUploadInput!): StartAssetUploadResponse!
-  confirmAssetUpload(input: ConfirmAssetUploadInput!): ConfirmAssetUploadResponse!
-  updateAsset(input: UpdateAssetInput!): UpdateAssetResponse!
+  startDocumentUpload(input: StartDocumentUploadInput!): StartDocumentUploadResponse!
+  confirmDocumentUpload(input: ConfirmDocumentUploadInput!): ConfirmDocumentUploadResponse!
+  updateDocument(input: UpdateDocumentInput!): UpdateDocumentResponse!
   deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
 }
 
-input StartAssetUploadInput {
+input StartDocumentUploadInput {
   fileName: String!
 }
 
-union StartAssetUploadResponse = SuccessfulStartAssetUpload | FailedStartAssetUpload
+union StartDocumentUploadResponse = SuccessfulStartDocumentUpload | FailedStartDocumentUpload
 
-type SuccessfulStartAssetUpload {
+type SuccessfulStartDocumentUpload {
   uploadUrl: String!
   assetEdge: AssetEdge!
 }
 
-type FailedStartAssetUpload {
-  reason: StartAssetUploadFailureReason!
+type FailedStartDocumentUpload {
+  reason: StartDocumentUploadFailureReason!
   userFacingErrorMessage: String!
 }
 
-enum StartAssetUploadFailureReason {
+enum StartDocumentUploadFailureReason {
   NOT_AUTHENTICATED
   PERMISSION_DENIED
   INVALID_FILE_NAME
   STORAGE_NOT_CONFIGURED
 }
 
-input ConfirmAssetUploadInput {
+input ConfirmDocumentUploadInput {
   assetId: ID!
 }
 
-union ConfirmAssetUploadResponse = SuccessfulConfirmAssetUpload | FailedConfirmAssetUpload
+union ConfirmDocumentUploadResponse = SuccessfulConfirmDocumentUpload | FailedConfirmDocumentUpload
 
-type SuccessfulConfirmAssetUpload {
+type SuccessfulConfirmDocumentUpload {
   asset: Asset!
 }
 
-type FailedConfirmAssetUpload {
-  reason: ConfirmAssetUploadFailureReason!
+type FailedConfirmDocumentUpload {
+  reason: ConfirmDocumentUploadFailureReason!
   userFacingErrorMessage: String!
   failedAsset: Asset
 }
 
-enum ConfirmAssetUploadFailureReason {
+enum ConfirmDocumentUploadFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
   FILE_MISSING
@@ -53,28 +53,28 @@ enum ConfirmAssetUploadFailureReason {
   TIMED_OUT
 }
 
-input UpdateAssetInput {
+input UpdateDocumentInput {
   assetId: ID!
-  patches: [AssetPatch!]!
+  patches: [DocumentPatch!]!
 }
 
-input AssetPatch @oneOf {
+input DocumentPatch @oneOf {
   setDisplayName: String
 }
 
-union UpdateAssetResponse = SuccessfulUpdateAsset | FailedUpdateAsset
+union UpdateDocumentResponse = SuccessfulUpdateDocument | FailedUpdateDocument
 
-type SuccessfulUpdateAsset {
+type SuccessfulUpdateDocument {
   asset: Asset!
 }
 
-type FailedUpdateAsset {
-  reason: UpdateAssetFailureReason!
+type FailedUpdateDocument {
+  reason: UpdateDocumentFailureReason!
   invalidField: String
   userFacingErrorMessage: String!
 }
 
-enum UpdateAssetFailureReason {
+enum UpdateDocumentFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
   INVALID_INPUT

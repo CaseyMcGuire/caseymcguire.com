@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f3730dc4e7697d40befdd13c67f01cc0>>
+ * @generated SignedSource<<776f36f895c425c6d632b1a8005f2a96>>
  * @lightSyntaxTransform
  */
 
@@ -9,19 +9,19 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type StartAssetUploadInput = {
+export type StartDocumentUploadInput = {
   fileName: string;
 };
-export type useAssetUploadStartMutation$variables = {
+export type useDocumentUploadStartMutation$variables = {
   connections: ReadonlyArray<string>;
-  input: StartAssetUploadInput;
+  input: StartDocumentUploadInput;
 };
-export type useAssetUploadStartMutation$data = {
-  readonly startAssetUpload: {
-    readonly __typename: "FailedStartAssetUpload";
+export type useDocumentUploadStartMutation$data = {
+  readonly startDocumentUpload: {
+    readonly __typename: "FailedStartDocumentUpload";
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulStartAssetUpload";
+    readonly __typename: "SuccessfulStartDocumentUpload";
     readonly assetEdge: {
       readonly cursor: string;
       readonly node: {
@@ -36,9 +36,9 @@ export type useAssetUploadStartMutation$data = {
     readonly __typename: "%other";
   };
 };
-export type useAssetUploadStartMutation = {
-  response: useAssetUploadStartMutation$data;
-  variables: useAssetUploadStartMutation$variables;
+export type useDocumentUploadStartMutation = {
+  response: useDocumentUploadStartMutation$data;
+  variables: useDocumentUploadStartMutation$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -98,7 +98,7 @@ v7 = {
       "storageKey": null
     }
   ],
-  "type": "FailedStartAssetUpload",
+  "type": "FailedStartDocumentUpload",
   "abstractKey": null
 };
 return {
@@ -109,14 +109,14 @@ return {
     ],
     "kind": "Fragment",
     "metadata": null,
-    "name": "useAssetUploadStartMutation",
+    "name": "useDocumentUploadStartMutation",
     "selections": [
       {
         "alias": null,
         "args": (v2/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "startAssetUpload",
+        "name": "startDocumentUpload",
         "plural": false,
         "selections": [
           (v3/*:: as any*/),
@@ -154,7 +154,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "SuccessfulStartAssetUpload",
+            "type": "SuccessfulStartDocumentUpload",
             "abstractKey": null
           },
           (v7/*:: as any*/)
@@ -172,14 +172,14 @@ return {
       (v0/*:: as any*/)
     ],
     "kind": "Operation",
-    "name": "useAssetUploadStartMutation",
+    "name": "useDocumentUploadStartMutation",
     "selections": [
       {
         "alias": null,
         "args": (v2/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "startAssetUpload",
+        "name": "startDocumentUpload",
         "plural": false,
         "selections": [
           (v3/*:: as any*/),
@@ -270,7 +270,7 @@ return {
                 ]
               }
             ],
-            "type": "SuccessfulStartAssetUpload",
+            "type": "SuccessfulStartDocumentUpload",
             "abstractKey": null
           },
           (v7/*:: as any*/)
@@ -280,16 +280,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "d2a0e540e48a74ed38c4d3eeea7f1df7",
+    "cacheID": "98fb294513a6e98351ce8958d28a7e60",
     "id": null,
     "metadata": {},
-    "name": "useAssetUploadStartMutation",
+    "name": "useDocumentUploadStartMutation",
     "operationKind": "mutation",
-    "text": "mutation useAssetUploadStartMutation(\n  $input: StartAssetUploadInput!\n) {\n  startAssetUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartAssetUpload {\n      uploadUrl\n      assetEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartAssetUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadStartMutation(\n  $input: StartDocumentUploadInput!\n) {\n  startDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartDocumentUpload {\n      uploadUrl\n      assetEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartDocumentUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "8f71a6abac4ce84b9fd9dac14ef1d22d";
+(node as any).hash = "c3650792bfed1c74efb04e2dfe8fd081";
 
 export default node;

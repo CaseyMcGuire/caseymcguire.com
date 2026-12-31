@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<aaa521e62b995d7001e99170e65e73de>>
+ * @generated SignedSource<<ca08f5627d01e72819bf3898a8ffbb15>>
  * @lightSyntaxTransform
  */
 
@@ -8,23 +8,23 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type UpdateAssetInput = {
+export type UpdateDocumentInput = {
   assetId: string;
-  patches: ReadonlyArray<AssetPatch>;
+  patches: ReadonlyArray<DocumentPatch>;
 };
-export type AssetPatch = {
+export type DocumentPatch = {
   setDisplayName: string;
 };
-export type useAssetEditFormMutation$variables = {
-  input: UpdateAssetInput;
+export type useDocumentEditFormMutation$variables = {
+  input: UpdateDocumentInput;
 };
-export type useAssetEditFormMutation$data = {
-  readonly updateAsset: {
-    readonly __typename: "FailedUpdateAsset";
+export type useDocumentEditFormMutation$data = {
+  readonly updateDocument: {
+    readonly __typename: "FailedUpdateDocument";
     readonly invalidField: string | null | undefined;
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulUpdateAsset";
+    readonly __typename: "SuccessfulUpdateDocument";
     readonly asset: {
       readonly displayName: string;
       readonly id: string;
@@ -35,9 +35,9 @@ export type useAssetEditFormMutation$data = {
     readonly __typename: "%other";
   };
 };
-export type useAssetEditFormMutation = {
-  response: useAssetEditFormMutation$data;
-  variables: useAssetEditFormMutation$variables;
+export type useDocumentEditFormMutation = {
+  response: useDocumentEditFormMutation$data;
+  variables: useDocumentEditFormMutation$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -60,7 +60,7 @@ v1 = [
     ],
     "concreteType": null,
     "kind": "LinkedField",
-    "name": "updateAsset",
+    "name": "updateDocument",
     "plural": false,
     "selections": [
       {
@@ -99,7 +99,7 @@ v1 = [
             "storageKey": null
           }
         ],
-        "type": "SuccessfulUpdateAsset",
+        "type": "SuccessfulUpdateDocument",
         "abstractKey": null
       },
       {
@@ -120,7 +120,7 @@ v1 = [
             "storageKey": null
           }
         ],
-        "type": "FailedUpdateAsset",
+        "type": "FailedUpdateDocument",
         "abstractKey": null
       }
     ],
@@ -132,7 +132,7 @@ return {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
-    "name": "useAssetEditFormMutation",
+    "name": "useDocumentEditFormMutation",
     "selections": (v1/*:: as any*/),
     "type": "Mutation",
     "abstractKey": null
@@ -141,20 +141,20 @@ return {
   "operation": {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
-    "name": "useAssetEditFormMutation",
+    "name": "useDocumentEditFormMutation",
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "152b6ab3e1d02f2a00710a91823b98c5",
+    "cacheID": "af96cae4db535470f51b4fea531b4631",
     "id": null,
     "metadata": {},
-    "name": "useAssetEditFormMutation",
+    "name": "useDocumentEditFormMutation",
     "operationKind": "mutation",
-    "text": "mutation useAssetEditFormMutation(\n  $input: UpdateAssetInput!\n) {\n  updateAsset(input: $input) {\n    __typename\n    ... on SuccessfulUpdateAsset {\n      asset {\n        id\n        displayName\n      }\n    }\n    ... on FailedUpdateAsset {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "mutation useDocumentEditFormMutation(\n  $input: UpdateDocumentInput!\n) {\n  updateDocument(input: $input) {\n    __typename\n    ... on SuccessfulUpdateDocument {\n      asset {\n        id\n        displayName\n      }\n    }\n    ... on FailedUpdateDocument {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "361c6958438faed5c5f0285631f96103";
+(node as any).hash = "40f5383dd386a5d360852b7f69557337";
 
 export default node;

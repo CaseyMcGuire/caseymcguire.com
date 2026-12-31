@@ -2,17 +2,17 @@ import * as React from "react";
 import {useSpaNavigate} from "@spa-kit/react-router";
 import {useForm, useFormState, UseFormRegister} from "react-hook-form";
 import {graphql, useMutation} from "react-relay";
-import {AssetPatch, useAssetEditFormMutation} from "__generated__/relay/useAssetEditFormMutation.graphql";
+import {DocumentPatch, useDocumentEditFormMutation} from "__generated__/relay/useDocumentEditFormMutation.graphql";
 import {RouteTarget} from "__generated__/routes/LibraryRoutes";
 
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
-type AssetEditFormValues = {
+type DocumentEditFormValues = {
   displayName: string,
 }
 
-type AssetEditForm = {
-  register: UseFormRegister<AssetEditFormValues>,
+type DocumentEditForm = {
+  register: UseFormRegister<DocumentEditFormValues>,
   displayNameError: string | null,
   formError: string | null,
   hasChanges: boolean,
@@ -27,26 +27,26 @@ type AssetEditForm = {
 // The errors and the changed fields are read through useFormState, not from the object useForm
 // returns: that object stays the same between renders, so the React Compiler would not see
 // them change.
-export function useAssetEditForm(assetId: string, savedDisplayName: string, returnTo: RouteTarget): AssetEditForm {
+export function useDocumentEditForm(assetId: string, savedDisplayName: string, returnTo: RouteTarget): DocumentEditForm {
   const navigate = useSpaNavigate()
 
-  const {register, handleSubmit, setError, control} = useForm<AssetEditFormValues>({
+  const {register, handleSubmit, setError, control} = useForm<DocumentEditFormValues>({
     defaultValues: {displayName: savedDisplayName},
   })
   const {errors, dirtyFields, isDirty} = useFormState({control})
 
-  const [commitUpdateAsset, isSaving] = useMutation<useAssetEditFormMutation>(
+  const [commitUpdateDocument, isSaving] = useMutation<useDocumentEditFormMutation>(
     graphql`
-      mutation useAssetEditFormMutation($input: UpdateAssetInput!) {
-        updateAsset(input: $input) {
+      mutation useDocumentEditFormMutation($input: UpdateDocumentInput!) {
+        updateDocument(input: $input) {
           __typename
-          ... on SuccessfulUpdateAsset {
+          ... on SuccessfulUpdateDocument {
             asset {
               id
               displayName
             }
           }
-          ... on FailedUpdateAsset {
+          ... on FailedUpdateDocument {
             invalidField
             userFacingErrorMessage
           }
@@ -55,8 +55,8 @@ export function useAssetEditForm(assetId: string, savedDisplayName: string, retu
     `
   )
 
-  function buildPatches(values: AssetEditFormValues): AssetPatch[] {
-    const patches: AssetPatch[] = []
+  function buildPatches(values: DocumentEditFormValues): DocumentPatch[] {
+    const patches: DocumentPatch[] = []
 
     if (dirtyFields.displayName) {
       patches.push({setDisplayName: values.displayName})
@@ -73,19 +73,19 @@ export function useAssetEditForm(assetId: string, savedDisplayName: string, retu
     }
   }
 
-  function saveValues(values: AssetEditFormValues) {
-    commitUpdateAsset({
+  function saveValues(values: DocumentEditFormValues) {
+    commitUpdateDocument({
       variables: {input: {assetId, patches: buildPatches(values)}},
       onCompleted: response => {
-        switch (response.updateAsset.__typename) {
-          case 'SuccessfulUpdateAsset':
+        switch (response.updateDocument.__typename) {
+          case 'SuccessfulUpdateDocument':
             navigate(returnTo)
             break
-          case 'FailedUpdateAsset':
-            showFailure(response.updateAsset.invalidField, response.updateAsset.userFacingErrorMessage)
+          case 'FailedUpdateDocument':
+            showFailure(response.updateDocument.invalidField, response.updateDocument.userFacingErrorMessage)
             break
           default:
-            response.updateAsset.__typename satisfies '%other'
+            response.updateDocument.__typename satisfies '%other'
             setError('root', {message: UNEXPECTED_ERROR_MESSAGE})
         }
       },

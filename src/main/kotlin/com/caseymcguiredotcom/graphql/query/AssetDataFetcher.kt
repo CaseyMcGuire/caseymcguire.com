@@ -4,30 +4,30 @@ import com.caseymcguiredotcom.codegen.graphql.DgsConstants
 import com.caseymcguiredotcom.codegen.graphql.types.AssetConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AssetEdge
 import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
-import com.caseymcguiredotcom.codegen.graphql.types.AssetPatch
+import com.caseymcguiredotcom.codegen.graphql.types.DocumentPatch
 import com.caseymcguiredotcom.codegen.graphql.types.AssetResponse
-import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
-import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadResponse
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadResponse
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetInput
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetResponse
-import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
-import com.caseymcguiredotcom.codegen.graphql.types.FailedStartAssetUpload
-import com.caseymcguiredotcom.codegen.graphql.types.FailedUpdateAsset
+import com.caseymcguiredotcom.codegen.graphql.types.FailedStartDocumentUpload
+import com.caseymcguiredotcom.codegen.graphql.types.FailedUpdateDocument
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
-import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
-import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadResponse
+import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateAsset
-import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetInput
-import com.caseymcguiredotcom.codegen.graphql.types.UpdateAssetResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartDocumentUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateDocument
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateDocumentFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateDocumentInput
+import com.caseymcguiredotcom.codegen.graphql.types.UpdateDocumentResponse
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
@@ -131,39 +131,39 @@ class AssetDataFetcher(
     return assetService.findViewUrl(assetId)
   }
 
-  @DgsMutation(field = DgsConstants.MUTATION.StartAssetUpload)
-  fun startAssetUpload(@InputArgument input: StartAssetUploadInput): StartAssetUploadResponse {
+  @DgsMutation(field = DgsConstants.MUTATION.StartDocumentUpload)
+  fun startDocumentUpload(@InputArgument input: StartDocumentUploadInput): StartDocumentUploadResponse {
     return try {
       val pendingUpload = documentService.startUpload(input.fileName)
 
-      SuccessfulStartAssetUpload(
+      SuccessfulStartDocumentUpload(
         uploadUrl = pendingUpload.uploadUrl,
         assetEdge = toEdge(pendingUpload.asset),
       )
     } catch (e: Exception) {
-      toFailedStartAssetUpload(e)
+      toFailedStartDocumentUpload(e)
     }
   }
 
-  @DgsMutation(field = DgsConstants.MUTATION.ConfirmAssetUpload)
-  fun confirmAssetUpload(@InputArgument input: ConfirmAssetUploadInput): ConfirmAssetUploadResponse {
+  @DgsMutation(field = DgsConstants.MUTATION.ConfirmDocumentUpload)
+  fun confirmDocumentUpload(@InputArgument input: ConfirmDocumentUploadInput): ConfirmDocumentUploadResponse {
     return try {
       val asset = documentService.confirmUpload(decodeAssetId(input.assetId))
 
       toConfirmResponse(asset)
     } catch (e: Exception) {
-      toFailedConfirmAssetUpload(e)
+      toFailedConfirmDocumentUpload(e)
     }
   }
 
-  @DgsMutation(field = DgsConstants.MUTATION.UpdateAsset)
-  fun updateAsset(@InputArgument input: UpdateAssetInput): UpdateAssetResponse {
+  @DgsMutation(field = DgsConstants.MUTATION.UpdateDocument)
+  fun updateDocument(@InputArgument input: UpdateDocumentInput): UpdateDocumentResponse {
     return try {
       val asset = documentService.updateDocument(decodeAssetId(input.assetId), input.patches.map { toDocumentChange(it) })
 
-      SuccessfulUpdateAsset(asset = toGqlAsset(asset))
+      SuccessfulUpdateDocument(asset = toGqlAsset(asset))
     } catch (e: Exception) {
-      toFailedUpdateAsset(e)
+      toFailedUpdateDocument(e)
     }
   }
 
@@ -178,12 +178,12 @@ class AssetDataFetcher(
     }
   }
 
-  private fun toDocumentChange(patch: AssetPatch): DocumentChange {
+  private fun toDocumentChange(patch: DocumentPatch): DocumentChange {
     val displayName = patch.setDisplayName
 
     return when {
       displayName != null -> DocumentChange.SetDisplayName(displayName)
-      else -> error("AssetPatch names no change")
+      else -> error("DocumentPatch names no change")
     }
   }
 
@@ -192,94 +192,94 @@ class AssetDataFetcher(
       ?: throw EntityNotFoundException("Asset not found")
   }
 
-  private fun toConfirmResponse(asset: Asset): ConfirmAssetUploadResponse {
+  private fun toConfirmResponse(asset: Asset): ConfirmDocumentUploadResponse {
     return when (asset.status) {
       AssetStatus.UPLOADED,
       AssetStatus.INGESTING,
       AssetStatus.INGESTED,
-      AssetStatus.INGESTION_FAILED -> SuccessfulConfirmAssetUpload(asset = toGqlAsset(asset))
+      AssetStatus.INGESTION_FAILED -> SuccessfulConfirmDocumentUpload(asset = toGqlAsset(asset))
       AssetStatus.FAILED -> toFailedUpload(asset)
       AssetStatus.PENDING -> error("Asset ${asset.id} is still pending after its upload was confirmed")
     }
   }
 
-  private fun toFailedUpload(asset: Asset): FailedConfirmAssetUpload {
+  private fun toFailedUpload(asset: Asset): FailedConfirmDocumentUpload {
     val failureReason = asset.failureReason
       ?: error("Asset ${asset.id} failed without a failure reason")
 
     return when (failureReason) {
-      AssetFailureReason.FILE_MISSING -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.FILE_MISSING,
+      AssetFailureReason.FILE_MISSING -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.FILE_MISSING,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: the file did not reach storage.",
         failedAsset = toGqlAsset(asset),
       )
-      AssetFailureReason.NOT_A_PDF -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.NOT_A_PDF,
+      AssetFailureReason.NOT_A_PDF -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.NOT_A_PDF,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: only PDF files are accepted.",
         failedAsset = toGqlAsset(asset),
       )
-      AssetFailureReason.TOO_LARGE -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.TOO_LARGE,
+      AssetFailureReason.TOO_LARGE -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.TOO_LARGE,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: " +
           "files can be at most ${formatFileSize(AssetService.MAX_FILE_SIZE_IN_BYTES)}.",
         failedAsset = toGqlAsset(asset),
       )
-      AssetFailureReason.TIMED_OUT -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.TIMED_OUT,
+      AssetFailureReason.TIMED_OUT -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.TIMED_OUT,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: the upload was not finished in time.",
         failedAsset = toGqlAsset(asset),
       )
     }
   }
 
-  private fun toFailedStartAssetUpload(exception: Exception): FailedStartAssetUpload {
+  private fun toFailedStartDocumentUpload(exception: Exception): FailedStartDocumentUpload {
     return when (exception) {
-      is UserNotLoggedInException -> FailedStartAssetUpload(
-        reason = StartAssetUploadFailureReason.NOT_AUTHENTICATED,
+      is UserNotLoggedInException -> FailedStartDocumentUpload(
+        reason = StartDocumentUploadFailureReason.NOT_AUTHENTICATED,
         userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
       )
-      is PermissionDeniedException -> FailedStartAssetUpload(
-        reason = StartAssetUploadFailureReason.PERMISSION_DENIED,
+      is PermissionDeniedException -> FailedStartDocumentUpload(
+        reason = StartDocumentUploadFailureReason.PERMISSION_DENIED,
         userFacingErrorMessage = "You don't have permission to upload files.",
       )
-      is InvalidInputException -> FailedStartAssetUpload(
-        reason = StartAssetUploadFailureReason.INVALID_FILE_NAME,
+      is InvalidInputException -> FailedStartDocumentUpload(
+        reason = StartDocumentUploadFailureReason.INVALID_FILE_NAME,
         userFacingErrorMessage = exception.input,
       )
-      is ObjectStorageNotConfiguredException -> FailedStartAssetUpload(
-        reason = StartAssetUploadFailureReason.STORAGE_NOT_CONFIGURED,
+      is ObjectStorageNotConfiguredException -> FailedStartDocumentUpload(
+        reason = StartDocumentUploadFailureReason.STORAGE_NOT_CONFIGURED,
         userFacingErrorMessage = "File storage is not set up, so uploads are unavailable.",
       )
       else -> throw exception
     }
   }
 
-  private fun toFailedConfirmAssetUpload(exception: Exception): FailedConfirmAssetUpload {
+  private fun toFailedConfirmDocumentUpload(exception: Exception): FailedConfirmDocumentUpload {
     return when (exception) {
-      is UserNotLoggedInException -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.NOT_AUTHENTICATED,
+      is UserNotLoggedInException -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.NOT_AUTHENTICATED,
         userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
       )
-      is EntityNotFoundException -> FailedConfirmAssetUpload(
-        reason = ConfirmAssetUploadFailureReason.ASSET_NOT_FOUND,
+      is EntityNotFoundException -> FailedConfirmDocumentUpload(
+        reason = ConfirmDocumentUploadFailureReason.ASSET_NOT_FOUND,
         userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
       )
       else -> throw exception
     }
   }
 
-  private fun toFailedUpdateAsset(exception: Exception): FailedUpdateAsset {
+  private fun toFailedUpdateDocument(exception: Exception): FailedUpdateDocument {
     return when (exception) {
-      is UserNotLoggedInException -> FailedUpdateAsset(
-        reason = UpdateAssetFailureReason.NOT_AUTHENTICATED,
+      is UserNotLoggedInException -> FailedUpdateDocument(
+        reason = UpdateDocumentFailureReason.NOT_AUTHENTICATED,
         userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
       )
-      is EntityNotFoundException -> FailedUpdateAsset(
-        reason = UpdateAssetFailureReason.ASSET_NOT_FOUND,
+      is EntityNotFoundException -> FailedUpdateDocument(
+        reason = UpdateDocumentFailureReason.ASSET_NOT_FOUND,
         userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
       )
-      is InvalidInputException -> FailedUpdateAsset(
-        reason = UpdateAssetFailureReason.INVALID_INPUT,
+      is InvalidInputException -> FailedUpdateDocument(
+        reason = UpdateDocumentFailureReason.INVALID_INPUT,
         invalidField = exception.field,
         userFacingErrorMessage = exception.input,
       )

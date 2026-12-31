@@ -5,7 +5,7 @@ import {LibraryAssetList_query$key} from "__generated__/relay/LibraryAssetList_q
 import {LibraryAssetListPaginationQuery} from "__generated__/relay/LibraryAssetListPaginationQuery.graphql";
 import LibraryAssetTable from "apps/Library/components/LibraryAssetTable";
 import LibraryUploadButton from "apps/Library/components/LibraryUploadButton";
-import {useAssetUpload} from "apps/Library/components/useAssetUpload";
+import {useDocumentUpload} from "apps/Library/components/useDocumentUpload";
 
 const PAGE_SIZE = 20
 
@@ -51,7 +51,7 @@ export default function LibraryAssetList(props: Props) {
   )
 
   const connectionId = data.assets.__id
-  const {uploadFile, isUploading, errorMessage} = useAssetUpload(connectionId)
+  const {uploadFile, isUploading, errorMessage} = useDocumentUpload(connectionId)
 
   return (
     <div>

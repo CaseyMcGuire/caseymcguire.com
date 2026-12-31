@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {SpaLink} from "@spa-kit/react-router";
-import {useAssetEditForm} from "apps/Library/components/useAssetEditForm";
+import {useDocumentEditForm} from "apps/Library/components/useDocumentEditForm";
 import {RouteTarget} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
@@ -70,7 +70,7 @@ type Props = {
 }
 
 export default function LibraryAssetEditForm(props: Props) {
-  const form = useAssetEditForm(props.assetId, props.displayName, props.returnTo)
+  const form = useDocumentEditForm(props.assetId, props.displayName, props.returnTo)
   const canSave = form.hasChanges && !form.isSaving
 
   return (

@@ -7,19 +7,19 @@ import com.caseymcguiredotcom.codegen.graphql.types.AssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFileType
 import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
 import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus
-import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.ConfirmAssetUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetInput
 import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
-import com.caseymcguiredotcom.codegen.graphql.types.FailedStartAssetUpload
-import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.StartAssetUploadInput
+import com.caseymcguiredotcom.codegen.graphql.types.FailedStartDocumentUpload
+import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartAssetUpload
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartDocumentUpload
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.services.library.DocumentService
 import com.caseymcguiredotcom.services.library.StoredObject
@@ -43,10 +43,10 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `startAssetUpload returns the upload URL and the pending asset`() {
+  fun `startDocumentUpload returns the upload URL and the pending asset`() {
     testUsers.logInAsAdmin()
 
-    val response = assetDataFetcher.startAssetUpload(StartAssetUploadInput(fileName = "report.pdf")) as SuccessfulStartAssetUpload
+    val response = assetDataFetcher.startDocumentUpload(StartDocumentUploadInput(fileName = "report.pdf")) as SuccessfulStartDocumentUpload
 
     val asset = response.assetEdge.node
     assertThat(response.uploadUrl).startsWith("https://storage.test/${FakeObjectStorageService.BUCKET}/assets/")
@@ -59,47 +59,47 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `startAssetUpload fails for a user who is not an admin`() {
+  fun `startDocumentUpload fails for a user who is not an admin`() {
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val response = assetDataFetcher.startAssetUpload(StartAssetUploadInput(fileName = "report.pdf")) as FailedStartAssetUpload
+    val response = assetDataFetcher.startDocumentUpload(StartDocumentUploadInput(fileName = "report.pdf")) as FailedStartDocumentUpload
 
-    assertThat(response.reason).isEqualTo(StartAssetUploadFailureReason.PERMISSION_DENIED)
+    assertThat(response.reason).isEqualTo(StartDocumentUploadFailureReason.PERMISSION_DENIED)
   }
 
   @Test
-  fun `startAssetUpload fails for an anonymous viewer`() {
-    val response = assetDataFetcher.startAssetUpload(StartAssetUploadInput(fileName = "report.pdf")) as FailedStartAssetUpload
+  fun `startDocumentUpload fails for an anonymous viewer`() {
+    val response = assetDataFetcher.startDocumentUpload(StartDocumentUploadInput(fileName = "report.pdf")) as FailedStartDocumentUpload
 
-    assertThat(response.reason).isEqualTo(StartAssetUploadFailureReason.NOT_AUTHENTICATED)
+    assertThat(response.reason).isEqualTo(StartDocumentUploadFailureReason.NOT_AUTHENTICATED)
   }
 
   @Test
-  fun `startAssetUpload fails when storage is not set up`() {
+  fun `startDocumentUpload fails when storage is not set up`() {
     testUsers.logInAsAdmin()
     fakeObjectStorageService.isConfigured = false
 
-    val response = assetDataFetcher.startAssetUpload(StartAssetUploadInput(fileName = "report.pdf")) as FailedStartAssetUpload
+    val response = assetDataFetcher.startDocumentUpload(StartDocumentUploadInput(fileName = "report.pdf")) as FailedStartDocumentUpload
 
-    assertThat(response.reason).isEqualTo(StartAssetUploadFailureReason.STORAGE_NOT_CONFIGURED)
+    assertThat(response.reason).isEqualTo(StartDocumentUploadFailureReason.STORAGE_NOT_CONFIGURED)
   }
 
   @Test
-  fun `startAssetUpload fails with the rule's message for a blank file name`() {
+  fun `startDocumentUpload fails with the rule's message for a blank file name`() {
     testUsers.logInAsAdmin()
 
-    val response = assetDataFetcher.startAssetUpload(StartAssetUploadInput(fileName = " ")) as FailedStartAssetUpload
+    val response = assetDataFetcher.startDocumentUpload(StartDocumentUploadInput(fileName = " ")) as FailedStartDocumentUpload
 
     assertThat(response).isEqualTo(
-      FailedStartAssetUpload(
-        reason = StartAssetUploadFailureReason.INVALID_FILE_NAME,
+      FailedStartDocumentUpload(
+        reason = StartDocumentUploadFailureReason.INVALID_FILE_NAME,
         userFacingErrorMessage = "A document needs a display name",
       )
     )
   }
 
   @Test
-  fun `confirmAssetUpload returns the uploaded asset with its size and type`() {
+  fun `confirmDocumentUpload returns the uploaded asset with its size and type`() {
     testUsers.logInAsAdmin()
     val pendingUpload = documentService.startUpload("report.pdf")
     fakeObjectStorageService.store(
@@ -108,7 +108,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     )
     val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
 
-    val response = assetDataFetcher.confirmAssetUpload(ConfirmAssetUploadInput(assetId = assetId)) as SuccessfulConfirmAssetUpload
+    val response = assetDataFetcher.confirmDocumentUpload(ConfirmDocumentUploadInput(assetId = assetId)) as SuccessfulConfirmDocumentUpload
 
     assertThat(response.asset).isEqualTo(
       GqlAsset(
@@ -134,14 +134,14 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `confirmAssetUpload rejects the upload when its file is not in storage`() {
+  fun `confirmDocumentUpload rejects the upload when its file is not in storage`() {
     testUsers.logInAsAdmin()
     val pendingUpload = documentService.startUpload("report.pdf")
     val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
 
-    val response = assetDataFetcher.confirmAssetUpload(ConfirmAssetUploadInput(assetId = assetId)) as FailedConfirmAssetUpload
+    val response = assetDataFetcher.confirmDocumentUpload(ConfirmDocumentUploadInput(assetId = assetId)) as FailedConfirmDocumentUpload
 
-    assertThat(response.reason).isEqualTo(ConfirmAssetUploadFailureReason.FILE_MISSING)
+    assertThat(response.reason).isEqualTo(ConfirmDocumentUploadFailureReason.FILE_MISSING)
     assertThat(response.userFacingErrorMessage)
       .isEqualTo("report.pdf could not be uploaded: the file did not reach storage.")
     assertThat(response.failedAsset?.status).isEqualTo(AssetStatus.FAILED)
@@ -149,29 +149,29 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `confirmAssetUpload gives the same rejection when called again`() {
+  fun `confirmDocumentUpload gives the same rejection when called again`() {
     testUsers.logInAsAdmin()
     val pendingUpload = documentService.startUpload("photo.png")
     fakeObjectStorageService.store(
       pendingUpload.asset.storageKey,
       StoredObject(sizeInBytes = 1234, contentType = "image/png"),
     )
-    val input = ConfirmAssetUploadInput(assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id))
-    val firstResponse = assetDataFetcher.confirmAssetUpload(input) as FailedConfirmAssetUpload
+    val input = ConfirmDocumentUploadInput(assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id))
+    val firstResponse = assetDataFetcher.confirmDocumentUpload(input) as FailedConfirmDocumentUpload
 
-    val secondResponse = assetDataFetcher.confirmAssetUpload(input)
+    val secondResponse = assetDataFetcher.confirmDocumentUpload(input)
 
-    assertThat(firstResponse.reason).isEqualTo(ConfirmAssetUploadFailureReason.NOT_A_PDF)
+    assertThat(firstResponse.reason).isEqualTo(ConfirmDocumentUploadFailureReason.NOT_A_PDF)
     assertThat(secondResponse).isEqualTo(firstResponse)
   }
 
   @Test
-  fun `confirmAssetUpload fails for an id that is not an asset's`() {
+  fun `confirmDocumentUpload fails for an id that is not an asset's`() {
     testUsers.logInAsAdmin()
 
-    val response = assetDataFetcher.confirmAssetUpload(ConfirmAssetUploadInput(assetId = "not-an-asset-id")) as FailedConfirmAssetUpload
+    val response = assetDataFetcher.confirmDocumentUpload(ConfirmDocumentUploadInput(assetId = "not-an-asset-id")) as FailedConfirmDocumentUpload
 
-    assertThat(response.reason).isEqualTo(ConfirmAssetUploadFailureReason.ASSET_NOT_FOUND)
+    assertThat(response.reason).isEqualTo(ConfirmDocumentUploadFailureReason.ASSET_NOT_FOUND)
     assertThat(response.failedAsset).isNull()
   }
 
@@ -228,8 +228,8 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     )
     val assetId = globalIdCodec.encode(GqlAsset::class, pendingUpload.asset.id)
 
-    val response = assetDataFetcher.confirmAssetUpload(ConfirmAssetUploadInput(assetId = assetId))
+    val response = assetDataFetcher.confirmDocumentUpload(ConfirmDocumentUploadInput(assetId = assetId))
 
-    return (response as SuccessfulConfirmAssetUpload).asset
+    return (response as SuccessfulConfirmDocumentUpload).asset
   }
 }

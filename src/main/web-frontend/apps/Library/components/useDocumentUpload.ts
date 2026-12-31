@@ -1,32 +1,32 @@
 import {useState} from "react";
 import {graphql, useMutation} from "react-relay";
-import {useAssetUploadStartMutation} from "__generated__/relay/useAssetUploadStartMutation.graphql";
-import {useAssetUploadConfirmMutation} from "__generated__/relay/useAssetUploadConfirmMutation.graphql";
+import {useDocumentUploadStartMutation} from "__generated__/relay/useDocumentUploadStartMutation.graphql";
+import {useDocumentUploadConfirmMutation} from "__generated__/relay/useDocumentUploadConfirmMutation.graphql";
 
 const PDF_CONTENT_TYPE = 'application/pdf'
 const MAX_FILE_SIZE_IN_MEGABYTES = 50
 const MAX_FILE_SIZE_IN_BYTES = MAX_FILE_SIZE_IN_MEGABYTES * 1024 * 1024
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
-type AssetUpload = {
+type DocumentUpload = {
   uploadFile: (file: File) => Promise<void>,
   isUploading: boolean,
   errorMessage: string | null,
 }
 
-type StartAssetUploadResponse = useAssetUploadStartMutation['response']['startAssetUpload']
-type ConfirmAssetUploadResponse = useAssetUploadConfirmMutation['response']['confirmAssetUpload']
+type StartDocumentUploadResponse = useDocumentUploadStartMutation['response']['startDocumentUpload']
+type ConfirmDocumentUploadResponse = useDocumentUploadConfirmMutation['response']['confirmDocumentUpload']
 
-export function useAssetUpload(connectionId: string): AssetUpload {
+export function useDocumentUpload(connectionId: string): DocumentUpload {
   const [isUploading, setIsUploading] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const [commitStartAssetUpload] = useMutation<useAssetUploadStartMutation>(
+  const [commitStartDocumentUpload] = useMutation<useDocumentUploadStartMutation>(
     graphql`
-      mutation useAssetUploadStartMutation($input: StartAssetUploadInput!, $connections: [ID!]!) {
-        startAssetUpload(input: $input) {
+      mutation useDocumentUploadStartMutation($input: StartDocumentUploadInput!, $connections: [ID!]!) {
+        startDocumentUpload(input: $input) {
           __typename
-          ... on SuccessfulStartAssetUpload {
+          ... on SuccessfulStartDocumentUpload {
             uploadUrl
             assetEdge @prependEdge(connections: $connections) {
               cursor
@@ -36,7 +36,7 @@ export function useAssetUpload(connectionId: string): AssetUpload {
               }
             }
           }
-          ... on FailedStartAssetUpload {
+          ... on FailedStartDocumentUpload {
             userFacingErrorMessage
           }
         }
@@ -44,18 +44,18 @@ export function useAssetUpload(connectionId: string): AssetUpload {
     `
   )
 
-  const [commitConfirmAssetUpload] = useMutation<useAssetUploadConfirmMutation>(
+  const [commitConfirmDocumentUpload] = useMutation<useDocumentUploadConfirmMutation>(
     graphql`
-      mutation useAssetUploadConfirmMutation($input: ConfirmAssetUploadInput!) {
-        confirmAssetUpload(input: $input) {
+      mutation useDocumentUploadConfirmMutation($input: ConfirmDocumentUploadInput!) {
+        confirmDocumentUpload(input: $input) {
           __typename
-          ... on SuccessfulConfirmAssetUpload {
+          ... on SuccessfulConfirmDocumentUpload {
             asset {
               id
               ...LibraryAssetRow_asset
             }
           }
-          ... on FailedConfirmAssetUpload {
+          ... on FailedConfirmDocumentUpload {
             userFacingErrorMessage
             failedAsset {
               id
@@ -67,21 +67,21 @@ export function useAssetUpload(connectionId: string): AssetUpload {
     `
   )
 
-  function startAssetUpload(fileName: string): Promise<StartAssetUploadResponse> {
+  function startDocumentUpload(fileName: string): Promise<StartDocumentUploadResponse> {
     return new Promise((resolve, reject) => {
-      commitStartAssetUpload({
+      commitStartDocumentUpload({
         variables: {input: {fileName}, connections: [connectionId]},
-        onCompleted: response => resolve(response.startAssetUpload),
+        onCompleted: response => resolve(response.startDocumentUpload),
         onError: reject,
       })
     })
   }
 
-  function confirmAssetUpload(assetId: string): Promise<ConfirmAssetUploadResponse> {
+  function confirmDocumentUpload(assetId: string): Promise<ConfirmDocumentUploadResponse> {
     return new Promise((resolve, reject) => {
-      commitConfirmAssetUpload({
+      commitConfirmDocumentUpload({
         variables: {input: {assetId}},
-        onCompleted: response => resolve(response.confirmAssetUpload),
+        onCompleted: response => resolve(response.confirmDocumentUpload),
         onError: reject,
       })
     })
@@ -90,12 +90,12 @@ export function useAssetUpload(connectionId: string): AssetUpload {
   async function sendFileAndConfirmUpload(file: File, uploadUrl: string, assetId: string) {
     await sendFileToStorage(uploadUrl, file)
 
-    const confirmResponse = await confirmAssetUpload(assetId)
+    const confirmResponse = await confirmDocumentUpload(assetId)
 
     switch (confirmResponse.__typename) {
-      case 'SuccessfulConfirmAssetUpload':
+      case 'SuccessfulConfirmDocumentUpload':
         break
-      case 'FailedConfirmAssetUpload':
+      case 'FailedConfirmDocumentUpload':
         setErrorMessage(confirmResponse.userFacingErrorMessage)
         break
       default:
@@ -116,13 +116,13 @@ export function useAssetUpload(connectionId: string): AssetUpload {
     setIsUploading(true)
 
     try {
-      const startResponse = await startAssetUpload(file.name)
+      const startResponse = await startDocumentUpload(file.name)
 
       switch (startResponse.__typename) {
-        case 'SuccessfulStartAssetUpload':
+        case 'SuccessfulStartDocumentUpload':
           await sendFileAndConfirmUpload(file, startResponse.uploadUrl, startResponse.assetEdge.node.id)
           break
-        case 'FailedStartAssetUpload':
+        case 'FailedStartDocumentUpload':
           setErrorMessage(startResponse.userFacingErrorMessage)
           break
         default:
