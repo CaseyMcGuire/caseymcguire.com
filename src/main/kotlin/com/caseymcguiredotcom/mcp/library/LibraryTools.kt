@@ -14,6 +14,7 @@ import com.caseymcguiredotcom.mcp.library.results.LibraryTextMatchesToolResult
 import com.caseymcguiredotcom.mcp.withAppExceptionsAsToolErrors
 import com.caseymcguiredotcom.services.library.AssetSearchService
 import com.caseymcguiredotcom.services.library.AssetService
+import com.caseymcguiredotcom.services.library.getLoadedMetadata
 import org.springframework.ai.mcp.annotation.McpTool
 import org.springframework.ai.mcp.annotation.McpToolParam
 import org.springframework.stereotype.Component
@@ -70,7 +71,7 @@ class LibraryTools(
       matches = searchResults.map {
         LibrarySearchMatchToolResult(
           assetId = encodeAssetId(it.asset),
-          assetName = it.asset.displayName,
+          assetName = it.asset.getLoadedMetadata().displayName,
           pageNumber = it.chunk.pageNumber,
           position = it.chunk.position,
           text = it.chunk.content,
@@ -102,7 +103,7 @@ class LibraryTools(
       assets = page.map {
         LibraryAssetSummaryToolResult(
           id = encodeAssetId(it),
-          name = it.displayName,
+          name = it.getLoadedMetadata().displayName,
           status = it.status.name,
           uploadedAt = it.createdAt.toString(),
         )
@@ -142,7 +143,7 @@ class LibraryTools(
 
     return LibraryAssetPassagesToolResult(
       assetId = encodeAssetId(asset),
-      assetName = asset.displayName,
+      assetName = asset.getLoadedMetadata().displayName,
       passages = page.map {
         LibraryPassageToolResult(position = it.position, pageNumber = it.pageNumber, text = it.content)
       },
@@ -179,7 +180,7 @@ class LibraryTools(
 
     return LibraryTextMatchesToolResult(
       assetId = encodeAssetId(asset),
-      assetName = asset.displayName,
+      assetName = asset.getLoadedMetadata().displayName,
       matches = matchingChunks.take(MAX_TEXT_MATCHES).map {
         LibraryTextMatchToolResult(
           position = it.position,

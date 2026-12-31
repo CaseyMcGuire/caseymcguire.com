@@ -9,11 +9,20 @@ import org.springframework.stereotype.Component
 class DocumentMetadataPolicy(
   private val allowMetadataOfLoadableAssets: AllowMetadataOfLoadableAssets,
   private val allowNewMetadataOfLoadableAssets: AllowNewMetadataOfLoadableAssets,
+  private val allowIfAdmin: AllowIfAdmin,
+  private val allowUpdatingMetadataOfOwnAssets: AllowUpdatingMetadataOfOwnAssets,
+  private val documentDisplayNameIsValid: DocumentDisplayNameIsValid,
+  private val updatedDocumentDisplayNameIsValid: UpdatedDocumentDisplayNameIsValid,
 ) : EntityPolicy<DocumentMetadata, DocumentMetadataPolicyScope> {
   override fun configure(scope: DocumentMetadataPolicyScope) = scope.run {
     privacy {
       load(allowMetadataOfLoadableAssets)
       create(allowNewMetadataOfLoadableAssets)
+      update(allowIfAdmin, allowUpdatingMetadataOfOwnAssets)
+    }
+    validation {
+      create(documentDisplayNameIsValid)
+      update(updatedDocumentDisplayNameIsValid)
     }
   }
 }

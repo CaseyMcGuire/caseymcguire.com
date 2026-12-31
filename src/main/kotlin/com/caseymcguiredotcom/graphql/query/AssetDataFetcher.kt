@@ -42,6 +42,7 @@ import com.caseymcguiredotcom.services.library.AssetBeingIngestedException
 import com.caseymcguiredotcom.services.library.AssetChange
 import com.caseymcguiredotcom.services.library.AssetService
 import com.caseymcguiredotcom.services.library.ObjectStorageNotConfiguredException
+import com.caseymcguiredotcom.services.library.getLoadedMetadata
 import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsData
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
@@ -207,23 +208,23 @@ class AssetDataFetcher(
     return when (failureReason) {
       AssetFailureReason.FILE_MISSING -> FailedConfirmAssetUpload(
         reason = ConfirmAssetUploadFailureReason.FILE_MISSING,
-        userFacingErrorMessage = "${asset.displayName} could not be uploaded: the file did not reach storage.",
+        userFacingErrorMessage = "${asset.fileName} could not be uploaded: the file did not reach storage.",
         failedAsset = toGqlAsset(asset),
       )
       AssetFailureReason.NOT_A_PDF -> FailedConfirmAssetUpload(
         reason = ConfirmAssetUploadFailureReason.NOT_A_PDF,
-        userFacingErrorMessage = "${asset.displayName} could not be uploaded: only PDF files are accepted.",
+        userFacingErrorMessage = "${asset.fileName} could not be uploaded: only PDF files are accepted.",
         failedAsset = toGqlAsset(asset),
       )
       AssetFailureReason.TOO_LARGE -> FailedConfirmAssetUpload(
         reason = ConfirmAssetUploadFailureReason.TOO_LARGE,
-        userFacingErrorMessage = "${asset.displayName} could not be uploaded: " +
+        userFacingErrorMessage = "${asset.fileName} could not be uploaded: " +
           "files can be at most ${formatFileSize(AssetService.MAX_FILE_SIZE_IN_BYTES)}.",
         failedAsset = toGqlAsset(asset),
       )
       AssetFailureReason.TIMED_OUT -> FailedConfirmAssetUpload(
         reason = ConfirmAssetUploadFailureReason.TIMED_OUT,
-        userFacingErrorMessage = "${asset.displayName} could not be uploaded: the upload was not finished in time.",
+        userFacingErrorMessage = "${asset.fileName} could not be uploaded: the upload was not finished in time.",
         failedAsset = toGqlAsset(asset),
       )
     }
@@ -312,7 +313,7 @@ class AssetDataFetcher(
   private fun toGqlAsset(asset: Asset): GqlAsset {
     return GqlAsset(
       id = globalIdCodec.encode(GqlAsset::class, asset.id),
-      displayName = asset.displayName,
+      displayName = asset.getLoadedMetadata().displayName,
       fileName = asset.fileName,
       fileType = asset.fileType?.let { toGqlFileType(it) },
       sizeInBytes = asset.sizeInBytes?.toDouble(),

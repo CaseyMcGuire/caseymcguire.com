@@ -14,8 +14,6 @@ class AssetPolicy(
   private val allowIfDeletedAssetOwner: AllowIfDeletedAssetOwner,
   private val denyCreatingAssetsForOtherUsers: DenyCreatingAssetsForOtherUsers,
   private val requireAdminViewer: RequireAdminViewer,
-  private val assetDisplayNameIsValid: AssetDisplayNameIsValid,
-  private val updatedAssetDisplayNameIsValid: UpdatedAssetDisplayNameIsValid,
   private val newAssetIsPending: NewAssetIsPending,
   private val assetStatusChangeIsAllowed: AssetStatusChangeIsAllowed,
   private val failureReasonMatchesAssetStatus: FailureReasonMatchesAssetStatus,
@@ -28,8 +26,8 @@ class AssetPolicy(
       delete(allowIfAdmin, allowIfDeletedAssetOwner)
     }
     validation {
-      create(assetDisplayNameIsValid, newAssetIsPending)
-      update(updatedAssetDisplayNameIsValid, assetStatusChangeIsAllowed, failureReasonMatchesAssetStatus)
+      create(newAssetIsPending)
+      update(assetStatusChangeIsAllowed, failureReasonMatchesAssetStatus)
     }
   }
 }

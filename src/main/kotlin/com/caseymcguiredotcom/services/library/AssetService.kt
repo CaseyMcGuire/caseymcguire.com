@@ -48,7 +48,6 @@ class AssetService(
         val asset = tx.assets
           .create(
             fileName = fileName,
-            displayName = fileName,
             storageBucket = storageBucket,
             storageKey = storageKey,
             status = AssetStatus.PENDING,
@@ -58,7 +57,10 @@ class AssetService(
           .orRollback()
 
         tx.documentMetadata
-          .create(assetId = asset.id)
+          .create(
+            displayName = fileName,
+            assetId = asset.id,
+          )
           .save(viewerContext)
           .orRollback()
 
@@ -66,7 +68,7 @@ class AssetService(
       }
       .getOrThrowAppException()
 
-    return PendingAssetUpload(asset, objectStorageService.buildUploadUrl(storageBucket, storageKey))
+    return PendingAssetUpload(fetchAsset(asset.id), objectStorageService.buildUploadUrl(storageBucket, storageKey))
   }
 
   fun confirmUpload(assetId: Long): Asset {
@@ -108,7 +110,7 @@ class AssetService(
 
     eventPublisher.publishEvent(AssetUploadedEvent(uploadedAsset.id))
 
-    return uploadedAsset
+    return fetchAsset(uploadedAsset.id)
   }
 
   fun fetchAssetsOfCurrentUser(afterAssetId: Long?, limit: Int): List<Asset> {
@@ -117,11 +119,14 @@ class AssetService(
     return entClient.assets
       .query {
         where(Asset.userId eq userId)
+        // Only assets that are documents: those with a metadata row. The block is empty because any row counts.
+        where(Asset.metadata.has {})
         if (afterAssetId != null) {
           where(Asset.id lt afterAssetId)
         }
         orderBy(Asset.id.desc())
         limit(limit)
+        loadMetadata()
       }
       .all(sessionService.getViewerContext())
       .getOrThrow()
@@ -130,11 +135,14 @@ class AssetService(
   fun fetchAssetsOfAllUsers(afterAssetId: Long?, limit: Int): List<Asset> {
     return entClient.assets
       .query {
+        // Only assets that are documents: those with a metadata row. The block is empty because any row counts.
+        where(Asset.metadata.has {})
         if (afterAssetId != null) {
           where(Asset.id lt afterAssetId)
         }
         orderBy(Asset.id.desc())
         limit(limit)
+        loadMetadata()
       }
       .all(sessionService.getViewerContext())
       .getOrThrow()
@@ -166,7 +174,11 @@ class AssetService(
 
   fun findAsset(assetId: Long): Asset? {
     return entClient.assets
-      .findById(sessionService.getViewerContext(), assetId)
+      .query {
+        where(Asset.id eq assetId)
+        loadMetadata()
+      }
+      .firstOrNull(sessionService.getViewerContext())
       .visibleOrNull()
       .getOrThrow()
   }
@@ -206,16 +218,18 @@ class AssetService(
       return asset
     }
 
-    return entClient.assets
-      .update(asset.id) {
+    entClient.documentMetadata
+      .update(asset.getLoadedMetadata().id) {
         for (change in changes) {
           when (change) {
             is AssetChange.SetDisplayName -> displayName = change.displayName.trim()
           }
         }
       }
-      .saveAndLoad(sessionService.getViewerContext())
+      .save(sessionService.getViewerContext())
       .getOrThrowAppException()
+
+    return fetchAsset(asset.id)
   }
 
   private fun requireEachFieldChangedOnce(changes: List<AssetChange>) {
@@ -280,13 +294,20 @@ class AssetService(
   }
 
   private fun markFailed(asset: Asset, reason: AssetFailureReason): Asset {
-    return entClient.assets
+    entClient.assets
       .update(asset.id) {
         status = AssetStatus.FAILED
         failureReason = reason
       }
-      .saveAndLoad(sessionService.getViewerContext())
+      .save(sessionService.getViewerContext())
       .getOrThrowAppException()
+
+    return fetchAsset(asset.id)
+  }
+
+  private fun fetchAsset(assetId: Long): Asset {
+    return findAsset(assetId)
+      ?: error("Asset $assetId cannot be loaded by the viewer who just changed it")
   }
 
   private fun <T> MutationResult<T>.getOrThrowAppException(): T {

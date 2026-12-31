@@ -41,7 +41,7 @@ class LibraryToolsIntegrationTest @Autowired constructor(
     val matches = result.path("matches").values().toList()
     assertThat(matches.map { it.path("text").asString() }).containsExactly("On topic", "Off topic")
     assertThat(matches[0].path("assetId").asString()).isEqualTo(encode(asset))
-    assertThat(matches[0].path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(matches[0].path("assetName").asString()).isEqualTo(testAssets.fetchDisplayNameOf(asset))
     assertThat(matches[0].path("pageNumber").asInt()).isEqualTo(4)
     assertThat(matches[0].path("position").asInt()).isEqualTo(1)
     assertThat(matches[0].path("similarity").asDouble()).isCloseTo(1.0, within(0.0001))
@@ -129,7 +129,7 @@ class LibraryToolsIntegrationTest @Autowired constructor(
 
     val listedAsset = listEveryAsset().single { it.id == encode(asset) }
 
-    assertThat(listedAsset.name).isEqualTo(asset.displayName)
+    assertThat(listedAsset.name).isEqualTo(testAssets.fetchDisplayNameOf(asset))
     assertThat(listedAsset.status).isEqualTo("INGESTED")
   }
 
@@ -155,7 +155,7 @@ class LibraryToolsIntegrationTest @Autowired constructor(
     )
 
     val matches = result.path("matches").values().toList()
-    assertThat(result.path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(result.path("assetName").asString()).isEqualTo(testAssets.fetchDisplayNameOf(asset))
     assertThat(result.path("totalMatches").asInt()).isEqualTo(2)
     assertThat(matches.map { it.path("position").asInt() }).containsExactly(0, 2)
     assertThat(matches.map { it.path("pageNumber").asInt() }).containsExactly(4, 7)
@@ -218,7 +218,7 @@ class LibraryToolsIntegrationTest @Autowired constructor(
 
     val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset)))
 
-    assertThat(result.path("assetName").asString()).isEqualTo(asset.displayName)
+    assertThat(result.path("assetName").asString()).isEqualTo(testAssets.fetchDisplayNameOf(asset))
     assertThat(result.path("passages").values().map { it.path("text").asString() }).containsExactly("First", "Second")
     assertThat(result.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(1, 2)
     assertThat(result.path("nextFromPosition").isNull).isTrue()

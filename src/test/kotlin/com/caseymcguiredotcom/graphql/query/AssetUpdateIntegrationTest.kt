@@ -59,7 +59,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
         ),
       )
     )
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Zero to One")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Zero to One")
     assertThat(testAssets.findAsset(asset)?.fileName).isEqualTo("report.pdf")
   }
 
@@ -69,7 +69,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
 
     updateAsset(encodeId(asset), listOf(setDisplayName("  Zero to One \n")))
 
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Zero to One")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Zero to One")
   }
 
   @Test
@@ -79,7 +79,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val response = updateAsset(encodeId(asset), emptyList())
 
     assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @Test
@@ -96,7 +96,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
         "userFacingErrorMessage" to "A field can be changed only once in a save",
       )
     )
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @Test
@@ -109,7 +109,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     )
 
     assertThat(result.errors).isNotEmpty()
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @ParameterizedTest
@@ -120,7 +120,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
 
     assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Renamed")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
     assertThat(testAssets.findAsset(asset)?.status).isEqualTo(status)
   }
 
@@ -133,7 +133,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
 
     assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Renamed")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
   }
 
   @Test
@@ -144,7 +144,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
     val response = updateAsset(encodeId(asset), listOf(setDisplayName("Renamed")))
 
     assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateAsset")
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("Renamed")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Renamed")
   }
 
   @Test
@@ -158,10 +158,10 @@ class AssetUpdateIntegrationTest @Autowired constructor(
         "__typename" to "FailedUpdateAsset",
         "reason" to "INVALID_INPUT",
         "invalidField" to "displayName",
-        "userFacingErrorMessage" to "An asset needs a display name",
+        "userFacingErrorMessage" to "A document needs a display name",
       )
     )
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @Test
@@ -172,8 +172,8 @@ class AssetUpdateIntegrationTest @Autowired constructor(
 
     assertThat(response["reason"]).isEqualTo("INVALID_INPUT")
     assertThat(response["invalidField"]).isEqualTo("displayName")
-    assertThat(response["userFacingErrorMessage"]).isEqualTo("An asset's display name can be at most 255 characters")
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(response["userFacingErrorMessage"]).isEqualTo("A document's display name can be at most 255 characters")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @Test
@@ -200,7 +200,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
         "userFacingErrorMessage" to "That asset could not be found.",
       )
     )
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   @Test
@@ -226,7 +226,7 @@ class AssetUpdateIntegrationTest @Autowired constructor(
         "userFacingErrorMessage" to "You're not logged in. Please log in and try again.",
       )
     )
-    assertThat(testAssets.findAsset(asset)?.displayName).isEqualTo("report.pdf")
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
   private fun encodeId(asset: Asset): String {

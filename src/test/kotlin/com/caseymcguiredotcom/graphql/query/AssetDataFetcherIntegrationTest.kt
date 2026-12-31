@@ -93,7 +93,7 @@ class AssetDataFetcherIntegrationTest @Autowired constructor(
     assertThat(response).isEqualTo(
       FailedStartAssetUpload(
         reason = StartAssetUploadFailureReason.INVALID_FILE_NAME,
-        userFacingErrorMessage = "An asset needs a display name",
+        userFacingErrorMessage = "A document needs a display name",
       )
     )
   }

@@ -24,7 +24,10 @@ class TestAssets(
     val asset = createPendingAssetWithoutDocument(owner, createdAt)
 
     entClient.documentMetadata
-      .create(assetId = asset.id)
+      .create(
+        displayName = "report.pdf",
+        assetId = asset.id,
+      )
       .save(setupContext)
       .getOrThrow()
 
@@ -35,7 +38,6 @@ class TestAssets(
     return entClient.assets
       .create(
         fileName = "report.pdf",
-        displayName = "report.pdf",
         storageBucket = "test-bucket",
         storageKey = "assets/${owner.id}/${UUID.randomUUID()}/report.pdf",
         status = AssetStatus.PENDING,
@@ -45,6 +47,10 @@ class TestAssets(
       }
       .saveAndLoad(setupContext)
       .getOrThrow()
+  }
+
+  fun fetchDisplayNameOf(asset: Asset): String {
+    return findMetadataOf(asset)!!.displayName
   }
 
   fun findMetadataOf(asset: Asset): DocumentMetadata? {

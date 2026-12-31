@@ -66,6 +66,7 @@ class AssetSearchService(
     return entClient.assets
       .query {
         where(Asset.id `in` assetIds)
+        loadMetadata()
       }
       .all(viewerContext)
       .getOrThrow()

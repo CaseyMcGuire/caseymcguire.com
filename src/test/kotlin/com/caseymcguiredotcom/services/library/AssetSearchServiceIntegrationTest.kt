@@ -36,7 +36,7 @@ class AssetSearchServiceIntegrationTest @Autowired constructor(
     val results = assetSearchService.search("a question on topic 0", limit = 3)
 
     assertThat(results.map { it.chunk }).containsExactly(nearest, nearer, furthest)
-    assertThat(results.map { it.asset }).containsOnly(asset)
+    assertThat(results.map { it.asset.id }).containsOnly(asset.id)
   }
 
   @Test
@@ -75,7 +75,7 @@ class AssetSearchServiceIntegrationTest @Autowired constructor(
 
     val results = assetSearchService.search("a question on topic 3", limit = 2)
 
-    assertThat(results.map { it.asset }).containsExactly(firstAsset, secondAsset)
+    assertThat(results.map { it.asset.id }).containsExactly(firstAsset.id, secondAsset.id)
   }
 
   @Test

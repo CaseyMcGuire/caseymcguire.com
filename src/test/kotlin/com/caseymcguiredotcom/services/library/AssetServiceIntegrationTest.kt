@@ -39,7 +39,7 @@ class AssetServiceIntegrationTest @Autowired constructor(
     val pendingUpload = assetService.createPendingUpload("report.pdf")
 
     val asset = pendingUpload.asset
-    assertThat(asset.displayName).isEqualTo("report.pdf")
+    assertThat(asset.getLoadedMetadata().displayName).isEqualTo("report.pdf")
     assertThat(asset.status).isEqualTo(AssetStatus.PENDING)
     assertThat(asset.userId).isEqualTo(admin.id)
     assertThat(asset.storageBucket).isEqualTo(FakeObjectStorageService.BUCKET)
@@ -63,7 +63,7 @@ class AssetServiceIntegrationTest @Autowired constructor(
 
     val asset = assetService.createPendingUpload("my report (final).pdf").asset
 
-    assertThat(asset.displayName).isEqualTo("my report (final).pdf")
+    assertThat(asset.getLoadedMetadata().displayName).isEqualTo("my report (final).pdf")
     assertThat(asset.storageKey).endsWith("/my_report__final_.pdf")
   }
 
@@ -242,6 +242,17 @@ class AssetServiceIntegrationTest @Autowired constructor(
     val assets = assetService.fetchAssetsOfCurrentUser(afterAssetId = null, limit = 10)
 
     assertThat(assets).containsExactly(newerAsset, olderAsset)
+  }
+
+  @Test
+  fun `an asset without document metadata is not listed`() {
+    val admin = testUsers.logInAsAdmin()
+    val document = assetService.createPendingUpload("report.pdf").asset
+    val assetWithoutMetadata = testAssets.createPendingAssetWithoutDocument(admin)
+
+    val assets = assetService.fetchAssetsOfCurrentUser(afterAssetId = null, limit = 10)
+
+    assertThat(assets.map { it.id }).contains(document.id).doesNotContain(assetWithoutMetadata.id)
   }
 
   @Test

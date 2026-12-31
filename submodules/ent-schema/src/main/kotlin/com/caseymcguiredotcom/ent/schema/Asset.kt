@@ -15,9 +15,6 @@ class Asset : EntSchema(
     .immutable()
     .comment("The name of the file as it was uploaded.")
 
-  val displayName by string("display_name")
-    .comment("The name shown for the asset. It starts as the uploaded file's name and can be changed.")
-
   val storageBucket by string("storage_bucket")
     .immutable()
     .comment("The storage bucket that holds the file. Kept per asset so assets survive a change of bucket.")
@@ -48,6 +45,8 @@ class Asset : EntSchema(
   val createdAt by instant("created_at")
     .defaultNow()
     .immutable()
+
+  val metadata by hasOne<DocumentMetadata>()
 
   val byStorageBucketAndKey = index("asset_storage_bucket_key_idx", storageBucket, storageKey)
     .unique()

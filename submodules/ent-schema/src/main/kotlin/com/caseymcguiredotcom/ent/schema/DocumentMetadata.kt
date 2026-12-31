@@ -15,5 +15,9 @@ class DocumentMetadata : EntSchema(
     .onDelete(OnDelete.CASCADE)
     .immutable()
     .uniqueIndex()
+    .inverse(Asset::metadata)
     .comment("The uploaded file these facts describe.")
+
+  val displayName by string("display_name")
+    .comment("The name shown for the document. It starts as the uploaded file's name and can be changed.")
 }
