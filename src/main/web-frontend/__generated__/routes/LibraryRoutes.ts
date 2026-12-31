@@ -5,6 +5,12 @@ import { encodeRouteParam, route, routeWithoutParams } from "./route-runtime.js"
 export type { ParsedRouteValues, RouteTarget } from "./route-runtime.js";
 
 export const LibraryRoutes = {
+  EditAsset: route(
+    "/library/assets/:assetId/edit",
+    (params: { assetId: string }) => `/library/assets/${encodeRouteParam(params.assetId)}/edit`,
+    { applicationId: "library", routeId: "EditAsset", hasAccessHandler: false },
+    [{ name: "assetId", optional: false }]
+  ),
   LibraryIndex: routeWithoutParams("/library", { applicationId: "library", routeId: "LibraryIndex", hasAccessHandler: false }),
   ViewAsset: route(
     "/library/assets/:assetId",
@@ -15,6 +21,9 @@ export const LibraryRoutes = {
 } as const;
 
 export type LibraryRoute = keyof typeof LibraryRoutes;
+
+/** Parsed context for EditAsset; use this type on preload parameters. */
+export type EditAssetContext = NonNullable<ReturnType<typeof LibraryRoutes.EditAsset.parse>>;
 
 /** Parsed context for LibraryIndex; use this type on preload parameters. */
 export type LibraryIndexContext = NonNullable<ReturnType<typeof LibraryRoutes.LibraryIndex.parse>>;

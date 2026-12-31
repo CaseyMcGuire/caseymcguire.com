@@ -11,5 +11,6 @@ object LibrarySpaApplication : SinglePageApplicationDefinition {
   override val routes = listOf(
     route("", "LibraryIndex"),
     route("assets/{assetId}", "ViewAsset"),
+    route("assets/{assetId}/edit", "EditAsset"),
   )
 }

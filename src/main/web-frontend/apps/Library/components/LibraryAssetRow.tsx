@@ -23,6 +23,16 @@ const styles = stylex.create({
   failed: {
     color: '#B91C1C',
   },
+  actions: {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: 12,
+  },
+  editLink: {
+    fontSize: 14,
+    color: '#2563EB',
+    textDecoration: 'none',
+  },
 });
 
 type Props = {
@@ -60,11 +70,17 @@ export default function LibraryAssetRow(props: Props) {
       <td sx={styles.cell}>{asset.formattedSize ?? "—"}</td>
       <td sx={styles.cell}>{formatUploadTime(asset.createdAt)}</td>
       <td sx={styles.cell}>
-        <LibraryDeleteAssetButton
-          displayName={asset.displayName}
-          isDeleting={isDeleting}
-          onDelete={() => deleteAsset(asset.id)}
-        />
+        <div sx={styles.actions}>
+          <SpaLink to={LibraryRoutes.EditAsset({assetId: asset.id})} {...stylex.props(styles.editLink)}>
+            Edit
+          </SpaLink>
+
+          <LibraryDeleteAssetButton
+            displayName={asset.displayName}
+            isDeleting={isDeleting}
+            onDelete={() => deleteAsset(asset.id)}
+          />
+        </div>
       </td>
     </tr>
   )
