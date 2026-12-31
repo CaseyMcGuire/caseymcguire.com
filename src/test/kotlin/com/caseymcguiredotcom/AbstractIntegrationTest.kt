@@ -48,7 +48,7 @@ abstract class AbstractIntegrationTest {
   companion object {
     @JvmStatic
     private val postgres: PostgreSQLContainer =
-      PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
+      PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg18").asCompatibleSubstituteFor("postgres"))
         .also { it.start() }
 
     /**
