@@ -49,6 +49,15 @@ class AssetServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `creating a pending upload creates the asset's document metadata`() {
+    testUsers.logInAsAdmin()
+
+    val asset = assetService.createPendingUpload("report.pdf").asset
+
+    assertThat(testAssets.findMetadataOf(asset)).isNotNull()
+  }
+
+  @Test
   fun `the storage key replaces unsafe characters while the display name keeps them`() {
     testUsers.logInAsAdmin()
 

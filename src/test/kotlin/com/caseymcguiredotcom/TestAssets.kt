@@ -3,6 +3,7 @@ package com.caseymcguiredotcom
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.AssetChunk
 import com.caseymcguiredotcom.ent.EntClient
+import com.caseymcguiredotcom.ent.DocumentMetadata
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetStatus
@@ -20,6 +21,17 @@ class TestAssets(
   private val setupContext = ViewerContext.privacyBypass_DANGEROUS("test asset setup")
 
   fun createPendingAsset(owner: User, createdAt: Instant = Instant.now()): Asset {
+    val asset = createPendingAssetWithoutDocument(owner, createdAt)
+
+    entClient.documentMetadata
+      .create(assetId = asset.id)
+      .save(setupContext)
+      .getOrThrow()
+
+    return asset
+  }
+
+  fun createPendingAssetWithoutDocument(owner: User, createdAt: Instant = Instant.now()): Asset {
     return entClient.assets
       .create(
         fileName = "report.pdf",
@@ -32,6 +44,13 @@ class TestAssets(
         this.createdAt = createdAt
       }
       .saveAndLoad(setupContext)
+      .getOrThrow()
+  }
+
+  fun findMetadataOf(asset: Asset): DocumentMetadata? {
+    return entClient.documentMetadata.indexes
+      .assetId(asset.id)
+      .find(setupContext)
       .getOrThrow()
   }
 

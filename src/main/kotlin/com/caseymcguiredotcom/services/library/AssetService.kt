@@ -14,6 +14,7 @@ import com.caseymcguiredotcom.services.SessionService
 import entkt.runtime.result.EntMutationPrivacyDeniedException
 import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
+import entkt.runtime.result.TransactionResult
 import entkt.runtime.result.visibleOrNull
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -40,16 +41,29 @@ class AssetService(
     val storageBucket = objectStorageService.getBucketForNewUploads()
     val storageKey = buildStorageKey(userId, fileName)
 
-    val asset = entClient.assets
-      .create(
-        fileName = fileName,
-        displayName = fileName,
-        storageBucket = storageBucket,
-        storageKey = storageKey,
-        status = AssetStatus.PENDING,
-        userId = userId,
-      )
-      .saveAndLoad(sessionService.getViewerContext())
+    val viewerContext = sessionService.getViewerContext()
+
+    val asset = entClient
+      .withTransaction { tx ->
+        val asset = tx.assets
+          .create(
+            fileName = fileName,
+            displayName = fileName,
+            storageBucket = storageBucket,
+            storageKey = storageKey,
+            status = AssetStatus.PENDING,
+            userId = userId,
+          )
+          .saveAndLoad(viewerContext)
+          .orRollback()
+
+        tx.documentMetadata
+          .create(assetId = asset.id)
+          .save(viewerContext)
+          .orRollback()
+
+        asset
+      }
       .getOrThrowAppException()
 
     return PendingAssetUpload(asset, objectStorageService.buildUploadUrl(storageBucket, storageKey))
@@ -277,6 +291,13 @@ class AssetService(
 
   private fun <T> MutationResult<T>.getOrThrowAppException(): T {
     if (this is MutationResult.Failed) {
+      throw toAppException(exception)
+    }
+    return getOrThrow()
+  }
+
+  private fun <T> TransactionResult<T>.getOrThrowAppException(): T {
+    if (this is TransactionResult.Failed) {
       throw toAppException(exception)
     }
     return getOrThrow()

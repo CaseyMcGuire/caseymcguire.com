@@ -5,6 +5,7 @@ import com.caseymcguiredotcom.ent.policies.AiChatMessagePolicy
 import com.caseymcguiredotcom.ent.policies.AiChatPolicy
 import com.caseymcguiredotcom.ent.policies.AssetChunkPolicy
 import com.caseymcguiredotcom.ent.policies.AssetPolicy
+import com.caseymcguiredotcom.ent.policies.DocumentMetadataPolicy
 import com.caseymcguiredotcom.ent.policies.ExercisePolicy
 import com.caseymcguiredotcom.ent.policies.PostPolicy
 import com.caseymcguiredotcom.ent.policies.UserPolicy
@@ -28,6 +29,7 @@ class EntClientConfiguration {
     aiChatPolicy: AiChatPolicy,
     assetChunkPolicy: AssetChunkPolicy,
     assetPolicy: AssetPolicy,
+    documentMetadataPolicy: DocumentMetadataPolicy,
     exercisePolicy: ExercisePolicy,
     postPolicy: PostPolicy,
     userPolicy: UserPolicy,
@@ -43,6 +45,7 @@ class EntClientConfiguration {
         aiChats(aiChatPolicy)
         assetChunks(assetChunkPolicy)
         assets(assetPolicy)
+        documentMetadata(documentMetadataPolicy)
         exercises(exercisePolicy)
         posts(postPolicy)
         users(userPolicy)
