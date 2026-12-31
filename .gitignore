@@ -13,4 +13,5 @@ src/main/resources/static/bundles
 .env
 
 .kotlin
-.claude
+.claude/*
+!.claude/skills
