@@ -1,15 +1,25 @@
 // THIS FILE IS GENERATED. DO NOT EDIT BY HAND.
 // Run './gradlew generateClientRoutes' to regenerate.
 
-import { encodeRouteParam, route, routeWithoutParams } from "./route-runtime.js";
+import { appendQueryString, createRouteParser, createRouteTarget, encodeRouteParam, readQueryString, route, routeWithoutParams } from "./route-runtime.js";
 export type { ParsedRouteValues, RouteTarget } from "./route-runtime.js";
 
+export enum EditAssetQueryStringKey {
+  FROM = "from",
+}
+export type EditAssetQueryString = { from?: string };
+
 export const LibraryRoutes = {
-  EditAsset: route(
-    "/library/assets/:assetId/edit",
-    (params: { assetId: string }) => `/library/assets/${encodeRouteParam(params.assetId)}/edit`,
-    { applicationId: "library", routeId: "EditAsset", hasAccessHandler: false },
-    [{ name: "assetId", optional: false }]
+  EditAsset: Object.assign(
+    (params: { assetId: string }, queryString: EditAssetQueryString = {}) => createRouteTarget(
+      appendQueryString(`/library/assets/${encodeRouteParam(params.assetId)}/edit`, queryString, [{ name: EditAssetQueryStringKey.FROM, optional: true, repeated: false }]),
+      { applicationId: "library", routeId: "EditAsset" }
+    ),
+    {
+      path: "/library/assets/:assetId/edit", ...{ applicationId: "library", routeId: "EditAsset", hasAccessHandler: false },
+      queryString: (search: URLSearchParams) => readQueryString(search, Object.values(EditAssetQueryStringKey)),
+      parse: createRouteParser<{ assetId: string }, EditAssetQueryString, readonly ["library", "EditAsset"]>([{ name: "assetId", optional: false }], [{ name: EditAssetQueryStringKey.FROM, optional: true, repeated: false }])
+    }
   ),
   LibraryIndex: routeWithoutParams("/library", { applicationId: "library", routeId: "LibraryIndex", hasAccessHandler: false }),
   ViewAsset: route(

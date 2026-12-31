@@ -6,6 +6,6 @@ type Props = EditAssetContext;
 
 export default function LibraryEditAssetPage(props: Props) {
   return (
-    <LibraryAssetEditPage assetId={props.params.assetId} />
+    <LibraryAssetEditPage assetId={props.params.assetId} wasOpenedFromViewer={props.queryString.from === 'viewer'} />
   )
 }

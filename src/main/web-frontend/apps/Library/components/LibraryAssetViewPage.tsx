@@ -38,6 +38,13 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  editLink: {
+    flexShrink: 0,
+    marginLeft: 'auto',
+    fontSize: 14,
+    color: '#2563EB',
+    textDecoration: 'none',
+  },
   message: {
     padding: 24,
     fontSize: 14,
@@ -80,6 +87,10 @@ export default function LibraryAssetViewPage(props: Props) {
           <div sx={styles.header}>
             <LibraryBackLink />
             <h1 sx={styles.name}>{response.asset.displayName}</h1>
+
+            <SpaLink to={LibraryRoutes.EditAsset({assetId: props.assetId}, {from: 'viewer'})} {...stylex.props(styles.editLink)}>
+              Edit
+            </SpaLink>
           </div>
 
           {response.asset.viewUrl != null

@@ -3,7 +3,7 @@ import {useSpaNavigate} from "@spa-kit/react-router";
 import {useForm, useFormState, UseFormRegister} from "react-hook-form";
 import {graphql, useMutation} from "react-relay";
 import {AssetPatch, useAssetEditFormMutation} from "__generated__/relay/useAssetEditFormMutation.graphql";
-import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
+import {RouteTarget} from "__generated__/routes/LibraryRoutes";
 
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
@@ -21,13 +21,13 @@ type AssetEditForm = {
 }
 
 // Holds what is typed into the edit form of one asset and saves it. A save sends a patch for
-// each field that was changed, then returns to the Library. A value the server refuses is
-// reported against its field; any other failure is reported for the whole form.
+// each field that was changed, then goes to the page given to return to. A value the server
+// refuses is reported against its field; any other failure is reported for the whole form.
 //
 // The errors and the changed fields are read through useFormState, not from the object useForm
 // returns: that object stays the same between renders, so the React Compiler would not see
 // them change.
-export function useAssetEditForm(assetId: string, savedDisplayName: string): AssetEditForm {
+export function useAssetEditForm(assetId: string, savedDisplayName: string, returnTo: RouteTarget): AssetEditForm {
   const navigate = useSpaNavigate()
 
   const {register, handleSubmit, setError, control} = useForm<AssetEditFormValues>({
@@ -79,7 +79,7 @@ export function useAssetEditForm(assetId: string, savedDisplayName: string): Ass
       onCompleted: response => {
         switch (response.updateAsset.__typename) {
           case 'SuccessfulUpdateAsset':
-            navigate(LibraryRoutes.LibraryIndex())
+            navigate(returnTo)
             break
           case 'FailedUpdateAsset':
             showFailure(response.updateAsset.invalidField, response.updateAsset.userFacingErrorMessage)

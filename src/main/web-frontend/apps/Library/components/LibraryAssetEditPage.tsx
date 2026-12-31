@@ -5,7 +5,7 @@ import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import LibraryAssetEditForm from "apps/Library/components/LibraryAssetEditForm";
 import {LibraryAssetEditPageQuery} from "__generated__/relay/LibraryAssetEditPageQuery.graphql";
-import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
+import {LibraryRoutes, RouteTarget} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
   page: {
@@ -34,6 +34,7 @@ const styles = stylex.create({
 
 type Props = {
   assetId: string,
+  wasOpenedFromViewer: boolean,
 }
 
 export default function LibraryAssetEditPage(props: Props) {
@@ -59,22 +60,29 @@ export default function LibraryAssetEditPage(props: Props) {
   )
 
   const response = data.asset
+  const returnTo = props.wasOpenedFromViewer
+    ? LibraryRoutes.ViewAsset({assetId: props.assetId})
+    : LibraryRoutes.LibraryIndex()
 
   switch (response.__typename) {
     case 'SuccessfulAssetResponse':
       return (
         <div sx={styles.page}>
-          <LibraryBackLink />
+          <LibraryBackLink to={returnTo} />
 
           <h1 sx={styles.title}>Edit details</h1>
 
-          <LibraryAssetEditForm assetId={response.asset.id} displayName={response.asset.displayName} />
+          <LibraryAssetEditForm
+            assetId={response.asset.id}
+            displayName={response.asset.displayName}
+            returnTo={returnTo}
+          />
         </div>
       )
     case 'AssetNotFoundResponse':
       return (
         <div sx={styles.page}>
-          <LibraryBackLink />
+          <LibraryBackLink to={LibraryRoutes.LibraryIndex()} />
 
           <div sx={styles.message}>{response.userFacingErrorMessage}</div>
         </div>
@@ -85,10 +93,14 @@ export default function LibraryAssetEditPage(props: Props) {
   }
 }
 
-function LibraryBackLink() {
+type LibraryBackLinkProps = {
+  to: RouteTarget,
+}
+
+function LibraryBackLink(props: LibraryBackLinkProps) {
   return (
-    <SpaLink to={LibraryRoutes.LibraryIndex()} {...stylex.props(styles.backLink)}>
-      ← Library
+    <SpaLink to={props.to} {...stylex.props(styles.backLink)}>
+      ← Back
     </SpaLink>
   )
 }
