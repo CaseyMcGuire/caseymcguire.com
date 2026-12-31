@@ -1,11 +1,11 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import {SpaLink} from "@spa-kit/react-router";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import LibraryAssetEditForm from "apps/Library/components/LibraryAssetEditForm";
+import LibraryBackLink from "apps/Library/components/LibraryBackLink";
 import {LibraryAssetEditPageQuery} from "__generated__/relay/LibraryAssetEditPageQuery.graphql";
-import {LibraryRoutes, RouteTarget} from "__generated__/routes/LibraryRoutes";
+import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
   page: {
@@ -13,11 +13,6 @@ const styles = stylex.create({
     marginHorizontal: 'auto',
     padding: 24,
     fontFamily: 'Inter, sans-serif',
-  },
-  backLink: {
-    fontSize: 14,
-    color: '#2563EB',
-    textDecoration: 'none',
   },
   title: {
     marginTop: 16,
@@ -68,7 +63,7 @@ export default function LibraryAssetEditPage(props: Props) {
     case 'SuccessfulAssetResponse':
       return (
         <div sx={styles.page}>
-          <LibraryBackLink to={returnTo} />
+          <LibraryBackLink to={returnTo} label="Back" />
 
           <h1 sx={styles.title}>Edit details</h1>
 
@@ -82,7 +77,7 @@ export default function LibraryAssetEditPage(props: Props) {
     case 'AssetNotFoundResponse':
       return (
         <div sx={styles.page}>
-          <LibraryBackLink to={LibraryRoutes.LibraryIndex()} />
+          <LibraryBackLink to={LibraryRoutes.LibraryIndex()} label="Back" />
 
           <div sx={styles.message}>{response.userFacingErrorMessage}</div>
         </div>
@@ -91,16 +86,4 @@ export default function LibraryAssetEditPage(props: Props) {
       response.__typename satisfies '%other'
       return null
   }
-}
-
-type LibraryBackLinkProps = {
-  to: RouteTarget,
-}
-
-function LibraryBackLink(props: LibraryBackLinkProps) {
-  return (
-    <SpaLink to={props.to} {...stylex.props(styles.backLink)}>
-      ← Back
-    </SpaLink>
-  )
 }

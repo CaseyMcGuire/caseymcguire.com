@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import {SpaLink} from "@spa-kit/react-router";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
+import LibraryBackLink from "apps/Library/components/LibraryBackLink";
 import PdfViewer from "apps/Library/components/pdf/PdfViewer";
 import {LibraryAssetViewPageQuery} from "__generated__/relay/LibraryAssetViewPageQuery.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
@@ -23,12 +24,6 @@ const styles = stylex.create({
     borderBottomWidth: 1,
     borderBottomStyle: 'solid',
     borderBottomColor: '#E5E5E5',
-  },
-  backLink: {
-    flexShrink: 0,
-    fontSize: 14,
-    color: '#2563EB',
-    textDecoration: 'none',
   },
   name: {
     margin: 0,
@@ -85,7 +80,7 @@ export default function LibraryAssetViewPage(props: Props) {
       return (
         <div sx={styles.page}>
           <div sx={styles.header}>
-            <LibraryBackLink />
+            <LibraryBackLink to={LibraryRoutes.LibraryIndex()} label="Library" />
             <h1 sx={styles.name}>{response.asset.displayName}</h1>
 
             <SpaLink to={LibraryRoutes.EditAsset({assetId: props.assetId}, {from: 'viewer'})} {...stylex.props(styles.editLink)}>
@@ -102,7 +97,7 @@ export default function LibraryAssetViewPage(props: Props) {
       return (
         <div sx={styles.page}>
           <div sx={styles.header}>
-            <LibraryBackLink />
+            <LibraryBackLink to={LibraryRoutes.LibraryIndex()} label="Library" />
           </div>
 
           <div sx={styles.message}>{response.userFacingErrorMessage}</div>
@@ -112,12 +107,4 @@ export default function LibraryAssetViewPage(props: Props) {
       response.__typename satisfies '%other'
       return null
   }
-}
-
-function LibraryBackLink() {
-  return (
-    <SpaLink to={LibraryRoutes.LibraryIndex()} {...stylex.props(styles.backLink)}>
-      ← Library
-    </SpaLink>
-  )
 }
