@@ -118,7 +118,7 @@ export default defineConfig(({ mode }) => ({
           path.resolve(import.meta.dirname, entryPath),
         ]),
       ),
-      // Loaded in the browser through the import maps in BlogPage.kt and WikiPage.kt.
+      // Loaded in the browser through the import maps in BlogPage.kt, WikiPage.kt and AiChatPage.kt.
       // The react family is externalized by esmExternalRequirePlugin above
       external: ["sanitize-html", "highlight.js"],
       output: {

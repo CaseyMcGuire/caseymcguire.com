@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import AiChatMessageMarkdown from "apps/AiChat/components/AiChatMessageMarkdown";
 
 type Props = {
   role: 'USER' | 'ASSISTANT' | 'SYSTEM' | 'TOOL' | '%future added value',
@@ -25,6 +26,9 @@ const styles = stylex.create({
     maxWidth: '75%',
   },
   message: {
+    maxWidth: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
     padding: 8,
     fontSize: 14,
     fontFamily: '"Noto Sans", sans-serif',
@@ -59,7 +63,9 @@ export default function AiChatMessageBubble(props: Props) {
           props.role === 'USER' ? styles.userMessage : styles.aiMessage
         ]}
         >
-          {props.content}
+          {props.role === 'ASSISTANT'
+            ? <AiChatMessageMarkdown markdown={props.content} />
+            : props.content}
         </div>
         {props.modelMarker && <div sx={styles.modelMarker}>{props.modelMarker}</div>}
       </div>

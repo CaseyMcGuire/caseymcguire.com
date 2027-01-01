@@ -46,7 +46,9 @@ class AiChatService(
       "mostly books, which you can search and read with the library tools. Use those tools when a question " +
       "is about the user's documents or could be answered from them, and answer from what you know " +
       "otherwise. When you use what a document says, name the document and the page it is on. When the " +
-      "library has nothing on the question, say so instead of guessing what the documents say."
+      "library has nothing on the question, say so instead of guessing what the documents say. " +
+      "Your replies are shown as Markdown. Use it where it helps, with a fenced code block for code. " +
+      "Do not write HTML or LaTeX, which are not drawn."
   }
 
 
