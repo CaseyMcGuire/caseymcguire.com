@@ -20,33 +20,41 @@ const styles = stylex.create({
   },
   userMessageContainer: {
     justifyContent: 'flex-end',
+    marginBottom: 24,
   },
   messageColumn: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
+  },
+  aiMessageColumn: {
+    width: '100%',
+    minWidth: 0,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#e5e7eb',
+  },
+  userMessageColumn: {
     maxWidth: '75%',
   },
   message: {
     maxWidth: '100%',
     minWidth: 0,
     boxSizing: 'border-box',
-    padding: 8,
     fontSize: 14,
     fontFamily: '"Noto Sans", sans-serif',
   },
   aiMessage: {
-    backgroundColor: 'rgb(243, 244, 246)',
-    borderRadius: 8,
-    padding: 8,
+    width: '100%',
   },
   userMessage: {
     backgroundColor: 'rgb(229, 231, 235)',
     borderRadius: 8,
+    padding: 8,
   },
   modelMarker: {
     marginTop: 4,
-    marginLeft: 8,
     fontSize: 11,
     fontFamily: '"Noto Sans", sans-serif',
     color: '#a3a3a3',
@@ -54,17 +62,22 @@ const styles = stylex.create({
 })
 
 export default function AiChatMessageBubble(props: Props) {
+  const isFromUser = props.role === 'USER'
+
   return (
     <div sx={[
       styles.messageContainer,
-      props.role === 'USER' ? styles.userMessageContainer : styles.aiMessageContainer
+      isFromUser ? styles.userMessageContainer : styles.aiMessageContainer
     ]}>
-      <div sx={styles.messageColumn}>
+      <div sx={[
+        styles.messageColumn,
+        isFromUser ? styles.userMessageColumn : styles.aiMessageColumn
+      ]}>
         {props.thinkingSummary && <AiChatThinkingSummary summary={props.thinkingSummary} isInProgress={false} />}
 
         <div sx={[
           styles.message,
-          props.role === 'USER' ? styles.userMessage : styles.aiMessage
+          isFromUser ? styles.userMessage : styles.aiMessage
         ]}
         >
           {props.role === 'ASSISTANT'
