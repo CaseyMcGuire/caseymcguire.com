@@ -36,6 +36,19 @@ class AiChatService(
   private val entClient: EntClient,
   private val sessionService: SessionService,
 ) {
+  companion object {
+    /**
+     * Sent to the model ahead of every chat, and not saved with the chat's messages, so that a
+     * change to the wording reaches chats that already exist.
+     */
+    private const val INSTRUCTIONS =
+      "You are the assistant in a personal chat app. The user has a library of uploaded PDF documents, " +
+      "mostly books, which you can search and read with the library tools. Use those tools when a question " +
+      "is about the user's documents or could be answered from them, and answer from what you know " +
+      "otherwise. When you use what a document says, name the document and the page it is on. When the " +
+      "library has nothing on the question, say so instead of guessing what the documents say."
+  }
+
 
   fun sendMessage(conversationId: String?, message: String, modelChoice: AiChatModelChoice): ChatResult {
     val userId = sessionService.getLoggedInUserId()
@@ -48,6 +61,7 @@ class AiChatService(
 
     val reply = chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
+      .system(INSTRUCTIONS)
       .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
       .messages(history)
       .user(message)
@@ -150,6 +164,7 @@ class AiChatService(
     val accumulator = StringBuilder()
     chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
+      .system(INSTRUCTIONS)
       .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
       .messages(history)
       .stream()

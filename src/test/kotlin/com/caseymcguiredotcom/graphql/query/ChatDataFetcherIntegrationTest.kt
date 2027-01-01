@@ -429,7 +429,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val events = collectStream(conversationId = chat.publicId(), message = "next question")
 
     assertThat(events.last()).isInstanceOf(AiMessageCompleteEvent::class.java)
-    assertThat(chatModel.prompts.single().instructions.map { it.messageType to it.text }).containsExactly(
+    assertThat(chatModel.prompts.single().instructions.filter { it.messageType != MessageType.SYSTEM }.map { it.messageType to it.text }).containsExactly(
       MessageType.USER to "earlier question",
       MessageType.ASSISTANT to "earlier answer",
       MessageType.USER to "next question",

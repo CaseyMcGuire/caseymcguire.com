@@ -70,6 +70,32 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `tells the model about the library ahead of the chat, without saving that as a message`() {
+    testUsers.logInAsAdmin()
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    val firstInstruction = chatModel.prompts.single().instructions.first()
+    assertThat(firstInstruction.messageType).isEqualTo(MessageType.SYSTEM)
+    assertThat(firstInstruction.text).contains("library", "name the document and the page")
+    val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
+    assertThat(testChats.fetchMessages(chat).map { it.role }).containsExactly(AiChatMessageRole.USER, AiChatMessageRole.ASSISTANT)
+  }
+
+  @Test
+  fun `a streamed chat tells the model about the library too`() {
+    testUsers.logInAsAdmin()
+
+    runBlocking {
+      aiChatService.sendMessageStream(conversationId = null, message = "Hello", sonnet).toList()
+    }
+
+    val firstInstruction = chatModel.prompts.single().instructions.first()
+    assertThat(firstInstruction.messageType).isEqualTo(MessageType.SYSTEM)
+    assertThat(firstInstruction.text).contains("library")
+  }
+
+  @Test
   fun `cuts the title to the first 80 characters of the first message`() {
     testUsers.logInAsAdmin()
     val longMessage = "a".repeat(81)
@@ -89,7 +115,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val result = aiChatService.sendMessage(conversationId = conversationId, message = "second", sonnet)
 
     assertThat(result.conversationId).isEqualTo(conversationId)
-    assertThat(chatModel.prompts.last().instructions.map { it.messageType to it.text }).containsExactly(
+    assertThat(chatModel.prompts.last().instructions.filter { it.messageType != MessageType.SYSTEM }.map { it.messageType to it.text }).containsExactly(
       MessageType.USER to "first",
       MessageType.ASSISTANT to chatModel.reply,
       MessageType.USER to "second",
