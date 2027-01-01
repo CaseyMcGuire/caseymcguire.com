@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component
 /**
  * The tools a chat model can call while it answers: the Library's tools, the same ones an outside
  * chatbot reaches over MCP, called here inside the server.
+ *
+ * A tool call runs with the permissions of the viewer who sent the message. That is acceptable
+ * because every tool here only reads and the chat is open to admins only. Before a tool that
+ * writes is added, or the chat opens to other users, tool calls need a viewer of their own that
+ * is limited to what both the user and an AI agent are allowed.
  */
 @Component
 class AiChatTools(
