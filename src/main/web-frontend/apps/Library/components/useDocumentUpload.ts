@@ -32,7 +32,7 @@ export function useDocumentUpload(connectionId: string): DocumentUpload {
               cursor
               node {
                 id
-                ...LibraryAssetRow_asset
+                ...LibraryDocumentRow_document
               }
             }
           }
@@ -52,14 +52,14 @@ export function useDocumentUpload(connectionId: string): DocumentUpload {
           ... on SuccessfulConfirmDocumentUpload {
             document {
               id
-              ...LibraryAssetRow_asset
+              ...LibraryDocumentRow_document
             }
           }
           ... on FailedConfirmDocumentUpload {
             userFacingErrorMessage
             failedDocument {
               id
-              ...LibraryAssetRow_asset
+              ...LibraryDocumentRow_document
             }
           }
         }

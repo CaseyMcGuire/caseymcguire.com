@@ -20,7 +20,7 @@ type DocumentEditForm = {
   save: (event: React.SubmitEvent<HTMLFormElement>) => void,
 }
 
-// Holds what is typed into the edit form of one asset and saves it. A save sends a patch for
+// Holds what is typed into the edit form of one document and saves it. A save sends a patch for
 // each field that was changed, then goes to the page given to return to. A value the server
 // refuses is reported against its field; any other failure is reported for the whole form.
 //

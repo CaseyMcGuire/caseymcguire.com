@@ -1,9 +1,9 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {graphql, usePaginationFragment} from "react-relay";
-import {LibraryAssetList_query$key} from "__generated__/relay/LibraryAssetList_query.graphql";
-import {LibraryAssetListPaginationQuery} from "__generated__/relay/LibraryAssetListPaginationQuery.graphql";
-import LibraryAssetTable from "apps/Library/components/LibraryAssetTable";
+import {LibraryDocumentList_query$key} from "__generated__/relay/LibraryDocumentList_query.graphql";
+import {LibraryDocumentListPaginationQuery} from "__generated__/relay/LibraryDocumentListPaginationQuery.graphql";
+import LibraryDocumentTable from "apps/Library/components/LibraryDocumentTable";
 import LibraryUploadButton from "apps/Library/components/LibraryUploadButton";
 import {useDocumentUpload} from "apps/Library/components/useDocumentUpload";
 
@@ -20,28 +20,28 @@ const styles = stylex.create({
 });
 
 type Props = {
-  query: LibraryAssetList_query$key,
+  query: LibraryDocumentList_query$key,
 }
 
-export default function LibraryAssetList(props: Props) {
+export default function LibraryDocumentList(props: Props) {
   const {data, loadNext, hasNext, isLoadingNext} = usePaginationFragment<
-    LibraryAssetListPaginationQuery,
-    LibraryAssetList_query$key
+    LibraryDocumentListPaginationQuery,
+    LibraryDocumentList_query$key
   >(
     graphql`
-      fragment LibraryAssetList_query on Query
+      fragment LibraryDocumentList_query on Query
       @argumentDefinitions(
         first: { type: "Int", defaultValue: 20 }
         after: { type: "String" }
       )
-      @refetchable(queryName: "LibraryAssetListPaginationQuery") {
+      @refetchable(queryName: "LibraryDocumentListPaginationQuery") {
         documents(first: $first, after: $after)
-        @connection(key: "LibraryAssetList_documents") {
+        @connection(key: "LibraryDocumentList_documents") {
           __id
           edges {
             node {
               id
-              ...LibraryAssetRow_asset
+              ...LibraryDocumentRow_document
             }
           }
         }
@@ -62,7 +62,7 @@ export default function LibraryAssetList(props: Props) {
           errorMessage={errorMessage}
         />
       </div>
-      <LibraryAssetTable edges={data.documents.edges} connectionId={connectionId} />
+      <LibraryDocumentTable edges={data.documents.edges} connectionId={connectionId} />
       {hasNext && (
         <button
           sx={styles.loadMore}

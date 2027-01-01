@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {LibraryPageQuery} from "__generated__/relay/LibraryPageQuery.graphql";
-import LibraryAssetList from "apps/Library/components/LibraryAssetList";
+import LibraryDocumentList from "apps/Library/components/LibraryDocumentList";
 
 const styles = stylex.create({
   container: {
@@ -23,7 +23,7 @@ const styles = stylex.create({
 
 const query = graphql`
   query LibraryPageQuery {
-    ...LibraryAssetList_query
+    ...LibraryDocumentList_query
   }
 `
 
@@ -33,7 +33,7 @@ export default function LibraryPage() {
   return (
     <div sx={styles.container}>
       <h1 sx={styles.title}>Library</h1>
-      <LibraryAssetList query={data} />
+      <LibraryDocumentList query={data} />
     </div>
   )
 }

@@ -23,7 +23,7 @@ type Props = {
   onDelete: () => void,
 }
 
-export default function LibraryDeleteAssetButton(props: Props) {
+export default function LibraryDeleteDocumentButton(props: Props) {
   function confirmThenDelete() {
     const isConfirmed = window.confirm(`Delete ${props.displayName}? This cannot be undone.`)
 

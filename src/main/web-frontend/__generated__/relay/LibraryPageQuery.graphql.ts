@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4400be2fdc22ee9b3a3c095f9097a131>>
+ * @generated SignedSource<<c9a033a61f83a579dad76b25d952e86b>>
  * @lightSyntaxTransform
  */
 
@@ -11,7 +11,7 @@ import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type LibraryPageQuery$variables = Record<PropertyKey, never>;
 export type LibraryPageQuery$data = {
-  readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetList_query">;
+  readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentList_query">;
 };
 export type LibraryPageQuery = {
   response: LibraryPageQuery$data;
@@ -36,7 +36,7 @@ return {
       {
         "args": null,
         "kind": "FragmentSpread",
-        "name": "LibraryAssetList_query"
+        "name": "LibraryDocumentList_query"
       }
     ],
     "type": "Query",
@@ -186,23 +186,23 @@ return {
         "args": (v0/*:: as any*/),
         "filters": null,
         "handle": "connection",
-        "key": "LibraryAssetList_documents",
+        "key": "LibraryDocumentList_documents",
         "kind": "LinkedHandle",
         "name": "documents"
       }
     ]
   },
   "params": {
-    "cacheID": "f57f5a2272ee73028be8ec192171106c",
+    "cacheID": "d3d46b9b04d53ea5a69f6b518101487c",
     "id": null,
     "metadata": {},
     "name": "LibraryPageQuery",
     "operationKind": "query",
-    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  documents(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryPageQuery {\n  ...LibraryDocumentList_query\n}\n\nfragment LibraryDocumentList_query on Query {\n  documents(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryDocumentRow_document\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryDocumentRow_document on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "dec8a711de60660fd88e82aff88e7c9b";
+(node as any).hash = "bb9d4f4174d9504195e3e62ad7d34c2c";
 
 export default node;

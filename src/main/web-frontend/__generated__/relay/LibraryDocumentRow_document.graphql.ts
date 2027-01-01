@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<27c333bd39db5ee3175a279f520f402c>>
+ * @generated SignedSource<<6ca9978d64cf9ef0e00732f5727809aa>>
  * @lightSyntaxTransform
  */
 
@@ -11,7 +11,7 @@ import { ReaderFragment } from 'relay-runtime';
 export type AssetFailureReason = "FILE_MISSING" | "NOT_A_PDF" | "TIMED_OUT" | "TOO_LARGE" | "%future added value";
 export type AssetStatus = "FAILED" | "INGESTED" | "INGESTING" | "INGESTION_FAILED" | "PENDING" | "UPLOADED" | "%future added value";
 import { FragmentRefs } from "relay-runtime";
-export type LibraryAssetRow_asset$data = {
+export type LibraryDocumentRow_document$data = {
   readonly createdAt: string;
   readonly displayName: string;
   readonly failureReason: AssetFailureReason | null | undefined;
@@ -19,18 +19,18 @@ export type LibraryAssetRow_asset$data = {
   readonly hasSearchableText: boolean | null | undefined;
   readonly id: string;
   readonly status: AssetStatus;
-  readonly " $fragmentType": "LibraryAssetRow_asset";
+  readonly " $fragmentType": "LibraryDocumentRow_document";
 };
-export type LibraryAssetRow_asset$key = {
-  readonly " $data"?: LibraryAssetRow_asset$data;
-  readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+export type LibraryDocumentRow_document$key = {
+  readonly " $data"?: LibraryDocumentRow_document$data;
+  readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentRow_document">;
 };
 
 const node: ReaderFragment = {
   "argumentDefinitions": [],
   "kind": "Fragment",
   "metadata": null,
-  "name": "LibraryAssetRow_asset",
+  "name": "LibraryDocumentRow_document",
   "selections": [
     {
       "alias": null,
@@ -86,6 +86,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "d556da4db693e9bd4b0b20a7d34b3b95";
+(node as any).hash = "1237ce8e167701a760b1f16d3c476eba";
 
 export default node;

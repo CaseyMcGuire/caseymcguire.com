@@ -5,7 +5,7 @@ import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import LibraryBackLink from "apps/Library/components/LibraryBackLink";
 import PdfViewer from "apps/Library/components/pdf/PdfViewer";
-import {LibraryAssetViewPageQuery} from "__generated__/relay/LibraryAssetViewPageQuery.graphql";
+import {LibraryDocumentViewPageQuery} from "__generated__/relay/LibraryDocumentViewPageQuery.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
@@ -51,10 +51,10 @@ type Props = {
   assetId: string,
 }
 
-export default function LibraryAssetViewPage(props: Props) {
-  const data = useLazyLoadQuery<LibraryAssetViewPageQuery>(
+export default function LibraryDocumentViewPage(props: Props) {
+  const data = useLazyLoadQuery<LibraryDocumentViewPageQuery>(
     graphql`
-      query LibraryAssetViewPageQuery($id: ID!) {
+      query LibraryDocumentViewPageQuery($id: ID!) {
         document(id: $id) {
           __typename
           ... on SuccessfulDocumentResponse {

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<1f037cc79111fecb68f1a0dc5fced886>>
+ * @generated SignedSource<<63c001399fdd42f0ff5a1baeabf827fb>>
  * @lightSyntaxTransform
  */
 
@@ -20,14 +20,14 @@ export type useDocumentUploadConfirmMutation$data = {
     readonly __typename: "FailedConfirmDocumentUpload";
     readonly failedDocument: {
       readonly id: string;
-      readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+      readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentRow_document">;
     } | null | undefined;
     readonly userFacingErrorMessage: string;
   } | {
     readonly __typename: "SuccessfulConfirmDocumentUpload";
     readonly document: {
       readonly id: string;
-      readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+      readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentRow_document">;
     };
   } | {
     // This will never be '%other', but we need some
@@ -74,7 +74,7 @@ v4 = [
   {
     "args": null,
     "kind": "FragmentSpread",
-    "name": "LibraryAssetRow_asset"
+    "name": "LibraryDocumentRow_document"
   }
 ],
 v5 = {
@@ -243,16 +243,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "70e18d8275a197c084cb40b202600f1d",
+    "cacheID": "a52bbd70ede9afc052d13ed6bc6c29eb",
     "id": null,
     "metadata": {},
     "name": "useDocumentUploadConfirmMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentUploadConfirmMutation(\n  $input: ConfirmDocumentUploadInput!\n) {\n  confirmDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmDocumentUpload {\n      document {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmDocumentUpload {\n      userFacingErrorMessage\n      failedDocument {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadConfirmMutation(\n  $input: ConfirmDocumentUploadInput!\n) {\n  confirmDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmDocumentUpload {\n      document {\n        id\n        ...LibraryDocumentRow_document\n      }\n    }\n    ... on FailedConfirmDocumentUpload {\n      userFacingErrorMessage\n      failedDocument {\n        id\n        ...LibraryDocumentRow_document\n      }\n    }\n  }\n}\n\nfragment LibraryDocumentRow_document on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7b9725c76d26dee7c3878fa18db653c6";
+(node as any).hash = "90434523b918de82072dd3381f592f82";
 
 export default node;

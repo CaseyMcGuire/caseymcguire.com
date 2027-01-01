@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8a9683ccadc5999e8d8c49a3672db74b>>
+ * @generated SignedSource<<449d42900e6754158eae9a0a3c6bc39b>>
  * @lightSyntaxTransform
  */
 
@@ -9,16 +9,16 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type LibraryAssetListPaginationQuery$variables = {
+export type LibraryDocumentListPaginationQuery$variables = {
   after?: string | null | undefined;
   first?: number | null | undefined;
 };
-export type LibraryAssetListPaginationQuery$data = {
-  readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetList_query">;
+export type LibraryDocumentListPaginationQuery$data = {
+  readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentList_query">;
 };
-export type LibraryAssetListPaginationQuery = {
-  response: LibraryAssetListPaginationQuery$data;
-  variables: LibraryAssetListPaginationQuery$variables;
+export type LibraryDocumentListPaginationQuery = {
+  response: LibraryDocumentListPaginationQuery$data;
+  variables: LibraryDocumentListPaginationQuery$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -51,12 +51,12 @@ return {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
-    "name": "LibraryAssetListPaginationQuery",
+    "name": "LibraryDocumentListPaginationQuery",
     "selections": [
       {
         "args": (v1/*:: as any*/),
         "kind": "FragmentSpread",
-        "name": "LibraryAssetList_query"
+        "name": "LibraryDocumentList_query"
       }
     ],
     "type": "Query",
@@ -66,7 +66,7 @@ return {
   "operation": {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
-    "name": "LibraryAssetListPaginationQuery",
+    "name": "LibraryDocumentListPaginationQuery",
     "selections": [
       {
         "alias": null,
@@ -206,23 +206,23 @@ return {
         "args": (v1/*:: as any*/),
         "filters": null,
         "handle": "connection",
-        "key": "LibraryAssetList_documents",
+        "key": "LibraryDocumentList_documents",
         "kind": "LinkedHandle",
         "name": "documents"
       }
     ]
   },
   "params": {
-    "cacheID": "aeac01f17cd2d5a06a5bdb3f2e273a43",
+    "cacheID": "d027fb2b759da83483d24567195e4a64",
     "id": null,
     "metadata": {},
-    "name": "LibraryAssetListPaginationQuery",
+    "name": "LibraryDocumentListPaginationQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryAssetList_query_2HEEH6\n}\n\nfragment LibraryAssetList_query_2HEEH6 on Query {\n  documents(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryDocumentListPaginationQuery(\n  $after: String\n  $first: Int = 20\n) {\n  ...LibraryDocumentList_query_2HEEH6\n}\n\nfragment LibraryDocumentList_query_2HEEH6 on Query {\n  documents(first: $first, after: $after) {\n    edges {\n      node {\n        id\n        ...LibraryDocumentRow_document\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryDocumentRow_document on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "dc864d049f79684c40848e6f3f14e952";
+(node as any).hash = "afc9e0a65763d9e28609b9eab85705d2";
 
 export default node;

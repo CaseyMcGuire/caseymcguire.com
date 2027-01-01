@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import {LibraryAssetList_query$data} from "__generated__/relay/LibraryAssetList_query.graphql";
-import LibraryAssetRow from "apps/Library/components/LibraryAssetRow";
+import {LibraryDocumentList_query$data} from "__generated__/relay/LibraryDocumentList_query.graphql";
+import LibraryDocumentRow from "apps/Library/components/LibraryDocumentRow";
 
 const styles = stylex.create({
   table: {
@@ -25,11 +25,11 @@ const styles = stylex.create({
 });
 
 type Props = {
-  edges: LibraryAssetList_query$data['documents']['edges'],
+  edges: LibraryDocumentList_query$data['documents']['edges'],
   connectionId: string,
 }
 
-export default function LibraryAssetTable(props: Props) {
+export default function LibraryDocumentTable(props: Props) {
   if (props.edges.length === 0) {
     return <p sx={styles.empty}>Nothing has been uploaded yet.</p>
   }
@@ -47,7 +47,7 @@ export default function LibraryAssetTable(props: Props) {
       </thead>
       <tbody>
         {props.edges.map(edge => (
-          <LibraryAssetRow key={edge.node.id} asset={edge.node} connectionId={props.connectionId} />
+          <LibraryDocumentRow key={edge.node.id} document={edge.node} connectionId={props.connectionId} />
         ))}
       </tbody>
     </table>

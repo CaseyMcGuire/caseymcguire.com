@@ -2,9 +2,9 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
-import LibraryAssetEditForm from "apps/Library/components/LibraryAssetEditForm";
+import LibraryDocumentEditForm from "apps/Library/components/LibraryDocumentEditForm";
 import LibraryBackLink from "apps/Library/components/LibraryBackLink";
-import {LibraryAssetEditPageQuery} from "__generated__/relay/LibraryAssetEditPageQuery.graphql";
+import {LibraryDocumentEditPageQuery} from "__generated__/relay/LibraryDocumentEditPageQuery.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
@@ -32,10 +32,10 @@ type Props = {
   wasOpenedFromViewer: boolean,
 }
 
-export default function LibraryAssetEditPage(props: Props) {
-  const data = useLazyLoadQuery<LibraryAssetEditPageQuery>(
+export default function LibraryDocumentEditPage(props: Props) {
+  const data = useLazyLoadQuery<LibraryDocumentEditPageQuery>(
     graphql`
-      query LibraryAssetEditPageQuery($id: ID!) {
+      query LibraryDocumentEditPageQuery($id: ID!) {
         document(id: $id) {
           __typename
           ... on SuccessfulDocumentResponse {
@@ -67,7 +67,7 @@ export default function LibraryAssetEditPage(props: Props) {
 
           <h1 sx={styles.title}>Edit details</h1>
 
-          <LibraryAssetEditForm
+          <LibraryDocumentEditForm
             assetId={response.document.id}
             displayName={response.document.displayName}
             returnTo={returnTo}

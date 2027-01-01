@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<3d4e2fa0e22fba82ffa5868dd77051c4>>
+ * @generated SignedSource<<99ed4d8e31c2b113580963798fb763df>>
  * @lightSyntaxTransform
  */
 
@@ -9,24 +9,24 @@
 
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type LibraryAssetList_query$data = {
+export type LibraryDocumentList_query$data = {
   readonly documents: {
     readonly __id: string;
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly id: string;
-        readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+        readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentRow_document">;
       };
     }>;
   };
-  readonly " $fragmentType": "LibraryAssetList_query";
+  readonly " $fragmentType": "LibraryDocumentList_query";
 };
-export type LibraryAssetList_query$key = {
-  readonly " $data"?: LibraryAssetList_query$data;
-  readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetList_query">;
+export type LibraryDocumentList_query$key = {
+  readonly " $data"?: LibraryDocumentList_query$data;
+  readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentList_query">;
 };
 
-import LibraryAssetListPaginationQuery_graphql from './LibraryAssetListPaginationQuery.graphql';
+import LibraryDocumentListPaginationQuery_graphql from './LibraryDocumentListPaginationQuery.graphql';
 
 const node: ReaderFragment = (function(){
 var v0 = [
@@ -65,17 +65,17 @@ return {
         "path": (v0/*:: as any*/)
       },
       "fragmentPathInResult": [],
-      "operation": LibraryAssetListPaginationQuery_graphql
+      "operation": LibraryDocumentListPaginationQuery_graphql
     }
   },
-  "name": "LibraryAssetList_query",
+  "name": "LibraryDocumentList_query",
   "selections": [
     {
       "alias": "documents",
       "args": null,
       "concreteType": "DocumentConnection",
       "kind": "LinkedField",
-      "name": "__LibraryAssetList_documents_connection",
+      "name": "__LibraryDocumentList_documents_connection",
       "plural": false,
       "selections": [
         {
@@ -104,7 +104,7 @@ return {
                 {
                   "args": null,
                   "kind": "FragmentSpread",
-                  "name": "LibraryAssetRow_asset"
+                  "name": "LibraryDocumentRow_document"
                 },
                 {
                   "alias": null,
@@ -172,6 +172,6 @@ return {
 };
 })();
 
-(node as any).hash = "dc864d049f79684c40848e6f3f14e952";
+(node as any).hash = "afc9e0a65763d9e28609b9eab85705d2";
 
 export default node;

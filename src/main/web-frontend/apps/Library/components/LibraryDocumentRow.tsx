@@ -2,10 +2,10 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {SpaLink} from "@spa-kit/react-router";
 import {graphql, useFragment} from "react-relay";
-import LibraryDeleteAssetButton from "apps/Library/components/LibraryDeleteAssetButton";
+import LibraryDeleteDocumentButton from "apps/Library/components/LibraryDeleteDocumentButton";
 import {getFailureReasonLabel} from "apps/Library/components/getFailureReasonLabel";
 import {useDeleteDocument} from "apps/Library/components/useDeleteDocument";
-import {AssetStatus, LibraryAssetRow_asset$key} from "__generated__/relay/LibraryAssetRow_asset.graphql";
+import {AssetStatus, LibraryDocumentRow_document$key} from "__generated__/relay/LibraryDocumentRow_document.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
 const styles = stylex.create({
@@ -36,14 +36,14 @@ const styles = stylex.create({
 });
 
 type Props = {
-  asset: LibraryAssetRow_asset$key,
+  document: LibraryDocumentRow_document$key,
   connectionId: string,
 }
 
-export default function LibraryAssetRow(props: Props) {
-  const asset = useFragment(
+export default function LibraryDocumentRow(props: Props) {
+  const document = useFragment(
     graphql`
-      fragment LibraryAssetRow_asset on Document {
+      fragment LibraryDocumentRow_document on Document {
         id
         displayName
         status
@@ -53,7 +53,7 @@ export default function LibraryAssetRow(props: Props) {
         createdAt
       }
     `,
-    props.asset
+    props.document
   )
 
   const {deleteDocument, isDeleting} = useDeleteDocument(props.connectionId)
@@ -61,24 +61,24 @@ export default function LibraryAssetRow(props: Props) {
   return (
     <tr>
       <td sx={[styles.cell, styles.name]}>
-        <SpaLink to={LibraryRoutes.ViewAsset({assetId: asset.id})}>{asset.displayName}</SpaLink>
+        <SpaLink to={LibraryRoutes.ViewAsset({assetId: document.id})}>{document.displayName}</SpaLink>
       </td>
-      <td sx={[styles.cell, hasFailed(asset.status) && styles.failed]}>
-        {getStatusLabel(asset.status, asset.hasSearchableText)}
-        {asset.failureReason != null && `: ${getFailureReasonLabel(asset.failureReason)}`}
+      <td sx={[styles.cell, hasFailed(document.status) && styles.failed]}>
+        {getStatusLabel(document.status, document.hasSearchableText)}
+        {document.failureReason != null && `: ${getFailureReasonLabel(document.failureReason)}`}
       </td>
-      <td sx={styles.cell}>{asset.formattedSize ?? "—"}</td>
-      <td sx={styles.cell}>{formatUploadTime(asset.createdAt)}</td>
+      <td sx={styles.cell}>{document.formattedSize ?? "—"}</td>
+      <td sx={styles.cell}>{formatUploadTime(document.createdAt)}</td>
       <td sx={styles.cell}>
         <div sx={styles.actions}>
-          <SpaLink to={LibraryRoutes.EditAsset({assetId: asset.id})} {...stylex.props(styles.editLink)}>
+          <SpaLink to={LibraryRoutes.EditAsset({assetId: document.id})} {...stylex.props(styles.editLink)}>
             Edit
           </SpaLink>
 
-          <LibraryDeleteAssetButton
-            displayName={asset.displayName}
+          <LibraryDeleteDocumentButton
+            displayName={document.displayName}
             isDeleting={isDeleting}
-            onDelete={() => deleteDocument(asset.id)}
+            onDelete={() => deleteDocument(document.id)}
           />
         </div>
       </td>

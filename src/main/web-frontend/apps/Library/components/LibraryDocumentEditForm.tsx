@@ -69,17 +69,17 @@ type Props = {
   returnTo: RouteTarget,
 }
 
-export default function LibraryAssetEditForm(props: Props) {
+export default function LibraryDocumentEditForm(props: Props) {
   const form = useDocumentEditForm(props.assetId, props.displayName, props.returnTo)
   const canSave = form.hasChanges && !form.isSaving
 
   return (
     <form sx={styles.form} onSubmit={form.save}>
       <div sx={styles.field}>
-        <label sx={styles.label} htmlFor="asset-display-name">Name</label>
+        <label sx={styles.label} htmlFor="document-display-name">Name</label>
 
         <input
-          id="asset-display-name"
+          id="document-display-name"
           sx={[styles.input, form.displayNameError != null && styles.invalidInput]}
           {...form.register('displayName')}
         />

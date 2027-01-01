@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ddf21e64c7f5f7e4539485bfd7a9e633>>
+ * @generated SignedSource<<7c02c665d08bb6b8e5f005333a89ed2d>>
  * @lightSyntaxTransform
  */
 
@@ -8,10 +8,10 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type LibraryAssetEditPageQuery$variables = {
+export type LibraryDocumentEditPageQuery$variables = {
   id: string;
 };
-export type LibraryAssetEditPageQuery$data = {
+export type LibraryDocumentEditPageQuery$data = {
   readonly document: {
     readonly __typename: "DocumentNotFoundResponse";
     readonly userFacingErrorMessage: string;
@@ -27,9 +27,9 @@ export type LibraryAssetEditPageQuery$data = {
     readonly __typename: "%other";
   };
 };
-export type LibraryAssetEditPageQuery = {
-  response: LibraryAssetEditPageQuery$data;
-  variables: LibraryAssetEditPageQuery$variables;
+export type LibraryDocumentEditPageQuery = {
+  response: LibraryDocumentEditPageQuery$data;
+  variables: LibraryDocumentEditPageQuery$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -117,7 +117,7 @@ return {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
-    "name": "LibraryAssetEditPageQuery",
+    "name": "LibraryDocumentEditPageQuery",
     "selections": (v1/*:: as any*/),
     "type": "Query",
     "abstractKey": null
@@ -126,20 +126,20 @@ return {
   "operation": {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
-    "name": "LibraryAssetEditPageQuery",
+    "name": "LibraryDocumentEditPageQuery",
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "bdd3a2c4f2e9fa3e9e634b11e2fb5daa",
+    "cacheID": "0e53e28d43b6cce209281e9ec51b5b17",
     "id": null,
     "metadata": {},
-    "name": "LibraryAssetEditPageQuery",
+    "name": "LibraryDocumentEditPageQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetEditPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "query LibraryDocumentEditPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "ead5c9c2799e7e1ea4cecce89c2bef42";
+(node as any).hash = "c1ad4d2f79e0a3ae1844280de7c51466";
 
 export default node;

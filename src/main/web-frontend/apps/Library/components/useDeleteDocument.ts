@@ -3,12 +3,12 @@ import {useDeleteDocumentMutation} from "__generated__/relay/useDeleteDocumentMu
 
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
-type AssetDeletion = {
+type DocumentDeletion = {
   deleteDocument: (assetId: string) => void,
   isDeleting: boolean,
 }
 
-export function useDeleteDocument(connectionId: string): AssetDeletion {
+export function useDeleteDocument(connectionId: string): DocumentDeletion {
   const [commitDeleteDocument, isDeleting] = useMutation<useDeleteDocumentMutation>(
     graphql`
       mutation useDeleteDocumentMutation($input: DeleteDocumentInput!, $connections: [ID!]!) {

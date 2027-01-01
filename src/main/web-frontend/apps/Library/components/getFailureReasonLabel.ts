@@ -1,4 +1,4 @@
-import {AssetFailureReason} from "__generated__/relay/LibraryAssetRow_asset.graphql";
+import {AssetFailureReason} from "__generated__/relay/LibraryDocumentRow_document.graphql";
 
 export function getFailureReasonLabel(reason: AssetFailureReason): string {
   switch (reason) {

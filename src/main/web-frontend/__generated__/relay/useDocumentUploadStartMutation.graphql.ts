@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<13953dd43381d5973eb519d5d75d23d0>>
+ * @generated SignedSource<<3eced57f0c648883d61d2da6f247cf55>>
  * @lightSyntaxTransform
  */
 
@@ -26,7 +26,7 @@ export type useDocumentUploadStartMutation$data = {
       readonly cursor: string;
       readonly node: {
         readonly id: string;
-        readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
+        readonly " $fragmentSpreads": FragmentRefs<"LibraryDocumentRow_document">;
       };
     };
     readonly uploadUrl: string;
@@ -145,7 +145,7 @@ return {
                       {
                         "args": null,
                         "kind": "FragmentSpread",
-                        "name": "LibraryAssetRow_asset"
+                        "name": "LibraryDocumentRow_document"
                       }
                     ],
                     "storageKey": null
@@ -280,16 +280,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a1609185f8398ebaed77d20135574358",
+    "cacheID": "4cb1f2eec9088089f821d47c36b90697",
     "id": null,
     "metadata": {},
     "name": "useDocumentUploadStartMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentUploadStartMutation(\n  $input: StartDocumentUploadInput!\n) {\n  startDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartDocumentUpload {\n      uploadUrl\n      documentEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartDocumentUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadStartMutation(\n  $input: StartDocumentUploadInput!\n) {\n  startDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartDocumentUpload {\n      uploadUrl\n      documentEdge {\n        cursor\n        node {\n          id\n          ...LibraryDocumentRow_document\n        }\n      }\n    }\n    ... on FailedStartDocumentUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryDocumentRow_document on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "4a7ae35e7598901fdc4b0a31bc7dd3ba";
+(node as any).hash = "51cd5c6c35f48bb820ca5ec6365e6c84";
 
 export default node;
