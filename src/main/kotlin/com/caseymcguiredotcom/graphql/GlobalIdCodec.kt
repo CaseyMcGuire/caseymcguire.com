@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component
 import java.util.Base64
 import kotlin.reflect.KClass
 
-// Encodes and decodes global ids: the Base64 form of a type name and a database id, such as "GqlWikiPage:12".
+/** Encodes and decodes global ids: the Base64 form of a type name and a database id, such as "GqlWikiPage:12". */
 @Component
 class GlobalIdCodec {
   fun encode(type: KClass<*>, id: Int): String {
@@ -18,12 +18,12 @@ class GlobalIdCodec {
     return Base64.getEncoder().encodeToString("$typeName:$id".toByteArray())
   }
 
-  // Null when the string is not a global id of the given type.
+  /** Null when the string is not a global id of the given type. */
   fun decodeOrNull(globalId: String, type: KClass<*>): Int? {
     return findIdOfType(globalId, type)?.toIntOrNull()
   }
 
-  // Null when the string is not a global id of the given type.
+  /** Null when the string is not a global id of the given type. */
   fun decodeLongOrNull(globalId: String, type: KClass<*>): Long? {
     return findIdOfType(globalId, type)?.toLongOrNull()
   }
@@ -33,7 +33,7 @@ class GlobalIdCodec {
       ?: throw IllegalArgumentException("Invalid Global ID for ${type.simpleName}: $globalId")
   }
 
-  // Null when the string is not a global id of any type.
+  /** Null when the string is not a global id of any type. */
   fun parseOrNull(globalId: String): GlobalId? {
     val parts = decodeBase64OrNull(globalId)?.split(":")
 

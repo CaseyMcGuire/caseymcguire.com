@@ -42,8 +42,10 @@ class AssetSearchService(
     }
   }
 
-  // Not filtered by owner: every viewer who can search today can load every asset. If the Library opens
-  // to other users, filter by owner here, because a chunk the viewer cannot load fails the whole search.
+  /**
+   * Not filtered by owner: every viewer who can search today can load every asset. If the Library opens
+   * to other users, filter by owner here, because a chunk the viewer cannot load fails the whole search.
+   */
   private fun fetchNearestChunks(
     queryEmbedding: FloatArray,
     limit: Int,

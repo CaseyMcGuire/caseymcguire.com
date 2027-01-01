@@ -13,7 +13,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-// Fails uploads that were started but never confirmed, and deletes any file they left in storage.
+/** Fails uploads that were started but never confirmed, and deletes any file they left in storage. */
 @Component
 class AbandonedUploadCleanup(
   private val entClient: EntClient,

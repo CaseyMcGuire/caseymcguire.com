@@ -5,10 +5,12 @@ object LexoRank {
   private const val MAX_CHAR = 'z'
   private const val FIRST_CHAR = 'n'
 
-  // A rank that sorts after `previous` and before `next`, or null when there is no room between them.
-  // Insert between "n" and "p" -> "o"
-  // Insert between "n" and "o" -> "nn"
-  // No rank this function returns ends in "a", so there is always room before it.
+  /**
+   * A rank that sorts after `previous` and before `next`, or null when there is no room between them.
+   * Insert between "n" and "p" -> "o"
+   * Insert between "n" and "o" -> "nn"
+   * No rank this function returns ends in "a", so there is always room before it.
+   */
   fun calculateMiddle(previous: String?, next: String?): String? {
     val middle = buildMiddle(previous.orEmpty(), next)
 
@@ -18,7 +20,7 @@ object LexoRank {
     return middle.takeIf { it.isNotEmpty() && sortsAfterPrevious && sortsBeforeNext }
   }
 
-  // Simplest use case: just put it at the end of the list
+  /** Simplest use case: just put it at the end of the list */
   fun calculateNext(last: String?): String {
     if (last == null) return FIRST_CHAR.toString()
 

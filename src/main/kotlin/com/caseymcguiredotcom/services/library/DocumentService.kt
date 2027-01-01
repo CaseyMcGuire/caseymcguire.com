@@ -17,8 +17,10 @@ import entkt.runtime.result.TransactionResult
 import entkt.runtime.result.visibleOrNull
 import org.springframework.stereotype.Service
 
-// A document is an asset that has document metadata. Every asset this service returns has its
-// metadata loaded, so getLoadedMetadata can be called on it.
+/**
+ * A document is an asset that has document metadata. Every asset this service returns has its
+ * metadata loaded, so getLoadedMetadata can be called on it.
+ */
 @Service
 class DocumentService(
   private val entClient: EntClient,
@@ -174,7 +176,7 @@ class DocumentService(
       .getOrThrow()
   }
 
-  // Loads every chunk of the asset and matches in Kotlin, because entkt can only match text with its case.
+  /** Loads every chunk of the asset and matches in Kotlin, because entkt can only match text with its case. */
   fun fetchChunksContaining(assetId: Long, text: String): List<AssetChunk> {
     return entClient.assetChunks.indexes
       .assetId(assetId)
@@ -186,7 +188,7 @@ class DocumentService(
       .filter { it.content.contains(text, ignoreCase = true) }
   }
 
-  // Loads a chunk only to learn that one exists, because entkt has no existence query yet.
+  /** Loads a chunk only to learn that one exists, because entkt has no existence query yet. */
   fun hasSearchableText(assetId: Long): Boolean {
     val anyChunk = entClient.assetChunks
       .query {

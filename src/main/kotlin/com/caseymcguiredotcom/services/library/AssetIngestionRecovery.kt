@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.util.concurrent.TimeUnit
 
-// Requeues assets whose ingestion never started or was cut short by its worker stopping.
+/** Requeues assets whose ingestion never started or was cut short by its worker stopping. */
 @Component
 class AssetIngestionRecovery(
   private val entClient: EntClient,
@@ -31,8 +31,10 @@ class AssetIngestionRecovery(
     queueUploadedAssets()
   }
 
-  // A worker keeps its asset's row locked for as long as it is ingesting it, so an ingesting asset
-  // whose row can be locked here has no worker.
+  /**
+   * A worker keeps its asset's row locked for as long as it is ingesting it, so an ingesting asset
+   * whose row can be locked here has no worker.
+   */
   fun resetIngestionsWithoutAWorker() {
     entClient
       .withTransaction { tx ->

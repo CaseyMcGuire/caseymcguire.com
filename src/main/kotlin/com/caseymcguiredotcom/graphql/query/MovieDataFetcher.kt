@@ -11,7 +11,7 @@ import com.netflix.graphql.dgs.DgsQuery
 @DgsComponent
 class MovieDataFetcher(val movieService: MovieService) {
 
-  // we need to create a dummy object here to hook up with the schema. Actual field retrieval is define below
+  /** we need to create a dummy object here to hook up with the schema. Actual field retrieval is define below */
   @DgsQuery
   fun movieApi(): MovieApi {
     return MovieApi()

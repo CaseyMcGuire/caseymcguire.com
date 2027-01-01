@@ -216,7 +216,7 @@ class WikiWriteTools(
     return toItemSummary(folder)
   }
 
-  // The top level of a wiki is its root folder, which get_wiki_tree does not list.
+  /** The top level of a wiki is its root folder, which get_wiki_tree does not list. */
   private fun fetchDestinationFolder(wikiId: Int, destinationFolderId: String?): WikiFolder {
     if (destinationFolderId == null) {
       return wikiService.getRootFolderByWikiId(wikiId)

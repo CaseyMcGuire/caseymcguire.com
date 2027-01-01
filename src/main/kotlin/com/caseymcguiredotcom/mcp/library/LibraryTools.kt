@@ -251,8 +251,10 @@ class LibraryTools(
     )
   }
 
-  // Returns the first place the text appears in a passage, with up to 80 characters either side of it,
-  // so the caller can tell a real heading from a mention without being sent the whole passage.
+  /**
+   * Returns the first place the text appears in a passage, with up to 80 characters either side of it,
+   * so the caller can tell a real heading from a mention without being sent the whole passage.
+   */
   private fun buildExcerptAround(content: String, text: String): String {
     val matchStart = content.indexOf(text, ignoreCase = true)
     val excerptStart = (matchStart - CHARACTERS_AROUND_A_MATCH).coerceAtLeast(0)

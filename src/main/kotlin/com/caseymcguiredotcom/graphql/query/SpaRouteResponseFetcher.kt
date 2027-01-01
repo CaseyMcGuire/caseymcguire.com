@@ -54,7 +54,7 @@ class SpaRouteResponseFetcher(
       .orEmpty()
   }
 
-  // Retain the existing GraphQL response contract; spa-kit uses the semantic REST endpoint.
+  /** Retain the existing GraphQL response contract; spa-kit uses the semantic REST endpoint. */
   private fun RouteResult.toGraphqlType(): SpaRouteHttpResponse {
     return when (this) {
       RouteResult.Allowed -> SpaRouteHttpResponse(statusCode = 200)

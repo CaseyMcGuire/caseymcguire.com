@@ -16,7 +16,7 @@ class SignInFailureHandler(
 ) : AuthenticationFailureHandler {
 
   companion object {
-    // Match the LoginError union in LoginPage.tsx — keep these codes in sync.
+    /** Match the LoginError union in LoginPage.tsx — keep these codes in sync. */
     private const val INVALID_CREDENTIALS_URL = "/login?error=invalid_credentials"
   }
 

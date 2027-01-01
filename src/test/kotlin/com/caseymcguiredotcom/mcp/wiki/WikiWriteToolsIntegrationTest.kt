@@ -488,7 +488,7 @@ class WikiWriteToolsIntegrationTest @Autowired constructor(
     return folderNode.path("children").values().map { it.path("name").asString() }
   }
 
-  // The wiki's top-level items, in the order get_wiki_tree lists them.
+  /** The wiki's top-level items, in the order get_wiki_tree lists them. */
   private fun fetchTopLevelNodes(wikiId: Int): List<JsonNode> {
     return mcp.callTool("get_wiki_tree", mapOf("wikiId" to globalIdCodec.encode(GqlWiki::class, wikiId)))
       .path("children")

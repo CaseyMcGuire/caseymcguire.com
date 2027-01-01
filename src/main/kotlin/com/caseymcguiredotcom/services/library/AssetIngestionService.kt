@@ -90,8 +90,10 @@ class AssetIngestionService(
       .getOrThrow()
   }
 
-  // The lock is held until the transaction ends, which is how AssetIngestionRecovery tells an asset
-  // that is being ingested from one whose worker has died.
+  /**
+   * The lock is held until the transaction ends, which is how AssetIngestionRecovery tells an asset
+   * that is being ingested from one whose worker has died.
+   */
   private fun TransactionScope.lockIngestingAsset(tx: EntTransactionClient, asset: Asset): Asset? {
     return tx.assets
       .query {

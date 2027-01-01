@@ -341,7 +341,7 @@ class WikiFetcher(
 
 data class WikiGlobalId(val type: WikiNodeType, val id: Int) {
   companion object {
-    // Null when the global id is not a page's or a folder's.
+    /** Null when the global id is not a page's or a folder's. */
     fun fromGlobalIdOrNull(globalId: GlobalId): WikiGlobalId? {
       val id = globalId.id.toIntOrNull()
         ?: return null
