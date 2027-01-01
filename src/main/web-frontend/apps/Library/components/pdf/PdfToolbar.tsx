@@ -70,9 +70,8 @@ export default function PdfToolbar(props: Props) {
           key={props.currentPage}
           id="pdf-page"
           name="page"
-          type="number"
-          min={1}
-          max={props.pageCount}
+          type="text"
+          inputMode="numeric"
           defaultValue={props.currentPage}
           sx={styles.pageInput}
         />
