@@ -1,11 +1,14 @@
 package com.caseymcguiredotcom.mcp.library
 
 import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.mcp.McpToolException
 import com.caseymcguiredotcom.mcp.library.results.LibraryAssetListToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryAssetTableOfContentsToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibraryAssetPassagesToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibraryAssetSummaryToolResult
+import com.caseymcguiredotcom.mcp.library.results.LibraryTableOfContentsEntryToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibraryPassageToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibrarySearchMatchToolResult
 import com.caseymcguiredotcom.mcp.library.results.LibrarySearchToolResult
@@ -116,28 +119,51 @@ class LibraryTools(
     name = "read_library_asset",
     description = "Read a library document's text as a run of consecutive passages, in reading order. " +
       "Each passage repeats the last few words of the one before it. Start at position 0 to read from the " +
-      "beginning, or at a position from search_library to read on from a match. " +
-      "To read or summarize one chapter or section, first call find_text_in_library_asset with its heading " +
-      "and with the next heading, then read from the first position up to the second. " +
+      "beginning, at a position from search_library to read on from a match, or at a page with fromPage. " +
+      "To read or summarize one chapter or section, call get_library_asset_table_of_contents, read from " +
+      "that entry's page with fromPage, and stop at the page the next entry starts on; each passage says " +
+      "which page it is on. When the document has no table of contents, find the headings with " +
+      "find_text_in_library_asset. " +
       "When nextFromPosition is not null there is more: call again with fromPosition set to it.",
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
   fun readLibraryAsset(
     @McpToolParam(description = "The document's id, from search_library or list_library_assets.") assetId: String,
-    @McpToolParam(required = false, description = "The position of the first passage to return. Defaults to 0.")
+    @McpToolParam(
+      required = false,
+      description = "The position of the first passage to return. Defaults to 0. Not allowed with fromPage.",
+    )
     fromPosition: Int?,
+    @McpToolParam(
+      required = false,
+      description = "Start at the first passage on this page, counting from 1, or on the next page that " +
+        "has text. Not allowed with fromPosition.",
+    )
+    fromPage: Int?,
     @McpToolParam(required = false, description = "How many passages to return, from 1 to 50. Defaults to 10.")
     count: Int?,
   ): LibraryAssetPassagesToolResult {
-    val firstPosition = fromPosition ?: 0
+    if (fromPosition != null && fromPage != null) {
+      throw McpToolException("Give fromPosition or fromPage, not both")
+    }
+
     val passageCount = count ?: DEFAULT_PASSAGES_PER_READ
-    requireInRange("fromPosition", firstPosition, 0..Int.MAX_VALUE)
     requireInRange("count", passageCount, 1..MAX_PASSAGES_PER_READ)
 
     val asset = documentService.findDocument(decodeAssetId(assetId))
       ?: throw McpToolException("Asset $assetId not found")
 
-    val chunks = documentService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
+    val chunks = if (fromPage != null) {
+      requireInRange("fromPage", fromPage, 1..Int.MAX_VALUE)
+
+      documentService.fetchChunksFromPage(asset.id, fromPage = fromPage, limit = passageCount + 1)
+    } else {
+      val firstPosition = fromPosition ?: 0
+      requireInRange("fromPosition", firstPosition, 0..Int.MAX_VALUE)
+
+      documentService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
+    }
+
     val page = chunks.take(passageCount)
     val hasMore = chunks.size > passageCount
 
@@ -154,12 +180,13 @@ class LibraryTools(
   @McpTool(
     name = "find_text_in_library_asset",
     description = "Find the passages of one library document that contain an exact piece of text, ignoring " +
-      "capitals. Use it to find where a chapter or section is: look for its heading to find where it starts " +
-      "and for the next heading to find where it ends, then call read_library_asset from the first position. " +
+      "capitals. To find a chapter or section, call get_library_asset_table_of_contents first; use this " +
+      "when that returns no entries. Then look for the chapter's heading to find where it starts and for " +
+      "the next heading to find where it ends, and call read_library_asset from the first position. " +
       "Look for the words the document prints: many books head a chapter with its title alone, so when " +
-      "you only have a chapter's number, first read the table of contents with read_library_asset from " +
+      "you only have a chapter's number, first read the book's opening pages with read_library_asset from " +
       "position 0 to learn its title and the next chapter's. " +
-      "A heading usually also appears in the table of contents, so expect more than one match. Returns up to " +
+      "A heading usually also appears on the book's contents page, so expect more than one match. Returns up to " +
       "25 matches in reading order, each with its position, page number and the text around the match; " +
       "totalMatches says how many there are in all.",
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
@@ -189,6 +216,38 @@ class LibraryTools(
         )
       },
       totalMatches = matchingChunks.size,
+    )
+  }
+
+  @McpTool(
+    name = "get_library_asset_table_of_contents",
+    description = "Get the table of contents of one library document: its parts, chapters and sections, nested " +
+      "as the document nests them, each with its title and the page it starts on. Call this first when " +
+      "asked about a chapter or section, for example to summarize one. To read an entry, call " +
+      "read_library_asset with fromPage set to its pageNumber, and stop at the page the next entry starts " +
+      "on. An entry runs until the next entry at its own level or above, so it includes its children. " +
+      "pageNumber is missing for an entry that points at no page. entries is empty when the document has " +
+      "no table of contents; then look for headings with find_text_in_library_asset.",
+    annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+  )
+  fun getLibraryAssetTableOfContents(
+    @McpToolParam(description = "The document's id, from search_library or list_library_assets.") assetId: String,
+  ): LibraryAssetTableOfContentsToolResult {
+    val asset = documentService.findDocument(decodeAssetId(assetId))
+      ?: throw McpToolException("Asset $assetId not found")
+
+    return LibraryAssetTableOfContentsToolResult(
+      assetId = encodeAssetId(asset),
+      assetName = asset.getLoadedMetadata().displayName,
+      entries = asset.getLoadedMetadata().tableOfContents.orEmpty().map { toTableOfContentsEntryResult(it) },
+    )
+  }
+
+  private fun toTableOfContentsEntryResult(entry: TableOfContentsEntry): LibraryTableOfContentsEntryToolResult {
+    return LibraryTableOfContentsEntryToolResult(
+      title = entry.title,
+      pageNumber = entry.pageNumber,
+      children = entry.children.map { toTableOfContentsEntryResult(it) },
     )
   }
 

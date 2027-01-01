@@ -6,6 +6,7 @@ import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.DocumentMetadata
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import entkt.postgres.vector.PgVector
 import com.caseymcguiredotcom.ent.schema.AssetChunk as SchemaAssetChunk
@@ -57,6 +58,18 @@ class TestAssets(
     return entClient.documentMetadata.indexes
       .assetId(asset.id)
       .find(setupContext)
+      .getOrThrow()
+  }
+
+  fun saveTableOfContents(asset: Asset, tableOfContents: List<TableOfContentsEntry>) {
+    val metadata = findMetadataOf(asset)
+      ?: error("Asset ${asset.id} has no document metadata")
+
+    entClient.documentMetadata
+      .update(metadata.id) {
+        this.tableOfContents = tableOfContents
+      }
+      .save(setupContext)
       .getOrThrow()
   }
 

@@ -6,6 +6,7 @@ import com.caseymcguiredotcom.ent.AssetChunkCreateDraft
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.EntTransactionClient
 import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import entkt.postgres.vector.PgVector
 import entkt.runtime.privacy.ViewerContext
 import entkt.runtime.result.TransactionScope
@@ -19,11 +20,17 @@ class AssetIngestionService(
   private val objectStorageService: ObjectStorageService,
   private val pdfTextExtractor: PdfTextExtractor,
   private val pdfChunker: PdfChunker,
+  private val pdfOutlineExtractor: PdfOutlineExtractor,
   private val embeddingService: EmbeddingService,
 ) {
   private data class EmbeddedChunk(
     val chunk: TextChunk,
     val embedding: FloatArray,
+  )
+
+  private data class FileContents(
+    val chunks: List<TextChunk>,
+    val tableOfContents: List<TableOfContentsEntry>,
   )
 
   private val log = LoggerFactory.getLogger(AssetIngestionService::class.java)
@@ -40,8 +47,10 @@ class AssetIngestionService(
         lockIngestingAsset(tx, asset)
           ?: return@withTransaction
 
-        val embeddedChunks = try {
-          embedChunks(extractChunks(asset))
+        val [embeddedChunks, tableOfContents] = try {
+          val fileContents = readFile(asset)
+
+          Pair(embedChunks(fileContents.chunks), fileContents.tableOfContents)
         } catch (e: Exception) {
           log.error("Asset {} could not be ingested", asset.id, e)
 
@@ -49,6 +58,7 @@ class AssetIngestionService(
           return@withTransaction
         }
 
+        saveTableOfContents(tx, asset, tableOfContents)
         saveChunksAndMarkIngested(tx, asset, embeddedChunks)
 
         log.info("Asset {} was ingested as {} chunks", asset.id, embeddedChunks.size)
@@ -94,13 +104,16 @@ class AssetIngestionService(
       .orRollback()
   }
 
-  private fun extractChunks(asset: Asset): List<TextChunk> {
+  private fun readFile(asset: Asset): FileContents {
     val pdfFile = Files.createTempFile("asset-${asset.id}-", ".pdf")
 
     try {
       objectStorageService.downloadObject(asset.storageBucket, asset.storageKey, pdfFile)
 
-      return pdfChunker.splitIntoChunks(pdfTextExtractor.extractPages(pdfFile))
+      return FileContents(
+        chunks = pdfChunker.splitIntoChunks(pdfTextExtractor.extractPages(pdfFile)),
+        tableOfContents = pdfOutlineExtractor.extractOutline(pdfFile),
+      )
     } finally {
       Files.deleteIfExists(pdfFile)
     }
@@ -110,6 +123,25 @@ class AssetIngestionService(
     val embeddings = embeddingService.fetchEmbeddings(chunks.map { it.content })
 
     return chunks.zip(embeddings) { chunk, embedding -> EmbeddedChunk(chunk, embedding) }
+  }
+
+  private fun TransactionScope.saveTableOfContents(
+    tx: EntTransactionClient,
+    asset: Asset,
+    tableOfContents: List<TableOfContentsEntry>,
+  ) {
+    val metadata = tx.documentMetadata.indexes
+      .assetId(asset.id)
+      .find(ingestionContext)
+      .orRollback()
+      ?: error("Asset ${asset.id} has no document metadata")
+
+    tx.documentMetadata
+      .update(metadata.id) {
+        this.tableOfContents = tableOfContents
+      }
+      .save(ingestionContext)
+      .orRollback()
   }
 
   private fun TransactionScope.saveChunksAndMarkIngested(

@@ -20,4 +20,8 @@ class DocumentMetadata : EntSchema(
 
   val displayName by string("display_name")
     .comment("The name shown for the document. It starts as the uploaded file's name and can be changed.")
+
+  val tableOfContents by json<List<TableOfContentsEntry>>("table_of_contents")
+    .nullable()
+    .comment("The document's table of contents, in reading order. Null until the file has been read for one; empty when it has none.")
 }

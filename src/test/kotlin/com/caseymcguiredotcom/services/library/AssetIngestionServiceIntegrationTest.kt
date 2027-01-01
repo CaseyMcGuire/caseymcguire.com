@@ -5,9 +5,11 @@ import com.caseymcguiredotcom.FakeEmbeddingModel
 import com.caseymcguiredotcom.FakeObjectStorageService
 import com.caseymcguiredotcom.TestAssets
 import com.caseymcguiredotcom.TestPdfs
+import com.caseymcguiredotcom.TestPdfs.PdfBookmark
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.ent.schema.Role
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -65,6 +67,53 @@ class AssetIngestionServiceIntegrationTest @Autowired constructor(
 
     assertThat(testAssets.findAsset(asset)?.status).isEqualTo(AssetStatus.INGESTED)
     assertThat(testAssets.fetchChunksOf(asset)).isEmpty()
+  }
+
+  @Test
+  fun `ingesting a PDF with an outline saves it as the document's table of contents`() {
+    val asset = createUploadedAsset(
+      textOfEachPage = listOf("Cover", "One", "One point one", "Two"),
+      outline = listOf(
+        PdfBookmark("Chapter 1", page = 2, children = listOf(PdfBookmark("Section 1.1", page = 3))),
+        PdfBookmark("Chapter 2", page = 4),
+      ),
+    )
+
+    assetIngestionService.ingest(asset.id)
+
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).containsExactly(
+      TableOfContentsEntry(
+        title = "Chapter 1",
+        pageNumber = 2,
+        children = listOf(TableOfContentsEntry(title = "Section 1.1", pageNumber = 3, children = emptyList())),
+      ),
+      TableOfContentsEntry(title = "Chapter 2", pageNumber = 4, children = emptyList()),
+    )
+  }
+
+  @Test
+  fun `ingesting a PDF without an outline saves an empty table of contents`() {
+    val asset = createUploadedAsset(textOfEachPage = listOf("The first page"))
+
+    assetIngestionService.ingest(asset.id)
+
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).isEmpty()
+  }
+
+  @Test
+  fun `a document has no table of contents before it is ingested`() {
+    val asset = createUploadedAsset(textOfEachPage = listOf("The first page"))
+
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).isNull()
+  }
+
+  @Test
+  fun `a failed ingestion saves no table of contents`() {
+    val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = Role.ADMIN), AssetStatus.UPLOADED)
+
+    assetIngestionService.ingest(asset.id)
+
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).isNull()
   }
 
   @Test
@@ -142,9 +191,9 @@ class AssetIngestionServiceIntegrationTest @Autowired constructor(
     assetIngestionService.ingest(-1)
   }
 
-  private fun createUploadedAsset(textOfEachPage: List<String>): Asset {
+  private fun createUploadedAsset(textOfEachPage: List<String>, outline: List<PdfBookmark> = emptyList()): Asset {
     val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = Role.ADMIN), AssetStatus.UPLOADED)
-    fakeObjectStorageService.storeContent(asset.storageKey, TestPdfs.buildPdf(textOfEachPage))
+    fakeObjectStorageService.storeContent(asset.storageKey, TestPdfs.buildPdf(textOfEachPage, outline))
 
     return asset
   }

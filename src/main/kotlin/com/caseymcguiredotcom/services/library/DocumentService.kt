@@ -150,6 +150,18 @@ class DocumentService(
       .getOrThrow()
   }
 
+  fun fetchChunksFromPage(assetId: Long, fromPage: Int, limit: Int): List<AssetChunk> {
+    return entClient.assetChunks.indexes
+      .assetId(assetId)
+      .query {
+        where(AssetChunk.pageNumber gte fromPage)
+        orderBy(AssetChunk.position.asc())
+        limit(limit)
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
   // Loads every chunk of the asset and matches in Kotlin, because entkt can only match text with its case.
   fun fetchChunksContaining(assetId: Long, text: String): List<AssetChunk> {
     return entClient.assetChunks.indexes

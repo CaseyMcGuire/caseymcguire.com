@@ -9,12 +9,14 @@ import com.caseymcguiredotcom.codegen.graphql.types.GqlWiki
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetChunk
 import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.ent.schema.Role
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import tools.jackson.databind.JsonNode
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
 class LibraryToolsIntegrationTest @Autowired constructor(
@@ -211,6 +213,110 @@ class LibraryToolsIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `get_library_asset_table_of_contents returns the document's table of contents, nested, with the page each entry starts on`() {
+    val asset = createIngestedAsset()
+    testAssets.saveTableOfContents(
+      asset,
+      listOf(
+        tableOfContentsEntry("Part One", pageNumber = 2, children = listOf(tableOfContentsEntry("Chapter 1", 2), tableOfContentsEntry("Chapter 2", 4))),
+        tableOfContentsEntry("Part Two", pageNumber = 5),
+      ),
+    )
+
+    val result = mcp.callTool("get_library_asset_table_of_contents", mapOf("assetId" to encode(asset)))
+
+    assertThat(result.path("assetId").asString()).isEqualTo(encode(asset))
+    assertThat(result.path("assetName").asString()).isEqualTo(testAssets.fetchDisplayNameOf(asset))
+    val partOne = result.path("entries").path(0)
+    val partTwo = result.path("entries").path(1)
+    assertThat(describe(partOne)).isEqualTo("Part One, page 2")
+    assertThat(partOne.path("children").values().map { describe(it) }).containsExactly("Chapter 1, page 2", "Chapter 2, page 4")
+    assertThat(describe(partTwo)).isEqualTo("Part Two, page 5")
+    assertThat(partTwo.path("children").isEmpty).isTrue()
+  }
+
+  @Test
+  fun `get_library_asset_table_of_contents gives no page for an entry that has none`() {
+    val asset = createIngestedAsset()
+    testAssets.saveTableOfContents(asset, listOf(tableOfContentsEntry("Nowhere", pageNumber = null)))
+
+    val result = mcp.callTool("get_library_asset_table_of_contents", mapOf("assetId" to encode(asset)))
+
+    val entry = result.path("entries").path(0)
+    assertThat(entry.path("title").asString()).isEqualTo("Nowhere")
+    assertThat(entry.path("pageNumber").isNull).isTrue()
+  }
+
+  @Test
+  fun `get_library_asset_table_of_contents returns no entries for an empty table of contents and for one that has not been read`() {
+    val assetWithEmptyTableOfContents = createIngestedAsset()
+    testAssets.saveTableOfContents(assetWithEmptyTableOfContents, emptyList())
+    val assetWithUnreadTableOfContents = createIngestedAsset()
+
+    val emptyResult = mcp.callTool("get_library_asset_table_of_contents", mapOf("assetId" to encode(assetWithEmptyTableOfContents)))
+    val unreadResult = mcp.callTool("get_library_asset_table_of_contents", mapOf("assetId" to encode(assetWithUnreadTableOfContents)))
+
+    assertThat(emptyResult.path("entries").isEmpty).isTrue()
+    assertThat(unreadResult.path("entries").isEmpty).isTrue()
+  }
+
+  @Test
+  fun `get_library_asset_table_of_contents reports an asset that does not exist`() {
+    val missingAssetId = globalIdCodec.encode(GqlAsset::class, -1L)
+
+    val error = mcp.callToolExpectingError("get_library_asset_table_of_contents", mapOf("assetId" to missingAssetId))
+
+    assertThat(error).contains("not found")
+  }
+
+  @Test
+  fun `read_library_asset reads from the first passage on a page and says where the next read starts`() {
+    val asset = createIngestedAsset()
+    createChunkOnEachPage(asset, pageNumbers = listOf(1, 2, 2, 3, 4))
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset), "fromPage" to 2, "count" to 2))
+
+    assertThat(result.path("passages").values().map { it.path("position").asInt() }).containsExactly(1, 2)
+    assertThat(result.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(2, 2)
+    assertThat(result.path("nextFromPosition").asInt()).isEqualTo(3)
+  }
+
+  @Test
+  fun `read_library_asset starts on the next page with text when the page asked for has none`() {
+    val asset = createIngestedAsset()
+    createChunkOnEachPage(asset, pageNumbers = listOf(1, 3, 4))
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset), "fromPage" to 2, "count" to 1))
+
+    assertThat(result.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(3)
+  }
+
+  @Test
+  fun `read_library_asset returns no passages from a page after the last one with text`() {
+    val asset = createIngestedAsset()
+    createChunkOnEachPage(asset, pageNumbers = listOf(1, 2))
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset), "fromPage" to 9))
+
+    assertThat(result.path("passages").isEmpty).isTrue()
+    assertThat(result.path("nextFromPosition").isNull).isTrue()
+  }
+
+  @Test
+  fun `read_library_asset refuses a page and a position together, and a page below 1`() {
+    val asset = createIngestedAsset()
+
+    val bothError = mcp.callToolExpectingError(
+      "read_library_asset",
+      mapOf("assetId" to encode(asset), "fromPage" to 2, "fromPosition" to 3),
+    )
+    val pageError = mcp.callToolExpectingError("read_library_asset", mapOf("assetId" to encode(asset), "fromPage" to 0))
+
+    assertThat(bothError).contains("Give fromPosition or fromPage, not both")
+    assertThat(pageError).contains("fromPage must be between 1 and")
+  }
+
+  @Test
   fun `read_library_asset returns an asset's passages in reading order`() {
     val asset = createIngestedAsset()
     testAssets.createChunk(asset, position = 1, pageNumber = 2, content = "Second")
@@ -276,6 +382,20 @@ class LibraryToolsIntegrationTest @Autowired constructor(
 
   private fun createIngestedAsset(): Asset {
     return testAssets.createAssetWithStatus(testUsers.createUser(role = Role.ADMIN), AssetStatus.INGESTED)
+  }
+
+  private fun tableOfContentsEntry(title: String, pageNumber: Int?, children: List<TableOfContentsEntry> = emptyList()): TableOfContentsEntry {
+    return TableOfContentsEntry(title = title, pageNumber = pageNumber, children = children)
+  }
+
+  private fun createChunkOnEachPage(asset: Asset, pageNumbers: List<Int>) {
+    pageNumbers.forEachIndexed { position, pageNumber ->
+      testAssets.createChunk(asset, position = position, pageNumber = pageNumber)
+    }
+  }
+
+  private fun describe(entry: JsonNode): String {
+    return "${entry.path("title").asString()}, page ${entry.path("pageNumber").asInt()}"
   }
 
   private fun encode(asset: Asset): String {
