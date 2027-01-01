@@ -2,10 +2,15 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import AiChatConversation from "apps/AiChat/components/AiChatConversation";
 import AiChatSidebar from "apps/AiChat/components/AiChatSidebar";
-import {graphql} from "react-relay";
+import {graphql, readInlineData} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
-import {chooseStartingModelChoice, toAiChatModelOption} from "apps/AiChat/components/AiChatModels";
+import {AiChatPage_lastUsedModel$key} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
+import {
+  chooseStartingModelChoice,
+  toAiChatModelChoice,
+  toAiChatModelOption,
+} from "apps/AiChat/components/AiChatModels";
 
 const styles = stylex.create({
   container: {
@@ -110,13 +115,48 @@ const query = graphql`
     }
     aiConversation(id: $conversationId) @include(if: $hasConversation) {
       id
-      lastUsedModel
+      lastUsedModel {
+        ...AiChatPage_lastUsedModel
+      }
     }
     ...AiChatSidebar_query
     ...AiChatMessageList_query
       @arguments(conversationId: $conversationId)
       @include(if: $hasConversation)
       @alias(as: "messageList")
+  }
+`;
+
+const lastUsedModelFragment = graphql`
+  fragment AiChatPage_lastUsedModel on AiMessageModel @inline {
+    __typename
+    ... on ClaudeFable5_2MessageModel {
+      claudeFable5_2Effort: effort
+    }
+    ... on ClaudeOpus5_6MessageModel {
+      claudeOpus5_6Effort: effort
+    }
+    ... on ClaudeSonnet5_6MessageModel {
+      claudeSonnet5_6Effort: effort
+    }
+    ... on ClaudeHaiku5_5MessageModel {
+      claudeHaiku5_5Effort: effort
+    }
+    ... on Gpt6_2SolMessageModel {
+      gpt6_2SolEffort: reasoningEffort
+    }
+    ... on Gpt6_3AstraMessageModel {
+      gpt6_3AstraEffort: reasoningEffort
+    }
+    ... on Gemini4CarbonMessageModel {
+      gemini4CarbonEffort: thinkingLevel
+    }
+    ... on Gemini4NeonMessageModel {
+      gemini4NeonEffort: thinkingLevel
+    }
+    ... on GeminiHeliumMessageModel {
+      geminiHeliumEffort: thinkingLevel
+    }
   }
 `;
 
@@ -131,7 +171,12 @@ export default function AiChatPage(props: Props) {
     hasConversation,
   });
   const modelOptions = data.availableAiChatModels.map(toAiChatModelOption)
-  const startingModelChoice = chooseStartingModelChoice(data.aiConversation?.lastUsedModel ?? null, modelOptions)
+  const lastUsedModel = readInlineData<AiChatPage_lastUsedModel$key>(
+    lastUsedModelFragment,
+    data.aiConversation?.lastUsedModel ?? null,
+  )
+  const lastUsedModelChoice = lastUsedModel == null ? null : toAiChatModelChoice(lastUsedModel)
+  const startingModelChoice = chooseStartingModelChoice(lastUsedModelChoice, modelOptions)
   if (startingModelChoice == null) {
     throw new Error("No AI chat model is available")
   }

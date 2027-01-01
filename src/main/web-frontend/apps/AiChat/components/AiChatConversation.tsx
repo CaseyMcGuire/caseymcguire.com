@@ -119,7 +119,9 @@ export default function AiChatConversation(props: Props) {
               conversationId
               conversation {
                 id
-                lastUsedModel
+                lastUsedModel {
+                  ...AiChatPage_lastUsedModel
+                }
               }
               userMessageEdge @appendEdge(connections: $connections) {
                 cursor

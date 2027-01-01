@@ -24,7 +24,10 @@ type AiConversationEdge {
 type AiConversation {
   id: ID!
   title: String!
-  lastUsedModel: AiChatModel # the model that wrote the newest reply; null when no reply records one
+
+  # the model that wrote the newest reply, with the effort it was asked for; null when no reply records one
+  lastUsedModel: AiMessageModel
+
   messages(
     first: Int
     after: String

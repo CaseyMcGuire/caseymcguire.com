@@ -1,7 +1,6 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
-import com.caseymcguiredotcom.codegen.graphql.types.AiChatModel as GqlAiChatModel
 import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversationConnection
@@ -19,6 +18,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
 import com.caseymcguiredotcom.ent.AiChatMessage
+import com.caseymcguiredotcom.lib.SecurityContextElement
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
@@ -176,12 +176,11 @@ class ChatDataFetcher(
   }
 
   @DgsData(parentType = DgsConstants.AICONVERSATION.TYPE_NAME, field = DgsConstants.AICONVERSATION.LastUsedModel)
-  fun getAiConversationLastUsedModel(dfe: DgsDataFetchingEnvironment): GqlAiChatModel? {
+  fun getAiConversationLastUsedModel(dfe: DgsDataFetchingEnvironment): AiMessageModel? {
     val conversation = dfe.getSource<AiConversation>() ?: error("Missing parent AiConversation")
-    val lastUsedModel = aiChatService.findLastUsedModel(UUID.fromString(conversation.id))
-      ?: return null
+    val newestMessageWithModel = aiChatService.findNewestMessageWithModel(UUID.fromString(conversation.id))
 
-    return toGqlAiChatModel(lastUsedModel)
+    return newestMessageWithModel?.toGqlAiMessageModel()
   }
 
   @DgsData(parentType = DgsConstants.AICONVERSATION.TYPE_NAME, field = DgsConstants.AICONVERSATION.Messages)
@@ -268,7 +267,7 @@ class ChatDataFetcher(
         }
         emit(event)
       }
-      .asFlux()
+      .asFlux(SecurityContextElement())
   }
 
   private fun ChatStreamEvent.toGqlEvent(): AiMessageStreamEvent = when (this) {

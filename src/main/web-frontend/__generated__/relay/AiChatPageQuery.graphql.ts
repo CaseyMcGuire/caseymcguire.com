@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<0a82ffbdd7ca41b1048dbce8a059973e>>
+ * @generated SignedSource<<bf3e5aa1692a4ac1434963f448dce95c>>
  * @lightSyntaxTransform
  */
 
@@ -26,7 +26,9 @@ export type AiChatPageQuery$variables = {
 export type AiChatPageQuery$data = {
   readonly aiConversation?: {
     readonly id: string;
-    readonly lastUsedModel: AiChatModel | null | undefined;
+    readonly lastUsedModel: {
+      readonly " $fragmentSpreads": FragmentRefs<"AiChatPage_lastUsedModel">;
+    } | null | undefined;
   } | null | undefined;
   readonly availableAiChatModels: ReadonlyArray<{
     readonly __typename: "ClaudeFable5_2Option";
@@ -357,27 +359,146 @@ v7 = {
   "storageKey": null
 },
 v8 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "lastUsedModel",
-  "storageKey": null
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "claudeFable5_2Effort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "effort",
+      "storageKey": null
+    }
+  ],
+  "type": "ClaudeFable5_2MessageModel",
+  "abstractKey": null
 },
-v9 = [
+v9 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "claudeOpus5_6Effort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "effort",
+      "storageKey": null
+    }
+  ],
+  "type": "ClaudeOpus5_6MessageModel",
+  "abstractKey": null
+},
+v10 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "claudeSonnet5_6Effort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "effort",
+      "storageKey": null
+    }
+  ],
+  "type": "ClaudeSonnet5_6MessageModel",
+  "abstractKey": null
+},
+v11 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "claudeHaiku5_5Effort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "effort",
+      "storageKey": null
+    }
+  ],
+  "type": "ClaudeHaiku5_5MessageModel",
+  "abstractKey": null
+},
+v12 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "gpt6_2SolEffort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "reasoningEffort",
+      "storageKey": null
+    }
+  ],
+  "type": "Gpt6_2SolMessageModel",
+  "abstractKey": null
+},
+v13 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "gpt6_3AstraEffort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "reasoningEffort",
+      "storageKey": null
+    }
+  ],
+  "type": "Gpt6_3AstraMessageModel",
+  "abstractKey": null
+},
+v14 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "gemini4CarbonEffort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "thinkingLevel",
+      "storageKey": null
+    }
+  ],
+  "type": "Gemini4CarbonMessageModel",
+  "abstractKey": null
+},
+v15 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "gemini4NeonEffort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "thinkingLevel",
+      "storageKey": null
+    }
+  ],
+  "type": "Gemini4NeonMessageModel",
+  "abstractKey": null
+},
+v16 = {
+  "kind": "InlineFragment",
+  "selections": [
+    {
+      "alias": "geminiHeliumEffort",
+      "args": null,
+      "kind": "ScalarField",
+      "name": "thinkingLevel",
+      "storageKey": null
+    }
+  ],
+  "type": "GeminiHeliumMessageModel",
+  "abstractKey": null
+},
+v17 = [
   {
     "kind": "Literal",
     "name": "first",
     "value": 50
   }
 ],
-v10 = {
+v18 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "cursor",
   "storageKey": null
 },
-v11 = {
+v19 = {
   "alias": null,
   "args": null,
   "concreteType": "PageInfo",
@@ -402,7 +523,7 @@ v11 = {
   ],
   "storageKey": null
 },
-v12 = [
+v20 = [
   {
     "kind": "Literal",
     "name": "first",
@@ -431,7 +552,35 @@ return {
             "plural": false,
             "selections": [
               (v7/*:: as any*/),
-              (v8/*:: as any*/)
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": null,
+                "kind": "LinkedField",
+                "name": "lastUsedModel",
+                "plural": false,
+                "selections": [
+                  {
+                    "kind": "InlineDataFragmentSpread",
+                    "name": "AiChatPage_lastUsedModel",
+                    "selections": [
+                      (v1/*:: as any*/),
+                      (v8/*:: as any*/),
+                      (v9/*:: as any*/),
+                      (v10/*:: as any*/),
+                      (v11/*:: as any*/),
+                      (v12/*:: as any*/),
+                      (v13/*:: as any*/),
+                      (v14/*:: as any*/),
+                      (v15/*:: as any*/),
+                      (v16/*:: as any*/)
+                    ],
+                    "args": null,
+                    "argumentDefinitions": []
+                  }
+                ],
+                "storageKey": null
+              }
             ],
             "storageKey": null
           },
@@ -489,10 +638,34 @@ return {
             "plural": false,
             "selections": [
               (v7/*:: as any*/),
-              (v8/*:: as any*/),
               {
                 "alias": null,
-                "args": (v9/*:: as any*/),
+                "args": null,
+                "concreteType": null,
+                "kind": "LinkedField",
+                "name": "lastUsedModel",
+                "plural": false,
+                "selections": [
+                  (v1/*:: as any*/),
+                  {
+                    "kind": "TypeDiscriminator",
+                    "abstractKey": "__isAiMessageModel"
+                  },
+                  (v8/*:: as any*/),
+                  (v9/*:: as any*/),
+                  (v10/*:: as any*/),
+                  (v11/*:: as any*/),
+                  (v12/*:: as any*/),
+                  (v13/*:: as any*/),
+                  (v14/*:: as any*/),
+                  (v15/*:: as any*/),
+                  (v16/*:: as any*/)
+                ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": (v17/*:: as any*/),
                 "concreteType": "AiMessageConnection",
                 "kind": "LinkedField",
                 "name": "messages",
@@ -560,17 +733,17 @@ return {
                         ],
                         "storageKey": null
                       },
-                      (v10/*:: as any*/)
+                      (v18/*:: as any*/)
                     ],
                     "storageKey": null
                   },
-                  (v11/*:: as any*/)
+                  (v19/*:: as any*/)
                 ],
                 "storageKey": "messages(first:50)"
               },
               {
                 "alias": null,
-                "args": (v9/*:: as any*/),
+                "args": (v17/*:: as any*/),
                 "filters": null,
                 "handle": "connection",
                 "key": "AiChatMessageList_messages",
@@ -584,7 +757,7 @@ return {
       },
       {
         "alias": null,
-        "args": (v12/*:: as any*/),
+        "args": (v20/*:: as any*/),
         "concreteType": "AiConversationConnection",
         "kind": "LinkedField",
         "name": "aiConversations",
@@ -618,17 +791,17 @@ return {
                 ],
                 "storageKey": null
               },
-              (v10/*:: as any*/)
+              (v18/*:: as any*/)
             ],
             "storageKey": null
           },
-          (v11/*:: as any*/)
+          (v19/*:: as any*/)
         ],
         "storageKey": "aiConversations(first:20)"
       },
       {
         "alias": null,
-        "args": (v12/*:: as any*/),
+        "args": (v20/*:: as any*/),
         "filters": null,
         "handle": "connection",
         "key": "AiChatSidebar_aiConversations",
@@ -638,16 +811,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "5271be1b5372ffdb4ca4c5d2bcb78d79",
+    "cacheID": "4d6e06243addb528a013212350f3fe4a",
     "id": null,
     "metadata": {},
     "name": "AiChatPageQuery",
     "operationKind": "query",
-    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  thinkingSummary\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
+    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel {\n      __typename\n      ...AiChatPage_lastUsedModel\n    }\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  thinkingSummary\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatPage_lastUsedModel on AiMessageModel {\n  __isAiMessageModel: __typename\n  __typename\n  ... on ClaudeFable5_2MessageModel {\n    claudeFable5_2Effort: effort\n  }\n  ... on ClaudeOpus5_6MessageModel {\n    claudeOpus5_6Effort: effort\n  }\n  ... on ClaudeSonnet5_6MessageModel {\n    claudeSonnet5_6Effort: effort\n  }\n  ... on ClaudeHaiku5_5MessageModel {\n    claudeHaiku5_5Effort: effort\n  }\n  ... on Gpt6_2SolMessageModel {\n    gpt6_2SolEffort: reasoningEffort\n  }\n  ... on Gpt6_3AstraMessageModel {\n    gpt6_3AstraEffort: reasoningEffort\n  }\n  ... on Gemini4CarbonMessageModel {\n    gemini4CarbonEffort: thinkingLevel\n  }\n  ... on Gemini4NeonMessageModel {\n    gemini4NeonEffort: thinkingLevel\n  }\n  ... on GeminiHeliumMessageModel {\n    geminiHeliumEffort: thinkingLevel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7c4011ecf9fb508455f4b91844107287";
+(node as any).hash = "a9b54ea2345d2d4af0601ce6531ffa0e";
 
 export default node;

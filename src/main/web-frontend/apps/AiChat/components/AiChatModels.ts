@@ -1,5 +1,6 @@
 import type {AiChatModelInput} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
 import type {AiChatModel, AiChatPageQuery$data} from "__generated__/relay/AiChatPageQuery.graphql";
+import type {AiChatPage_lastUsedModel$data} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
 
 type FetchedModelOption = AiChatPageQuery$data['availableAiChatModels'][number]
 
@@ -104,14 +105,45 @@ export function formatModelMarker(modelLabel: string, effortLabel: string | null
   return `${modelLabel} · ${effortLabel}`
 }
 
+export function toAiChatModelChoice(lastUsedModel: AiChatPage_lastUsedModel$data): AiChatModelChoice | null {
+  switch (lastUsedModel.__typename) {
+    case 'ClaudeFable5_2MessageModel':
+      return {model: 'CLAUDE_FABLE_5_2', effort: lastUsedModel.claudeFable5_2Effort ?? null}
+    case 'ClaudeOpus5_6MessageModel':
+      return {model: 'CLAUDE_OPUS_5_6', effort: lastUsedModel.claudeOpus5_6Effort ?? null}
+    case 'ClaudeSonnet5_6MessageModel':
+      return {model: 'CLAUDE_SONNET_5_6', effort: lastUsedModel.claudeSonnet5_6Effort ?? null}
+    case 'ClaudeHaiku5_5MessageModel':
+      return {model: 'CLAUDE_HAIKU_5_5', effort: lastUsedModel.claudeHaiku5_5Effort ?? null}
+    case 'Gpt6_2SolMessageModel':
+      return {model: 'GPT_6_2_SOL', effort: lastUsedModel.gpt6_2SolEffort ?? null}
+    case 'Gpt6_3AstraMessageModel':
+      return {model: 'GPT_6_3_ASTRA', effort: lastUsedModel.gpt6_3AstraEffort ?? null}
+    case 'Gemini4CarbonMessageModel':
+      return {model: 'GEMINI_4_CARBON', effort: lastUsedModel.gemini4CarbonEffort ?? null}
+    case 'Gemini4NeonMessageModel':
+      return {model: 'GEMINI_4_NEON', effort: lastUsedModel.gemini4NeonEffort ?? null}
+    case 'GeminiHeliumMessageModel':
+      return {model: 'GEMINI_HELIUM', effort: lastUsedModel.geminiHeliumEffort ?? null}
+    case '%other':
+      return null
+  }
+}
+
 export function chooseStartingModelChoice(
-  lastUsedModel: AiChatModel | null,
+  lastUsedModelChoice: AiChatModelChoice | null,
   options: ReadonlyArray<AiChatModelOption>,
 ): AiChatModelChoice | null {
   const availableModels = options.map(option => option.model)
 
-  if (lastUsedModel != null && availableModels.includes(lastUsedModel)) {
-    return {model: lastUsedModel, effort: null}
+  const lastUsedOption = options.find(option => option.model === lastUsedModelChoice?.model)
+  if (lastUsedModelChoice != null && lastUsedOption != null) {
+    const isLastUsedEffortAccepted = lastUsedOption.efforts.some(effort => effort.value === lastUsedModelChoice.effort)
+
+    return {
+      model: lastUsedModelChoice.model,
+      effort: isLastUsedEffortAccepted ? lastUsedModelChoice.effort : null,
+    }
   }
 
   if (availableModels.includes(DEFAULT_MODEL_CHOICE.model)) {

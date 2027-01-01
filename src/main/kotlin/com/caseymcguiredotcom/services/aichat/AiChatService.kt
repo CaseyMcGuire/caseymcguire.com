@@ -126,11 +126,11 @@ class AiChatService(
       .getOrThrow()
   }
 
-  fun findLastUsedModel(conversationId: UUID): AiChatModel? {
+  fun findNewestMessageWithModel(conversationId: UUID): AiChatMessage? {
     val chat = findByConversationId(conversationId)
       ?: throw EntityNotFoundException("Conversation not found: $conversationId")
 
-    val newestMessageWithModel = entClient.aiChatMessages
+    return entClient.aiChatMessages
       .query {
         where(AiChatMessage.chatId eq chat.id)
         where(AiChatMessage.model.isNotNull())
@@ -138,8 +138,6 @@ class AiChatService(
       }
       .firstOrNull(sessionService.getViewerContext())
       .getOrThrow()
-
-    return newestMessageWithModel?.model
   }
 
   fun findByConversationId(

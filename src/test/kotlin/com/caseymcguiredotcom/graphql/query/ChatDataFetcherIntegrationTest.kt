@@ -4,7 +4,7 @@ import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeChatModel
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
-import com.caseymcguiredotcom.codegen.graphql.types.AiChatModel as GqlAiChatModel
+import com.caseymcguiredotcom.codegen.graphql.types.AiMessageModel
 import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelInput
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeSonnet5_6Input
 import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraInput
@@ -492,13 +492,27 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a conversation's last used model is the model of its newest reply`() {
+  fun `a conversation's last used model is the model and effort of its newest reply`() {
     val admin = testUsers.logInAsAdmin()
     val chat = testChats.createChat(admin)
     testChats.createAssistantMessage(chat, "One", AiChatModel.CLAUDE_OPUS_5_6, effort = null)
     testChats.createAssistantMessage(chat, "Two", AiChatModel.GEMINI_4_NEON, effort = "low")
 
-    assertThat(fetchLastUsedModel(chat)).isEqualTo(GqlAiChatModel.GEMINI_4_NEON)
+    val lastUsedModel = fetchLastUsedModel(chat) as Gemini4NeonMessageModel
+
+    assertThat(lastUsedModel.thinkingLevel).isEqualTo(Gemini4NeonThinkingLevel.LOW)
+  }
+
+  @Test
+  fun `a conversation whose newest reply used the model's default effort has a last used model with no effort`() {
+    val admin = testUsers.logInAsAdmin()
+    val chat = testChats.createChat(admin)
+    testChats.createAssistantMessage(chat, "One", AiChatModel.GEMINI_4_NEON, effort = "low")
+    testChats.createAssistantMessage(chat, "Two", AiChatModel.CLAUDE_OPUS_5_6, effort = null)
+
+    val lastUsedModel = fetchLastUsedModel(chat) as ClaudeOpus5_6MessageModel
+
+    assertThat(lastUsedModel.effort).isNull()
   }
 
   @Test
@@ -511,10 +525,28 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     assertThat(fetchLastUsedModel(chat)).isNull()
   }
 
-  private fun fetchLastUsedModel(chat: AiChat): GqlAiChatModel? {
+  @Test
+  fun `the stream's last event can load its conversation's last used model where the event is delivered`() {
+    testUsers.logInAsAdmin()
+
+    val lastUsedModels = chatDataFetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet)
+      .ofType(AiMessageCompleteEvent::class.java)
+      .map { complete -> fetchLastUsedModel(complete.conversation)!! }
+      .collectList()
+      .block()!!
+
+    assertThat(lastUsedModels.single()).isInstanceOf(ClaudeSonnet5_6MessageModel::class.java)
+  }
+
+  private fun fetchLastUsedModel(chat: AiChat): AiMessageModel? {
+    return fetchLastUsedModel(AiConversation(id = chat.publicId(), title = chat.title))
+  }
+
+  private fun fetchLastUsedModel(conversation: AiConversation): AiMessageModel? {
     val environment = DataFetchingEnvironmentImpl.newDataFetchingEnvironment()
-      .source(AiConversation(id = chat.publicId(), title = chat.title))
+      .source(conversation)
       .build()
+
     return chatDataFetcher.getAiConversationLastUsedModel(DgsDataFetchingEnvironment(environment, applicationContext))
   }
 
