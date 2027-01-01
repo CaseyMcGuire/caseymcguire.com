@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b415d9a34ec7518bdd2c4ecd6b6cf87d>>
+ * @generated SignedSource<<0a82ffbdd7ca41b1048dbce8a059973e>>
  * @lightSyntaxTransform
  */
 
@@ -532,6 +532,13 @@ return {
                           {
                             "alias": null,
                             "args": null,
+                            "kind": "ScalarField",
+                            "name": "thinkingSummary",
+                            "storageKey": null
+                          },
+                          {
+                            "alias": null,
+                            "args": null,
                             "concreteType": null,
                             "kind": "LinkedField",
                             "name": "model",
@@ -631,12 +638,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "d0bc81021f0a557e1b18b7aa0b2f9895",
+    "cacheID": "5271be1b5372ffdb4ca4c5d2bcb78d79",
     "id": null,
     "metadata": {},
     "name": "AiChatPageQuery",
     "operationKind": "query",
-    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
+    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  thinkingSummary\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
   }
 };
 })();

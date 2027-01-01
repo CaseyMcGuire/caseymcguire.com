@@ -13,6 +13,7 @@ export default function AiChatMessage(props: Props) {
       fragment AiChatMessage_message on AiMessage {
         role
         content
+        thinkingSummary
         model {
           label
           effortLabel
@@ -24,5 +25,12 @@ export default function AiChatMessage(props: Props) {
 
   const modelMarker = data.model ? formatModelMarker(data.model.label, data.model.effortLabel) : null
 
-  return <AiChatMessageBubble role={data.role} content={data.content} modelMarker={modelMarker} />
+  return (
+    <AiChatMessageBubble
+      role={data.role}
+      content={data.content}
+      thinkingSummary={data.thinkingSummary}
+      modelMarker={modelMarker}
+    />
+  )
 }

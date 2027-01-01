@@ -1,9 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import AiChatMessageMarkdown from "apps/AiChat/components/AiChatMessageMarkdown";
+import AiChatThinkingSummary from "apps/AiChat/components/AiChatThinkingSummary";
 
 type Props = {
   role: 'USER' | 'ASSISTANT' | 'SYSTEM' | 'TOOL' | '%future added value',
   content: string,
+  thinkingSummary?: string | null,
   modelMarker?: string | null,
 };
 
@@ -58,6 +60,8 @@ export default function AiChatMessageBubble(props: Props) {
       props.role === 'USER' ? styles.userMessageContainer : styles.aiMessageContainer
     ]}>
       <div sx={styles.messageColumn}>
+        {props.thinkingSummary && <AiChatThinkingSummary summary={props.thinkingSummary} isInProgress={false} />}
+
         <div sx={[
           styles.message,
           props.role === 'USER' ? styles.userMessage : styles.aiMessage

@@ -5,6 +5,7 @@ import AiChatMessageList, {AI_CHAT_MESSAGES_CONNECTION_KEY} from "apps/AiChat/co
 import AiChatMessageBubble from "apps/AiChat/components/AiChatMessageBubble";
 import AiChatErrorBanner from "apps/AiChat/components/AiChatErrorBanner";
 import AiChatThinkingIndicator from "apps/AiChat/components/AiChatThinkingIndicator";
+import AiChatThinkingSummary from "apps/AiChat/components/AiChatThinkingSummary";
 import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList_query.graphql";
 import {ConnectionHandler, graphql, requestSubscription, useRelayEnvironment} from "react-relay";
 import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
@@ -60,6 +61,7 @@ const styles = stylex.create({
 
 type StreamingState = {
   userText: string,
+  thinkingSummary: string,
   assistantText: string,
 }
 
@@ -85,7 +87,7 @@ export default function AiChatConversation(props: Props) {
     }
     setErrorMessage(null)
     setIsInFlight(true)
-    setStreaming({userText: text, assistantText: ''})
+    setStreaming({userText: text, thinkingSummary: '', assistantText: ''})
 
     const connections = props.conversationId
       ? [ConnectionHandler.getConnectionID(props.conversationId, AI_CHAT_MESSAGES_CONNECTION_KEY)]
@@ -106,6 +108,9 @@ export default function AiChatConversation(props: Props) {
             __typename
             ... on AiMessageStartedEvent {
               conversationId
+            }
+            ... on AiMessageThinkingChunkEvent {
+              delta
             }
             ... on AiMessageChunkEvent {
               delta
@@ -152,6 +157,11 @@ export default function AiChatConversation(props: Props) {
         switch (event.__typename) {
           case "AiMessageStartedEvent":
             newConversationId = event.conversationId
+            break
+          case "AiMessageThinkingChunkEvent":
+            setStreaming(prev =>
+              prev ? {...prev, thinkingSummary: prev.thinkingSummary + event.delta} : null
+            )
             break
           case "AiMessageChunkEvent":
             setStreaming(prev =>
@@ -201,11 +211,19 @@ export default function AiChatConversation(props: Props) {
             <>
               <AiChatMessageBubble role="USER" content={streaming.userText} />
               {streaming.assistantText === ''
-                ? <AiChatThinkingIndicator />
+                ? (
+                  <>
+                    {streaming.thinkingSummary !== '' && (
+                      <AiChatThinkingSummary summary={streaming.thinkingSummary} isInProgress={true} />
+                    )}
+                    <AiChatThinkingIndicator />
+                  </>
+                )
                 : (
                   <AiChatMessageBubble
                     role="ASSISTANT"
                     content={streaming.assistantText}
+                    thinkingSummary={streaming.thinkingSummary}
                     modelMarker={formatModelMarker(selectedOption.label, findEffortLabel(selectedOption, modelChoice.effort))}
                   />
                 )}

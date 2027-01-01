@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ea81ac1428358e890b00294e1fbfefd7>>
+ * @generated SignedSource<<c096dd56eb1563bfbdad5aec0ba3e4a3>>
  * @lightSyntaxTransform
  */
 
@@ -17,6 +17,7 @@ export type AiChatMessage_message$data = {
     readonly label: string;
   } | null | undefined;
   readonly role: AiMessageRole;
+  readonly thinkingSummary: string | null | undefined;
   readonly " $fragmentType": "AiChatMessage_message";
 };
 export type AiChatMessage_message$key = {
@@ -42,6 +43,13 @@ const node: ReaderFragment = {
       "args": null,
       "kind": "ScalarField",
       "name": "content",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "thinkingSummary",
       "storageKey": null
     },
     {
@@ -74,6 +82,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "823c0ee7d1516cbe625d3d86a2853fce";
+(node as any).hash = "28f02bdb3db30b13dfb23fd7391eca90";
 
 export default node;
