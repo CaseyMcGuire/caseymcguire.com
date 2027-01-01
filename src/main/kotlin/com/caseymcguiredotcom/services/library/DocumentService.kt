@@ -142,11 +142,14 @@ class DocumentService(
     assetService.deleteAsset(assetId)
   }
 
-  fun fetchChunks(assetId: Long, fromPosition: Int, limit: Int): List<AssetChunk> {
+  fun fetchChunksFromPosition(assetId: Long, fromPosition: Int, toPage: Int?, limit: Int): List<AssetChunk> {
     return entClient.assetChunks.indexes
       .assetId(assetId)
       .query {
         where(AssetChunk.position gte fromPosition)
+        if (toPage != null) {
+          where(AssetChunk.pageNumber lte toPage)
+        }
         orderBy(AssetChunk.position.asc())
         limit(limit)
       }
@@ -164,11 +167,14 @@ class DocumentService(
       .getOrThrow()
   }
 
-  fun fetchChunksFromPage(assetId: Long, fromPage: Int, limit: Int): List<AssetChunk> {
+  fun fetchChunksFromPage(assetId: Long, fromPage: Int, toPage: Int?, limit: Int): List<AssetChunk> {
     return entClient.assetChunks.indexes
       .assetId(assetId)
       .query {
         where(AssetChunk.pageNumber gte fromPage)
+        if (toPage != null) {
+          where(AssetChunk.pageNumber lte toPage)
+        }
         orderBy(AssetChunk.position.asc())
         limit(limit)
       }

@@ -282,6 +282,50 @@ class LibraryToolsIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `read_library_asset stops after the page given as toPage, and says there is no more`() {
+    val asset = createIngestedAsset()
+    createChunkOnEachPage(asset, pageNumbers = listOf(1, 2, 2, 3, 4))
+
+    val result = mcp.callTool("read_library_asset", mapOf("assetId" to encode(asset), "fromPage" to 2, "toPage" to 3))
+
+    assertThat(result.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(2, 2, 3)
+    assertThat(result.path("nextFromPosition").isNull).isTrue()
+  }
+
+  @Test
+  fun `read_library_asset with toPage says where to read on when the pages hold more than was asked for`() {
+    val asset = createIngestedAsset()
+    createChunkOnEachPage(asset, pageNumbers = listOf(1, 2, 2, 3, 4))
+
+    val firstRead = mcp.callTool(
+      "read_library_asset",
+      mapOf("assetId" to encode(asset), "fromPage" to 2, "toPage" to 3, "count" to 2),
+    )
+    val secondRead = mcp.callTool(
+      "read_library_asset",
+      mapOf("assetId" to encode(asset), "fromPosition" to firstRead.path("nextFromPosition").asInt(), "toPage" to 3),
+    )
+
+    assertThat(firstRead.path("nextFromPosition").asInt()).isEqualTo(3)
+    assertThat(secondRead.path("passages").values().map { it.path("pageNumber").asInt() }).containsExactly(3)
+    assertThat(secondRead.path("nextFromPosition").isNull).isTrue()
+  }
+
+  @Test
+  fun `read_library_asset refuses a toPage before the first page or before fromPage`() {
+    val asset = createIngestedAsset()
+
+    val zeroError = mcp.callToolExpectingError("read_library_asset", mapOf("assetId" to encode(asset), "toPage" to 0))
+    val beforeStartError = mcp.callToolExpectingError(
+      "read_library_asset",
+      mapOf("assetId" to encode(asset), "fromPage" to 5, "toPage" to 4),
+    )
+
+    assertThat(zeroError).contains("toPage must be between 1 and")
+    assertThat(beforeStartError).contains("toPage must be between 5 and")
+  }
+
+  @Test
   fun `read_library_asset starts on the next page with text when the page asked for has none`() {
     val asset = createIngestedAsset()
     createChunkOnEachPage(asset, pageNumbers = listOf(1, 3, 4))

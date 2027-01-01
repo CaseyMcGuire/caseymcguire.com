@@ -120,11 +120,12 @@ class LibraryTools(
     description = "Read a library document's text as a run of consecutive passages, in reading order. " +
       "Each passage repeats the last few words of the one before it. Start at position 0 to read from the " +
       "beginning, at a position from search_library to read on from a match, or at a page with fromPage. " +
-      "To read or summarize one chapter or section, call get_library_asset_table_of_contents, read from " +
-      "that entry's page with fromPage, and stop at the page the next entry starts on; each passage says " +
-      "which page it is on. When the document has no table of contents, find the headings with " +
+      "To read or summarize one chapter or section, call get_library_asset_table_of_contents, then read " +
+      "with fromPage set to that entry's page and toPage set to the page the next entry starts on; each " +
+      "passage says which page it is on. When the document has no table of contents, find the headings with " +
       "find_text_in_library_asset. " +
-      "When nextFromPosition is not null there is more: call again with fromPosition set to it.",
+      "When nextFromPosition is not null there is more: call again with fromPosition set to it, " +
+      "and with the same toPage if you gave one.",
     annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
   )
   fun readLibraryAsset(
@@ -140,6 +141,11 @@ class LibraryTools(
         "has text. Not allowed with fromPosition.",
     )
     fromPage: Int?,
+    @McpToolParam(
+      required = false,
+      description = "Return no passage after this page, counting from 1. Omit to read to the end of the document.",
+    )
+    toPage: Int?,
     @McpToolParam(required = false, description = "How many passages to return, from 1 to 50. Defaults to 10.")
     count: Int?,
   ): LibraryAssetPassagesToolResult {
@@ -150,18 +156,32 @@ class LibraryTools(
     val passageCount = count ?: DEFAULT_PASSAGES_PER_READ
     requireInRange("count", passageCount, 1..MAX_PASSAGES_PER_READ)
 
+    if (toPage != null) {
+      requireInRange("toPage", toPage, (fromPage ?: 1)..Int.MAX_VALUE)
+    }
+
     val asset = documentService.findDocument(decodeAssetId(assetId))
       ?: throw McpToolException("Asset $assetId not found")
 
     val chunks = if (fromPage != null) {
       requireInRange("fromPage", fromPage, 1..Int.MAX_VALUE)
 
-      documentService.fetchChunksFromPage(asset.id, fromPage = fromPage, limit = passageCount + 1)
+      documentService.fetchChunksFromPage(
+        assetId = asset.id,
+        fromPage = fromPage,
+        toPage = toPage,
+        limit = passageCount + 1,
+      )
     } else {
       val firstPosition = fromPosition ?: 0
       requireInRange("fromPosition", firstPosition, 0..Int.MAX_VALUE)
 
-      documentService.fetchChunks(asset.id, fromPosition = firstPosition, limit = passageCount + 1)
+      documentService.fetchChunksFromPosition(
+        assetId = asset.id,
+        fromPosition = firstPosition,
+        toPage = toPage,
+        limit = passageCount + 1,
+      )
     }
 
     val page = chunks.take(passageCount)
