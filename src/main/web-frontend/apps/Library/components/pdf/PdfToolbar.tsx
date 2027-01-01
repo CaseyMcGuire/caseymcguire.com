@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import {TableOfContents} from "lucide-react";
+import {TableOfContents, ZoomIn, ZoomOut} from "lucide-react";
+import IconButton from "components/buttons/IconButton";
 
 const styles = stylex.create({
   toolbar: {
@@ -18,18 +19,6 @@ const styles = stylex.create({
   tableOfContentsButton: {
     position: 'absolute',
     left: 12,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-    borderWidth: 0,
-    borderRadius: 4,
-    backgroundColor: {
-      default: 'transparent',
-      ':hover': '#F0F0F0',
-    },
-    color: '#404040',
-    cursor: 'pointer',
   },
   group: {
     display: 'flex',
@@ -70,9 +59,9 @@ export default function PdfToolbar(props: Props) {
   return (
     <div sx={styles.toolbar}>
       {props.hasTableOfContents && (
-        <button type="button" title="Contents" sx={styles.tableOfContentsButton} onClick={props.onToggleTableOfContents}>
-          <TableOfContents size={20} />
-        </button>
+        <div sx={styles.tableOfContentsButton}>
+          <IconButton icon={TableOfContents} label="Contents" onClick={props.onToggleTableOfContents} />
+        </div>
       )}
 
       <form sx={styles.group} onSubmit={jumpToEnteredPage}>
@@ -91,9 +80,11 @@ export default function PdfToolbar(props: Props) {
       </form>
 
       <div sx={styles.group}>
-        <button type="button" onClick={props.onZoomOut} disabled={!props.canZoomOut}>−</button>
+        <IconButton icon={ZoomOut} label="Zoom out" isDisabled={!props.canZoomOut} onClick={props.onZoomOut} />
+
         <span>{Math.round(props.zoom * 100)}%</span>
-        <button type="button" onClick={props.onZoomIn} disabled={!props.canZoomIn}>+</button>
+
+        <IconButton icon={ZoomIn} label="Zoom in" isDisabled={!props.canZoomIn} onClick={props.onZoomIn} />
       </div>
     </div>
   )
