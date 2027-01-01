@@ -3,6 +3,11 @@ extend type Mutation {
   confirmDocumentUpload(input: ConfirmDocumentUploadInput!): ConfirmDocumentUploadResponse!
   updateDocument(input: UpdateDocumentInput!): UpdateDocumentResponse!
   deleteDocument(input: DeleteDocumentInput!): DeleteDocumentResponse!
+
+  """
+  Asks AI to propose a table of contents for a document. The proposal is returned and not saved.
+  """
+  proposeDocumentTableOfContents(input: ProposeDocumentTableOfContentsInput!): ProposeDocumentTableOfContentsResponse!
 }
 
 input StartDocumentUploadInput {
@@ -104,4 +109,35 @@ enum DeleteDocumentFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
   BEING_INGESTED
+}
+
+input ProposeDocumentTableOfContentsInput {
+  assetId: ID!
+}
+
+union ProposeDocumentTableOfContentsResponse =
+    SuccessfulProposeDocumentTableOfContents
+  | FailedProposeDocumentTableOfContents
+
+type SuccessfulProposeDocumentTableOfContents {
+  """
+  The proposed entries, in the form of Document.tableOfContents. Never empty.
+  """
+  tableOfContents: JSON!
+}
+
+type FailedProposeDocumentTableOfContents {
+  reason: ProposeDocumentTableOfContentsFailureReason!
+  userFacingErrorMessage: String!
+}
+
+enum ProposeDocumentTableOfContentsFailureReason {
+  NOT_AUTHENTICATED
+  ASSET_NOT_FOUND
+  NOT_INGESTED
+  NO_READABLE_TEXT
+  AI_NOT_AVAILABLE
+  AI_REQUEST_FAILED
+  NO_HEADINGS_FOUND
+  INVALID_PROPOSAL
 }

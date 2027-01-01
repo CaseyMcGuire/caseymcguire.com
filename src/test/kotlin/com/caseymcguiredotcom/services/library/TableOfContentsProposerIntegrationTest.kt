@@ -1,0 +1,237 @@
+package com.caseymcguiredotcom.services.library
+
+import com.caseymcguiredotcom.AbstractIntegrationTest
+import com.caseymcguiredotcom.FakeChatModel
+import com.caseymcguiredotcom.TestAssets
+import com.caseymcguiredotcom.TestUsers
+import com.caseymcguiredotcom.ent.Asset
+import com.caseymcguiredotcom.ent.User
+import com.caseymcguiredotcom.ent.policies.TableOfContentsIsValid
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
+import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
+import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
+import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
+import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.services.aichat.AiChatClients
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.ai.anthropic.AnthropicChatOptions
+import org.springframework.ai.chat.messages.MessageType
+import org.springframework.ai.chat.model.ChatModel
+import org.springframework.ai.chat.model.ChatResponse
+import org.springframework.ai.chat.prompt.ChatOptions
+import org.springframework.ai.chat.prompt.Prompt
+import org.springframework.beans.factory.annotation.Autowired
+import tools.jackson.databind.json.JsonMapper
+
+class TableOfContentsProposerIntegrationTest @Autowired constructor(
+  private val documentService: DocumentService,
+  private val sessionService: SessionService,
+  private val tableOfContentsIsValid: TableOfContentsIsValid,
+  private val jsonMapper: JsonMapper,
+  private val testUsers: TestUsers,
+  private val testAssets: TestAssets,
+) : AbstractIntegrationTest() {
+  companion object {
+    private const val TWO_CHAPTERS = """
+      {"entries": [
+        {"title": "Part One", "pageNumber": 1, "level": 0},
+        {"title": " Chapter 1 ", "pageNumber": 1, "level": 1},
+        {"title": "Chapter 2", "pageNumber": 3, "level": 1}
+      ]}
+    """
+  }
+
+  @Test
+  fun `a proposal is the model's entries, nested by their levels, with titles trimmed`() {
+    val document = createDocumentWithThreePages()
+    val chatModel = FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))
+
+    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(
+      TableOfContentsProposal.Proposed(
+        listOf(
+          TableOfContentsEntry(
+            title = "Part One",
+            pageNumber = 1,
+            children = listOf(
+              TableOfContentsEntry(title = "Chapter 1", pageNumber = 1, children = emptyList()),
+              TableOfContentsEntry(title = "Chapter 2", pageNumber = 3, children = emptyList()),
+            ),
+          ),
+        )
+      )
+    )
+  }
+
+  @Test
+  fun `a proposal is not saved`() {
+    val document = createDocumentWithThreePages()
+
+    buildProposer(FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))).proposeTableOfContents(document.id)
+
+    assertThat(testAssets.findMetadataOf(document)?.tableOfContents).isNull()
+  }
+
+  @Test
+  fun `the model is sent the first words of the first passage of each page`() {
+    val document = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), AssetStatus.INGESTED)
+    val fiftyWords = (1..50).joinToString(" ") { "word$it" }
+    testAssets.createChunk(document, position = 0, pageNumber = 1, content = "Chapter 1")
+    testAssets.createChunk(document, position = 1, pageNumber = 2, content = fiftyWords)
+    testAssets.createChunk(document, position = 2, pageNumber = 2, content = "later on page two")
+    val chatModel = FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))
+
+    buildProposer(chatModel).proposeTableOfContents(document.id)
+
+    val messages = chatModel.prompts.single().instructions
+    val fortyWords = (1..40).joinToString(" ") { "word$it" }
+    assertThat(messages.map { it.messageType }).containsExactly(MessageType.SYSTEM, MessageType.USER)
+    assertThat(messages.last().text).isEqualTo("Page 1: Chapter 1\nPage 2: $fortyWords")
+  }
+
+  @Test
+  fun `the model is sent a schema for its reply that requires every field and allows no others`() {
+    val document = createDocumentWithThreePages()
+    val chatModel = FakeChatModel(listOf(TWO_CHAPTERS), AnthropicChatOptions.builder().build())
+
+    buildProposer(chatModel).proposeTableOfContents(document.id)
+
+    val options = chatModel.prompts.single().options as AnthropicChatOptions
+    val schema = jsonMapper.readTree(options.outputSchema)
+    val entrySchema = schema.at("/properties/entries/items")
+    assertThat(options.model).isEqualTo("claude-sonnet-5-6")
+    assertThat(schema.at("/required").values().map { it.asString() }).containsExactly("entries")
+    assertThat(schema.at("/additionalProperties").asBoolean()).isFalse()
+    assertThat(entrySchema.at("/required").values().map { it.asString() }).containsExactlyInAnyOrder("title", "pageNumber", "level")
+    assertThat(entrySchema.at("/additionalProperties").asBoolean()).isFalse()
+    assertThat(entrySchema.at("/properties/pageNumber/type").asString()).isEqualTo("integer")
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = AssetStatus::class, names = ["INGESTED"], mode = EnumSource.Mode.EXCLUDE)
+  fun `a document that is not ingested gets no proposal, and the model is not asked`(status: AssetStatus) {
+    val document = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), status)
+    val chatModel = FakeChatModel()
+
+    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(TableOfContentsProposal.NotIngested)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `a document with no text gets no proposal, and the model is not asked`() {
+    val document = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), AssetStatus.INGESTED)
+    val chatModel = FakeChatModel()
+
+    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(TableOfContentsProposal.NoReadableText)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `there is no proposal when the server has no client for the model`() {
+    val document = createDocumentWithThreePages()
+    val proposer = buildProposer(AiChatClients(emptyMap()))
+
+    assertThat(proposer.proposeTableOfContents(document.id)).isEqualTo(TableOfContentsProposal.AiNotAvailable)
+  }
+
+  @Test
+  fun `a request to the model that fails is reported as failed`() {
+    val document = createDocumentWithThreePages()
+
+    val proposal = buildProposer(FailingChatModel()).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(TableOfContentsProposal.AiRequestFailed)
+  }
+
+  @Test
+  fun `an empty reply means no headings were found`() {
+    val document = createDocumentWithThreePages()
+
+    val proposal = buildProposer(FakeChatModel(replyChunks = listOf("""{"entries": []}"""))).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(TableOfContentsProposal.NoHeadingsFound)
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+    strings = [
+      "I could not find a table of contents.",
+      """{"entries": [{"title": "Chapter 1", "pageNumber": 1}]}""",
+      """{"entries": [{"title": "  ", "pageNumber": 1, "level": 0}]}""",
+      """{"entries": [{"title": "Chapter 1", "pageNumber": 0, "level": 0}]}""",
+      """{"entries": [{"title": "Chapter 1", "pageNumber": 4, "level": 0}]}""",
+      """{"entries": [{"title": "Chapter 1", "pageNumber": 3, "level": 0}, {"title": "Chapter 2", "pageNumber": 2, "level": 0}]}""",
+      """{"entries": [{"title": "Part One", "pageNumber": 2, "level": 0}, {"title": "Chapter 1", "pageNumber": 1, "level": 1}]}""",
+      """{"entries": [{"title": "Chapter 1", "pageNumber": 1, "level": 1}]}""",
+      """{"entries": [{"title": "Part One", "pageNumber": 1, "level": 0}, {"title": "Section 1", "pageNumber": 1, "level": 2}]}""",
+      """{"entries": [{"title": "Part One", "pageNumber": 1, "level": 0}, {"title": "Chapter 1", "pageNumber": 1, "level": -1}]}""",
+    ]
+  )
+  fun `a reply that is not a table of contents this document could have is refused whole`(reply: String) {
+    val document = createDocumentWithThreePages()
+
+    val proposal = buildProposer(FakeChatModel(replyChunks = listOf(reply))).proposeTableOfContents(document.id)
+
+    assertThat(proposal).isEqualTo(TableOfContentsProposal.InvalidProposal)
+  }
+
+  @Test
+  fun `an anonymous viewer cannot ask for a proposal`() {
+    val document = createDocumentWithThreePages(owner = testUsers.createUser(role = null))
+    val chatModel = FakeChatModel()
+
+    assertThatThrownBy { buildProposer(chatModel).proposeTableOfContents(document.id) }
+      .isInstanceOf(UserNotLoggedInException::class.java)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  @Test
+  fun `a user cannot ask for a proposal for someone else's document`() {
+    val document = createDocumentWithThreePages(owner = testUsers.createUser(role = null))
+    testUsers.logInAs(testUsers.createUser(role = null))
+    val chatModel = FakeChatModel()
+
+    assertThatThrownBy { buildProposer(chatModel).proposeTableOfContents(document.id) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+    assertThat(chatModel.prompts).isEmpty()
+  }
+
+  private fun createDocumentWithThreePages(owner: User = testUsers.logInAsAdmin()): Asset {
+    val document = testAssets.createAssetWithStatus(owner, AssetStatus.INGESTED)
+
+    for (pageNumber in 1..3) {
+      testAssets.createChunk(document, position = pageNumber - 1, pageNumber = pageNumber, content = "Page $pageNumber text")
+    }
+
+    return document
+  }
+
+  private fun buildProposer(chatModel: ChatModel): TableOfContentsProposer {
+    return buildProposer(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)))
+  }
+
+  private fun buildProposer(aiChatClients: AiChatClients): TableOfContentsProposer {
+    return TableOfContentsProposer(aiChatClients, documentService, sessionService, tableOfContentsIsValid, jsonMapper)
+  }
+
+  private class FailingChatModel : ChatModel {
+    override fun getOptions(): ChatOptions {
+      return ChatOptions.builder().build()
+    }
+
+    override fun call(prompt: Prompt): ChatResponse {
+      error("The model could not be reached")
+    }
+  }
+}

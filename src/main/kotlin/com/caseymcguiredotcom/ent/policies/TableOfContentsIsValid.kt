@@ -26,7 +26,7 @@ class TableOfContentsIsValid : ValidationRule<ReadOnlyEntClient, DocumentMetadat
       ?: ValidationDecision.Valid
   }
 
-  private fun findProblem(entries: List<TableOfContentsEntry>): ValidationDecision.Invalid? {
+  fun findProblem(entries: List<TableOfContentsEntry>): ValidationDecision.Invalid? {
     return entries.firstNotNullOfOrNull { entry ->
       findProblemWithEntry(entry)
         ?: findProblem(entry.children)

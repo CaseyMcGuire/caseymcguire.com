@@ -152,6 +152,16 @@ class DocumentService(
       .getOrThrow()
   }
 
+  fun fetchAllChunks(assetId: Long): List<AssetChunk> {
+    return entClient.assetChunks.indexes
+      .assetId(assetId)
+      .query {
+        orderBy(AssetChunk.position.asc())
+      }
+      .all(sessionService.getViewerContext())
+      .getOrThrow()
+  }
+
   fun fetchChunksFromPage(assetId: Long, fromPage: Int, limit: Int): List<AssetChunk> {
     return entClient.assetChunks.indexes
       .assetId(assetId)
