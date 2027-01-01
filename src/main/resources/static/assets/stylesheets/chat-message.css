@@ -74,6 +74,8 @@
 
 [data-chat-message-contents] table {
     display: block;
+    font-size: inherit;
+    line-height: inherit;
     overflow-x: auto;
     border-spacing: 0;
     border-collapse: collapse;
