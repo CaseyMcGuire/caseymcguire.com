@@ -8,11 +8,20 @@ type Subscription {
 
 union AiMessageStreamEvent =
     AiMessageStartedEvent
+  | AiMessageThinkingChunkEvent
   | AiMessageChunkEvent
   | AiMessageCompleteEvent
   | AiMessageErrorEvent
 
 type AiMessageChunkEvent {
+  delta: String!
+}
+
+"""
+A piece of the model's thinking, which arrives before its reply. A provider gives a summary of
+the thinking, not the thinking itself.
+"""
+type AiMessageThinkingChunkEvent {
   delta: String!
 }
 

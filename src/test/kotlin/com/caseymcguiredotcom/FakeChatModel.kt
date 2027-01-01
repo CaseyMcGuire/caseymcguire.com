@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom
 
 import org.springframework.ai.chat.messages.AssistantMessage
+import org.springframework.ai.chat.messages.part.ReasoningPart
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.model.ChatResponse
 import org.springframework.ai.chat.model.Generation
@@ -12,6 +13,7 @@ import java.time.Duration
 class FakeChatModel(
   private val replyChunks: List<String> = listOf("Hello", " there"),
   private val defaultOptions: ChatOptions = ChatOptions.builder().build(),
+  private val thinkingChunks: List<String> = emptyList(),
 ) : ChatModel {
 
   val reply: String = replyChunks.joinToString("")
@@ -29,9 +31,17 @@ class FakeChatModel(
 
   override fun stream(prompt: Prompt): Flux<ChatResponse> {
     prompts.add(prompt)
-    return Flux.fromIterable(replyChunks)
+    val thinking = thinkingChunks.map { buildThinkingResponse(it) }
+    val reply = replyChunks.map { buildResponse(it) }
+
+    return Flux.fromIterable(thinking + reply)
       .delayElements(Duration.ofMillis(10))
-      .map { buildResponse(it) }
+  }
+
+  private fun buildThinkingResponse(thinking: String): ChatResponse {
+    val message = AssistantMessage.builder().reasoning(ReasoningPart.of(thinking)).build()
+
+    return ChatResponse(listOf(Generation(message)))
   }
 
   private fun buildResponse(text: String): ChatResponse {

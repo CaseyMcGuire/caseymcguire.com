@@ -8,6 +8,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AiConversationConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversationEdge
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessage
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageChunkEvent
+import com.caseymcguiredotcom.codegen.graphql.types.AiMessageThinkingChunkEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageCompleteEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageErrorEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageConnection
@@ -275,6 +276,9 @@ class ChatDataFetcher(
       conversationId = conversationId.toString(),
     )
     is ChatStreamEvent.Chunk -> AiMessageChunkEvent(
+      delta = delta,
+    )
+    is ChatStreamEvent.ThinkingChunk -> AiMessageThinkingChunkEvent(
       delta = delta,
     )
     is ChatStreamEvent.Complete -> AiMessageCompleteEvent(

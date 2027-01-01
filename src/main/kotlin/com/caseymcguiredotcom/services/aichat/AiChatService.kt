@@ -23,6 +23,7 @@ import org.springframework.ai.chat.messages.AssistantMessage
 import org.springframework.ai.chat.messages.Message
 import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
+import org.springframework.ai.chat.model.ChatResponse
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.util.UUID
@@ -163,24 +164,63 @@ class AiChatService(
       fetchHistory(chat, viewerContext)
     }
 
-    val accumulator = StringBuilder()
+    val replyText = StringBuilder()
     chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
       .system(INSTRUCTIONS)
       .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
       .messages(history)
       .stream()
-      .content()
+      .chatResponse()
       .asFlow()
-      .collect { delta ->
-        accumulator.append(delta)
-        emit(ChatStreamEvent.Chunk(chat.conversationId, delta))
+      .collect { response ->
+        for (event in convertResponseToStreamEvents(chat.conversationId, response)) {
+          if (event is ChatStreamEvent.Chunk) {
+            replyText.append(event.delta)
+          }
+
+          emit(event)
+        }
       }
 
     val assistantMessage = withSecurityContextOnIo {
-      appendAssistantMessage(chat, accumulator.toString(), modelChoice, viewerContext)
+      appendAssistantMessage(chat, replyText.toString(), modelChoice, viewerContext)
     }
     emit(ChatStreamEvent.Complete(chat, userMessage, assistantMessage))
+  }
+
+  /**
+   * Turns one piece of a streamed reply into the events to send for it.
+   *
+   * Most pieces hold either thinking or text, so they give one event. Some hold neither, such as
+   * a piece with only a tool call or a token count, and give no event. Gemini may send a piece
+   * that holds both, and then it gives two.
+   */
+  private fun convertResponseToStreamEvents(conversationId: UUID, response: ChatResponse): List<ChatStreamEvent> {
+    val replyPiece = response.result?.output ?: return emptyList()
+
+    val thinkingDelta = readThinking(replyPiece)
+    val textDelta = replyPiece.text.orEmpty()
+
+    return buildList {
+      if (thinkingDelta.isNotEmpty()) {
+        add(ChatStreamEvent.ThinkingChunk(conversationId, thinkingDelta))
+      }
+
+      if (textDelta.isNotEmpty()) {
+        add(ChatStreamEvent.Chunk(conversationId, textDelta))
+      }
+    }
+  }
+
+  /**
+   * The thinking a piece of a reply carries. A provider puts it in a reasoning part's text or, when
+   * it only gives a summary, in the part's summary.
+   */
+  private fun readThinking(replyPiece: AssistantMessage): String {
+    return replyPiece.reasoning.joinToString("") { part ->
+      part.text?.ifEmpty { null } ?: part.summary.orEmpty()
+    }
   }
 
   private fun findOrCreateChat(
@@ -319,19 +359,6 @@ data class ChatResult(
   val userMessage: AiChatMessage,
   val assistantMessage: AiChatMessage,
 )
-
-sealed class ChatStreamEvent {
-  abstract val conversationId: UUID
-  data class Started(override val conversationId: UUID) : ChatStreamEvent()
-  data class Chunk(override val conversationId: UUID, val delta: String) : ChatStreamEvent()
-  data class Complete(
-    val chat: AiChat,
-    val userMessage: AiChatMessage,
-    val assistantMessage: AiChatMessage,
-  ) : ChatStreamEvent() {
-    override val conversationId: UUID = chat.conversationId
-  }
-}
 
 enum class PageDirection {
   ASC,

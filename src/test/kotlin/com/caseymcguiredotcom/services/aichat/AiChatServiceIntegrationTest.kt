@@ -19,18 +19,20 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import com.anthropic.models.messages.ThinkingConfigAdaptive
 import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.messages.MessageType
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.Instant
 import java.util.UUID
 
 class AiChatServiceIntegrationTest @Autowired constructor(
-  sessionService: SessionService,
-  entClient: EntClient,
-  aiChatTools: AiChatTools,
+  private val sessionService: SessionService,
+  private val entClient: EntClient,
+  private val aiChatTools: AiChatTools,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
@@ -50,6 +52,10 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   )
 
   private val sonnet = AiChatModelChoice(AiChatModel.CLAUDE_SONNET_5_6, effort = null)
+
+  private fun buildChatService(provider: AiChatProvider, chatModel: FakeChatModel): AiChatService {
+    return AiChatService(AiChatClients(mapOf(provider to chatModel)), aiChatTools, entClient, sessionService)
+  }
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
@@ -93,6 +99,65 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val firstInstruction = chatModel.prompts.single().instructions.first()
     assertThat(firstInstruction.messageType).isEqualTo(MessageType.SYSTEM)
     assertThat(firstInstruction.text).contains("library")
+  }
+
+  @Test
+  fun `a stream gives the model's thinking ahead of its reply, and keeps it out of the saved reply`() {
+    testUsers.logInAsAdmin()
+    val thinkingModel = FakeChatModel(
+      replyChunks = listOf("The", " answer"),
+      defaultOptions = AnthropicChatOptions.builder().build(),
+      thinkingChunks = listOf("Weighing", " it up"),
+    )
+
+    val events = runBlocking {
+      buildChatService(AiChatProvider.CLAUDE, thinkingModel)
+        .sendMessageStream(conversationId = null, message = "Hello", sonnet)
+        .toList()
+    }
+
+    val thinkingAndReply = events.filter { it is ChatStreamEvent.ThinkingChunk || it is ChatStreamEvent.Chunk }
+    assertThat(thinkingAndReply).containsExactly(
+      ChatStreamEvent.ThinkingChunk(events.first().conversationId, "Weighing"),
+      ChatStreamEvent.ThinkingChunk(events.first().conversationId, " it up"),
+      ChatStreamEvent.Chunk(events.first().conversationId, "The"),
+      ChatStreamEvent.Chunk(events.first().conversationId, " answer"),
+    )
+    val complete = events.last() as ChatStreamEvent.Complete
+    assertThat(complete.assistantMessage.content).isEqualTo("The answer")
+  }
+
+  @Test
+  fun `asks Claude for a summary of its thinking`() {
+    testUsers.logInAsAdmin()
+
+    aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    val options = chatModel.prompts.single().options as AnthropicChatOptions
+    assertThat(options.thinking!!.asAdaptive().display()).hasValue(ThinkingConfigAdaptive.Display.SUMMARIZED)
+  }
+
+  @Test
+  fun `asks Gemini to include its thoughts`() {
+    testUsers.logInAsAdmin()
+    val helium = AiChatModelChoice(AiChatModel.GEMINI_HELIUM, effort = null)
+
+    aiChatService.sendMessage(conversationId = null, message = "Hello", helium)
+
+    val options = geminiModel.prompts.single().options as GoogleGenAiChatOptions
+    assertThat(options.includeThoughts).isTrue()
+  }
+
+  @Test
+  fun `asks ChatGPT for a summary of its reasoning`() {
+    testUsers.logInAsAdmin()
+    val chatGptModel = FakeChatModel(defaultOptions = OpenAiResponsesChatOptions.builder().build())
+    val sol = AiChatModelChoice(AiChatModel.GPT_6_2_SOL, effort = null)
+
+    buildChatService(AiChatProvider.CHATGPT, chatGptModel).sendMessage(conversationId = null, message = "Hello", sol)
+
+    val options = chatGptModel.prompts.single().options as OpenAiResponsesChatOptions
+    assertThat(options.reasoningSummary).isEqualTo("auto")
   }
 
   @Test

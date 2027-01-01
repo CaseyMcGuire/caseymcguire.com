@@ -11,6 +11,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_3AstraInput
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeOpus5_6Input
 import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageChunkEvent
+import com.caseymcguiredotcom.codegen.graphql.types.AiMessageThinkingChunkEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageCompleteEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageErrorEvent
@@ -63,13 +64,13 @@ import java.time.Instant
 import java.util.UUID
 
 class ChatDataFetcherIntegrationTest @Autowired constructor(
-  sessionService: SessionService,
+  private val sessionService: SessionService,
   private val cursorService: CursorService,
-  entClient: EntClient,
+  private val entClient: EntClient,
   private val applicationContext: ApplicationContext,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
-  aiChatTools: AiChatTools,
+  private val aiChatTools: AiChatTools,
   private val jdbcTemplate: JdbcTemplate,
 ) : AbstractIntegrationTest() {
 
@@ -397,6 +398,21 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     assertThat(lastPage.edges.map { it.node.id })
       .containsExactly(secondMessage.id.toString(), thirdMessage.id.toString())
     assertThat(lastPage.pageInfo.hasPreviousPage).isTrue()
+  }
+
+  @Test
+  fun `streams the model's thinking as its own events`() {
+    testUsers.logInAsAdmin()
+    val thinkingModel = FakeChatModel(thinkingChunks = listOf("Weighing", " it up"))
+    val fetcher = ChatDataFetcher(
+      AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to thinkingModel)), aiChatTools, entClient, sessionService),
+      cursorService,
+    )
+
+    val events = fetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet).collectList().block()!!
+
+    assertThat(events.filterIsInstance<AiMessageThinkingChunkEvent>().map { it.delta }).containsExactly("Weighing", " it up")
+    assertThat(events.filterIsInstance<AiMessageChunkEvent>().map { it.delta }).containsExactly("Hello", " there")
   }
 
   @Test
