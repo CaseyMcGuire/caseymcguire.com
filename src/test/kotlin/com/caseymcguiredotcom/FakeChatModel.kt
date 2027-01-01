@@ -26,7 +26,13 @@ class FakeChatModel(
 
   override fun call(prompt: Prompt): ChatResponse {
     prompts.add(prompt)
-    return buildResponse(reply)
+
+    val message = AssistantMessage.builder()
+      .content(reply)
+      .reasoning(thinkingChunks.map { ReasoningPart.of(it) })
+      .build()
+
+    return ChatResponse(listOf(Generation(message)))
   }
 
   override fun stream(prompt: Prompt): Flux<ChatResponse> {

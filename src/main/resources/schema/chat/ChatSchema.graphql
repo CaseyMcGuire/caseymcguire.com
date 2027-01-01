@@ -48,6 +48,10 @@ type AiMessage {
   role: AiMessageRole!
   content: String!
   createdAt: String!
+
+  # the model's summary of its thinking; null when it gave none and on messages the AI did not write
+  thinkingSummary: String
+
   model: AiMessageModel # null on messages the AI did not write and on ones written before this was recorded
 }
 

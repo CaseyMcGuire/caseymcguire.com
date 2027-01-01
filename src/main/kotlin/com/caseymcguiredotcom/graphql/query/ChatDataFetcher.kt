@@ -295,6 +295,7 @@ class ChatDataFetcher(
     content = content,
     createdAt = createdAt.toString(),
     model = toGqlAiMessageModel(),
+    thinkingSummary = thinkingSummary,
   )
 
   private fun AiChatMessage.toGqlAiMessageModel(): AiMessageModel? {

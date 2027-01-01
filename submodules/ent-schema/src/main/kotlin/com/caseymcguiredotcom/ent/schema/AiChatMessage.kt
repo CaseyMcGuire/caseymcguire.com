@@ -29,6 +29,10 @@ class AiChatMessage : EntSchema(
     .nullable()
     .comment("The effort setting sent to the model with the request, in its provider's own words. Null when the model's default was used.")
 
+  val thinkingSummary by string("thinking_summary")
+    .nullable()
+    .comment("The summary of its thinking that the AI model gave with an assistant message. Null when it gave none, and on other messages.")
+
   val createdAt by instant("created_at")
     .defaultNow()
     .immutable()

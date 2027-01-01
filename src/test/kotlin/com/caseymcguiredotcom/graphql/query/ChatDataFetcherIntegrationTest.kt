@@ -413,6 +413,9 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
 
     assertThat(events.filterIsInstance<AiMessageThinkingChunkEvent>().map { it.delta }).containsExactly("Weighing", " it up")
     assertThat(events.filterIsInstance<AiMessageChunkEvent>().map { it.delta }).containsExactly("Hello", " there")
+    val complete = events.last() as AiMessageCompleteEvent
+    assertThat(complete.assistantMessageEdge.node.thinkingSummary).isEqualTo("Weighing it up")
+    assertThat(complete.userMessageEdge.node.thinkingSummary).isNull()
   }
 
   @Test

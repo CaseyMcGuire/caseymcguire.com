@@ -102,7 +102,32 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a stream gives the model's thinking ahead of its reply, and keeps it out of the saved reply`() {
+  fun `saves the model's thinking with its reply`() {
+    testUsers.logInAsAdmin()
+    val thinkingModel = FakeChatModel(
+      defaultOptions = AnthropicChatOptions.builder().build(),
+      thinkingChunks = listOf("Weighing", " it up"),
+    )
+
+    val result = buildChatService(AiChatProvider.CLAUDE, thinkingModel)
+      .sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    assertThat(result.assistantMessage.thinkingSummary).isEqualTo("Weighing it up")
+    assertThat(result.assistantMessage.content).isEqualTo(thinkingModel.reply)
+    assertThat(result.userMessage.thinkingSummary).isNull()
+  }
+
+  @Test
+  fun `saves no thinking when the model gave none`() {
+    testUsers.logInAsAdmin()
+
+    val result = aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    assertThat(result.assistantMessage.thinkingSummary).isNull()
+  }
+
+  @Test
+  fun `a stream gives the model's thinking ahead of its reply, and saves it apart from the reply`() {
     testUsers.logInAsAdmin()
     val thinkingModel = FakeChatModel(
       replyChunks = listOf("The", " answer"),
@@ -125,6 +150,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     )
     val complete = events.last() as ChatStreamEvent.Complete
     assertThat(complete.assistantMessage.content).isEqualTo("The answer")
+    assertThat(complete.assistantMessage.thinkingSummary).isEqualTo("Weighing it up")
   }
 
   @Test

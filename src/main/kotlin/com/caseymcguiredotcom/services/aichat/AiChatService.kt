@@ -69,10 +69,15 @@ class AiChatService(
       .messages(history)
       .user(message)
       .call()
-      .content() ?: error("AI returned no content")
+      .chatResponse()
+      ?.result
+      ?.output ?: error("AI returned no reply")
+
+    val replyText = reply.text ?: error("AI returned no content")
+    val thinkingSummary = readThinking(reply)
 
     val userMessage = appendUserMessage(chat, message, viewerContext)
-    val assistantMessage = appendAssistantMessage(chat, reply, modelChoice, viewerContext)
+    val assistantMessage = appendAssistantMessage(chat, replyText, thinkingSummary, modelChoice, viewerContext)
 
     return ChatResult(chat.conversationId.toString(), userMessage, assistantMessage)
   }
@@ -165,6 +170,8 @@ class AiChatService(
     }
 
     val replyText = StringBuilder()
+    val thinkingSummary = StringBuilder()
+
     chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
       .system(INSTRUCTIONS)
@@ -175,8 +182,10 @@ class AiChatService(
       .asFlow()
       .collect { response ->
         for (event in convertResponseToStreamEvents(chat.conversationId, response)) {
-          if (event is ChatStreamEvent.Chunk) {
-            replyText.append(event.delta)
+          when (event) {
+            is ChatStreamEvent.ThinkingChunk -> thinkingSummary.append(event.delta)
+            is ChatStreamEvent.Chunk -> replyText.append(event.delta)
+            is ChatStreamEvent.Started, is ChatStreamEvent.Complete -> Unit
           }
 
           emit(event)
@@ -184,7 +193,7 @@ class AiChatService(
       }
 
     val assistantMessage = withSecurityContextOnIo {
-      appendAssistantMessage(chat, replyText.toString(), modelChoice, viewerContext)
+      appendAssistantMessage(chat, replyText.toString(), thinkingSummary.toString(), modelChoice, viewerContext)
     }
     emit(ChatStreamEvent.Complete(chat, userMessage, assistantMessage))
   }
@@ -303,22 +312,38 @@ class AiChatService(
     content: String,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChatMessage {
-    return appendMessage(chat, AiChatMessageRole.USER, content, modelChoice = null, viewerContext)
+    return appendMessage(
+      chat = chat,
+      role = AiChatMessageRole.USER,
+      content = content,
+      thinkingSummary = null,
+      modelChoice = null,
+      viewerContext = viewerContext,
+    )
   }
 
   private fun appendAssistantMessage(
     chat: AiChat,
     content: String,
+    thinkingSummary: String,
     modelChoice: AiChatModelChoice,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChatMessage {
-    return appendMessage(chat, AiChatMessageRole.ASSISTANT, content, modelChoice, viewerContext)
+    return appendMessage(
+      chat = chat,
+      role = AiChatMessageRole.ASSISTANT,
+      content = content,
+      thinkingSummary = thinkingSummary.ifEmpty { null },
+      modelChoice = modelChoice,
+      viewerContext = viewerContext,
+    )
   }
 
   private fun appendMessage(
     chat: AiChat,
     role: AiChatMessageRole,
     content: String,
+    thinkingSummary: String?,
     modelChoice: AiChatModelChoice?,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChatMessage {
@@ -332,6 +357,7 @@ class AiChatService(
           ) {
             model = modelChoice?.model
             effort = modelChoice?.effort
+            this.thinkingSummary = thinkingSummary
           }
           .saveAndLoad(viewerContext)
           .orRollback()
