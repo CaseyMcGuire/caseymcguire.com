@@ -49,6 +49,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-web")
   implementation("org.springframework.boot:spring-boot-starter-security")
   implementation("com.netflix.graphql.dgs:dgs-starter")
+  implementation("com.graphql-java:graphql-java-extended-scalars")
   implementation("com.jayway.jsonpath:json-path:3.0.0")
   implementation("org.springframework.boot:spring-boot-starter-webflux")
   implementation("org.springframework.ai:spring-ai-starter-model-anthropic")
@@ -254,6 +255,7 @@ entktFlyway {
 tasks.withType<com.netflix.graphql.dgs.codegen.gradle.GenerateJavaTask> {
   schemaPaths = mutableListOf("${projectDir}/src/main/resources/schema")
   generateClient = true
+  typeMapping = mutableMapOf("JSON" to "tools.jackson.databind.JsonNode")
   packageName = "com.caseymcguiredotcom.codegen.graphql"
   language = "kotlin"
 }

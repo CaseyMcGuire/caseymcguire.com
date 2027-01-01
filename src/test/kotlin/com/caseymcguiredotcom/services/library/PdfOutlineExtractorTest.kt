@@ -70,6 +70,24 @@ class PdfOutlineExtractorTest {
   }
 
   @Test
+  fun `a bookmark with no title is left out and its children take its place`() {
+    val pdfFile = directory.resolve("untitled-bookmark.pdf")
+    TestPdfs.writePdf(
+      pdfFile,
+      textOfEachPage = listOf("One", "Two", "Three"),
+      outline = listOf(
+        PdfBookmark("Chapter 1", page = 1),
+        PdfBookmark("  ", page = 2, children = listOf(PdfBookmark("Chapter 2", page = 2))),
+        PdfBookmark("Chapter 3", page = 3),
+      ),
+    )
+
+    val outline = pdfOutlineExtractor.extractOutline(pdfFile)
+
+    assertThat(outline.map { it.title }).containsExactly("Chapter 1", "Chapter 2", "Chapter 3")
+  }
+
+  @Test
   fun `a PDF with no outline has no entries`() {
     val pdfFile = directory.resolve("no-outline.pdf")
     TestPdfs.writePdf(pdfFile, textOfEachPage = listOf("One", "Two"))

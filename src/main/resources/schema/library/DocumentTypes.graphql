@@ -22,6 +22,13 @@ type Document implements Asset {
   createdAt: String!
   displayName: String!
   hasSearchableText: Boolean
+
+  """
+  The document's table of contents: a list of entries in reading order, each
+  { "title": String, "pageNumber": Int or null, "children": [entries] }.
+  Empty when the document has none.
+  """
+  tableOfContents: JSON!
 }
 
 enum AssetStatus {

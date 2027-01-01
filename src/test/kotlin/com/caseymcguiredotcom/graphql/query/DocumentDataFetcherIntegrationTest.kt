@@ -27,6 +27,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import tools.jackson.databind.node.JsonNodeFactory
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 import com.caseymcguiredotcom.codegen.graphql.types.Document as GqlDocument
 
@@ -121,6 +122,7 @@ class DocumentDataFetcherIntegrationTest @Autowired constructor(
         formattedSize = "1.2 KB",
         status = AssetStatus.UPLOADED,
         createdAt = pendingUpload.asset.createdAt.toString(),
+        tableOfContents = JsonNodeFactory.instance.arrayNode(),
       )
     )
   }

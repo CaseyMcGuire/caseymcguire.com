@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<808d8c284c9a96357319375fcd604ff1>>
+ * @generated SignedSource<<edb6a8c7329f72cc42685efea46beff2>>
  * @lightSyntaxTransform
  */
 
@@ -14,6 +14,10 @@ export type UpdateDocumentInput = {
 };
 export type DocumentPatch = {
   setDisplayName: string;
+  setTableOfContents?: never;
+} | {
+  setDisplayName?: never;
+  setTableOfContents: any;
 };
 export type useDocumentEditFormMutation$variables = {
   input: UpdateDocumentInput;

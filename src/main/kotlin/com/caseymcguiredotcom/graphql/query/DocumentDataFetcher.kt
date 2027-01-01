@@ -32,6 +32,7 @@ import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetFailureReason
 import com.caseymcguiredotcom.ent.schema.AssetFileType
 import com.caseymcguiredotcom.ent.schema.AssetStatus
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
@@ -50,6 +51,11 @@ import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import com.netflix.graphql.dgs.DgsMutation
 import com.netflix.graphql.dgs.DgsQuery
 import com.netflix.graphql.dgs.InputArgument
+import org.slf4j.LoggerFactory
+import tools.jackson.core.JacksonException
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.util.Locale
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 import com.caseymcguiredotcom.codegen.graphql.types.Document as GqlDocument
@@ -61,6 +67,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus as GqlAssetStatu
 class DocumentDataFetcher(
   private val assetService: AssetService,
   private val documentService: DocumentService,
+  private val objectMapper: ObjectMapper,
   private val globalIdCodec: GlobalIdCodec,
   private val cursorService: CursorService,
 ) {
@@ -72,6 +79,8 @@ class DocumentDataFetcher(
     private const val NOT_LOGGED_IN_MESSAGE = "You're not logged in. Please log in and try again."
     private const val ASSET_NOT_FOUND_MESSAGE = "That asset could not be found."
   }
+
+  private val log = LoggerFactory.getLogger(DocumentDataFetcher::class.java)
 
   @DgsQuery(field = DgsConstants.QUERY.Documents)
   fun fetchDocuments(
@@ -181,10 +190,22 @@ class DocumentDataFetcher(
 
   private fun toDocumentChange(patch: DocumentPatch): DocumentChange {
     val displayName = patch.setDisplayName
+    val tableOfContents = patch.setTableOfContents
 
     return when {
       displayName != null -> DocumentChange.SetDisplayName(displayName)
+      tableOfContents != null -> DocumentChange.SetTableOfContents(toTableOfContents(tableOfContents))
       else -> error("DocumentPatch names no change")
+    }
+  }
+
+  private fun toTableOfContents(json: JsonNode): List<TableOfContentsEntry> {
+    return try {
+      objectMapper.treeToValue(json, object : TypeReference<List<TableOfContentsEntry>>() {})
+    } catch (e: JacksonException) {
+      log.warn("A table of contents could not be read from the submitted value", e)
+
+      throw InvalidInputException("The table of contents is not in the expected form", "tableOfContents")
     }
   }
 
@@ -324,6 +345,7 @@ class DocumentDataFetcher(
       status = toGqlStatus(asset.status),
       failureReason = asset.failureReason?.let { toGqlFailureReason(it) },
       createdAt = asset.createdAt.toString(),
+      tableOfContents = objectMapper.valueToTree(asset.getLoadedMetadata().tableOfContents.orEmpty()),
     )
   }
 

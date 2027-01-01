@@ -60,6 +60,11 @@ input UpdateDocumentInput {
 
 input DocumentPatch @oneOf {
   setDisplayName: String
+
+  """
+  Replaces the table of contents. Takes the same list of entries that Document.tableOfContents returns.
+  """
+  setTableOfContents: JSON
 }
 
 union UpdateDocumentResponse = SuccessfulUpdateDocument | FailedUpdateDocument

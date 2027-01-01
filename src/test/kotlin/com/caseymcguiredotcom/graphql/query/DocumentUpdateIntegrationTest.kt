@@ -6,12 +6,15 @@ import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.netflix.graphql.dgs.DgsQueryExecutor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
@@ -31,6 +34,7 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
               id
               displayName
               fileName
+              tableOfContents
             }
           }
           ... on FailedUpdateDocument {
@@ -41,6 +45,39 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
         }
       }
     """.trimIndent()
+
+    private fun entry(title: Any?, pageNumber: Any?, children: Any? = emptyList<Any>()): Map<String, Any?> {
+      return mapOf("title" to title, "pageNumber" to pageNumber, "children" to children)
+    }
+
+    @JvmStatic
+    fun invalidTablesOfContents(): List<Arguments> {
+      return listOf(
+        Arguments.of(mapOf("title" to "Not a list"), "The table of contents is not in the expected form"),
+        Arguments.of(listOf("Chapter 1"), "The table of contents is not in the expected form"),
+        Arguments.of(
+          listOf(entry("Chapter 1", pageNumber = "one")),
+          "The table of contents is not in the expected form",
+        ),
+        Arguments.of(
+          listOf(mapOf("title" to "Chapter 1", "pageNumber" to 1)),
+          "The table of contents is not in the expected form",
+        ),
+        Arguments.of(listOf(entry("   ", pageNumber = 1)), "Every table of contents entry needs a title"),
+        Arguments.of(
+          listOf(entry("Part One", pageNumber = 1, children = listOf(entry("", pageNumber = 2)))),
+          "Every table of contents entry needs a title",
+        ),
+        Arguments.of(
+          listOf(entry("x".repeat(501), pageNumber = 1)),
+          "A table of contents entry's title can be at most 500 characters",
+        ),
+        Arguments.of(
+          listOf(entry("Chapter 1", pageNumber = 0)),
+          "A table of contents entry's page number must be 1 or more",
+        ),
+      )
+    }
   }
 
   @Test
@@ -56,6 +93,7 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
           "id" to encodeId(asset),
           "displayName" to "Zero to One",
           "fileName" to "report.pdf",
+          "tableOfContents" to emptyList<Any>(),
         ),
       )
     )
@@ -229,12 +267,102 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
     assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("report.pdf")
   }
 
+  @Test
+  fun `a patch that sets the table of contents saves it nested and returns it`() {
+    val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
+    val tableOfContents = listOf(
+      entry("Part One", pageNumber = 2, children = listOf(entry("Chapter 1", pageNumber = 2), entry("Chapter 2", pageNumber = 9))),
+      entry("Afterword", pageNumber = null),
+    )
+
+    val response = updateTableOfContents(encodeId(asset), tableOfContents)
+
+    assertThat(response["__typename"]).isEqualTo("SuccessfulUpdateDocument")
+    assertThat(response["tableOfContents"]).isEqualTo(tableOfContents)
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).containsExactly(
+      TableOfContentsEntry(
+        title = "Part One",
+        pageNumber = 2,
+        children = listOf(
+          TableOfContentsEntry(title = "Chapter 1", pageNumber = 2, children = emptyList()),
+          TableOfContentsEntry(title = "Chapter 2", pageNumber = 9, children = emptyList()),
+        ),
+      ),
+      TableOfContentsEntry(title = "Afterword", pageNumber = null, children = emptyList()),
+    )
+  }
+
+  @Test
+  fun `a table of contents is saved with its titles trimmed`() {
+    val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
+
+    updateTableOfContents(encodeId(asset), listOf(entry("  Chapter 1  ", pageNumber = 1)))
+
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents?.map { it.title }).containsExactly("Chapter 1")
+  }
+
+  @Test
+  fun `an empty table of contents replaces the one a document has`() {
+    val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
+    testAssets.saveTableOfContents(asset, listOf(TableOfContentsEntry(title = "Chapter 1", pageNumber = 1, children = emptyList())))
+
+    val response = updateTableOfContents(encodeId(asset), emptyList())
+
+    assertThat(response["tableOfContents"]).isEqualTo(emptyList<Any>())
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).isEmpty()
+  }
+
+  @Test
+  fun `the name and the table of contents can be changed in one save`() {
+    val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
+
+    updateDocument(
+      encodeId(asset),
+      listOf(setDisplayName("Zero to One"), setTableOfContents(listOf(entry("Chapter 1", pageNumber = 1)))),
+    )
+
+    assertThat(testAssets.fetchDisplayNameOf(asset)).isEqualTo("Zero to One")
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents?.map { it.title }).containsExactly("Chapter 1")
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidTablesOfContents")
+  fun `a table of contents that is not valid is refused, naming the field, and nothing is saved`(
+    tableOfContents: Any?,
+    expectedMessage: String,
+  ) {
+    val asset = testAssets.createPendingAsset(testUsers.logInAsAdmin())
+
+    val response = updateDocument(encodeId(asset), listOf(mapOf("setTableOfContents" to tableOfContents)))
+
+    assertThat(response).isEqualTo(
+      mapOf(
+        "__typename" to "FailedUpdateDocument",
+        "reason" to "INVALID_INPUT",
+        "invalidField" to "tableOfContents",
+        "userFacingErrorMessage" to expectedMessage,
+      )
+    )
+    assertThat(testAssets.findMetadataOf(asset)?.tableOfContents).isNull()
+  }
+
   private fun encodeId(asset: Asset): String {
     return globalIdCodec.encode(GqlAsset::class, asset.id)
   }
 
   private fun setDisplayName(displayName: String): Map<String, Any?> {
     return mapOf("setDisplayName" to displayName)
+  }
+
+  private fun setTableOfContents(tableOfContents: List<Map<String, Any?>>): Map<String, Any?> {
+    return mapOf("setTableOfContents" to tableOfContents)
+  }
+
+  private fun updateTableOfContents(assetId: String, tableOfContents: List<Map<String, Any?>>): Map<String, Any?> {
+    val response = updateDocument(assetId, listOf(setTableOfContents(tableOfContents)))
+    val document = response["document"] as? Map<*, *>
+
+    return mapOf("__typename" to response["__typename"], "tableOfContents" to document?.get("tableOfContents"))
   }
 
   private fun updateDocument(assetId: String, patches: List<Map<String, Any?>>): Map<String, Any?> {

@@ -13,6 +13,8 @@ class DocumentMetadataPolicy(
   private val allowUpdatingMetadataOfOwnAssets: AllowUpdatingMetadataOfOwnAssets,
   private val documentDisplayNameIsValid: DocumentDisplayNameIsValid,
   private val updatedDocumentDisplayNameIsValid: UpdatedDocumentDisplayNameIsValid,
+  private val tableOfContentsIsValid: TableOfContentsIsValid,
+  private val updatedTableOfContentsIsValid: UpdatedTableOfContentsIsValid,
 ) : EntityPolicy<DocumentMetadata, DocumentMetadataPolicyScope> {
   override fun configure(scope: DocumentMetadataPolicyScope) = scope.run {
     privacy {
@@ -21,8 +23,8 @@ class DocumentMetadataPolicy(
       update(allowIfAdmin, allowUpdatingMetadataOfOwnAssets)
     }
     validation {
-      create(documentDisplayNameIsValid)
-      update(updatedDocumentDisplayNameIsValid)
+      create(documentDisplayNameIsValid, tableOfContentsIsValid)
+      update(updatedDocumentDisplayNameIsValid, updatedTableOfContentsIsValid)
     }
   }
 }

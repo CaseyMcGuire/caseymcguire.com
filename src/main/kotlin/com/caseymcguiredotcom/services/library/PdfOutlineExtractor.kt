@@ -9,7 +9,8 @@ import java.nio.file.Path
 
 /**
  * Reads a PDF's outline, the tree of bookmarks a PDF reader shows beside the pages, as table of
- * contents entries. A PDF need not have one.
+ * contents entries. A PDF need not have one. A bookmark with no title is left out, and its children
+ * take its place.
  */
 @Component
 class PdfOutlineExtractor {
@@ -18,16 +19,21 @@ class PdfOutlineExtractor {
       val outline = document.documentCatalog.documentOutline
         ?: return@use emptyList()
 
-      outline.children().map { toOutlineEntry(document, it) }
+      toEntries(document, outline.children())
     }
   }
 
-  private fun toOutlineEntry(document: PDDocument, item: PDOutlineItem): TableOfContentsEntry {
-    return TableOfContentsEntry(
-      title = item.title.orEmpty(),
-      pageNumber = findPageNumber(document, item),
-      children = item.children().map { toOutlineEntry(document, it) },
-    )
+  private fun toEntries(document: PDDocument, items: Iterable<PDOutlineItem>): List<TableOfContentsEntry> {
+    return items.flatMap { item ->
+      val title = item.title.orEmpty().trim()
+      val children = toEntries(document, item.children())
+
+      if (title.isEmpty()) {
+        children
+      } else {
+        listOf(TableOfContentsEntry(title = title, pageNumber = findPageNumber(document, item), children = children))
+      }
+    }
   }
 
   private fun findPageNumber(document: PDDocument, item: PDOutlineItem): Int? {

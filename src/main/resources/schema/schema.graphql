@@ -1,5 +1,7 @@
 directive @skipcodegen on FIELD_DEFINITION | OBJECT | INTERFACE
 
+scalar JSON
+
 type Mutation {
   createOrEditPost(content: String!, id: Int, title: String!): Int
   register(email: String!, password: String!): Boolean!

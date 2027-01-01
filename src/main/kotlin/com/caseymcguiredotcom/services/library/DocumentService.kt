@@ -4,6 +4,7 @@ import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.AssetChunk
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AssetFileType
+import com.caseymcguiredotcom.ent.schema.TableOfContentsEntry
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
@@ -121,6 +122,7 @@ class DocumentService(
         for (change in changes) {
           when (change) {
             is DocumentChange.SetDisplayName -> displayName = change.displayName.trim()
+            is DocumentChange.SetTableOfContents -> tableOfContents = change.tableOfContents.map { trimTitles(it) }
           }
         }
       }
@@ -190,6 +192,13 @@ class DocumentService(
   private fun fetchDocument(assetId: Long): Asset {
     return findDocument(assetId)
       ?: error("Document $assetId cannot be loaded by the viewer who just changed it")
+  }
+
+  private fun trimTitles(entry: TableOfContentsEntry): TableOfContentsEntry {
+    return entry.copy(
+      title = entry.title.trim(),
+      children = entry.children.map { trimTitles(it) },
+    )
   }
 
   private fun requireEachFieldChangedOnce(changes: List<DocumentChange>) {
