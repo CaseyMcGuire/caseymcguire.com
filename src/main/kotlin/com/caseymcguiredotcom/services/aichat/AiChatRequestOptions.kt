@@ -8,6 +8,12 @@ import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 
+/**
+ * Claude requires a limit on the length of a reply, and Spring AI's default of 4,096 tokens cuts a
+ * long answer short. This is near the most a request that is not streamed may ask for.
+ */
+private const val MAX_TOKENS_IN_CLAUDE_REPLY = 20_000
+
 fun buildRequestOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
   return when (choice.model.provider) {
     AiChatProvider.CLAUDE -> buildClaudeOptions(choice)
@@ -19,6 +25,7 @@ fun buildRequestOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
 private fun buildClaudeOptions(choice: AiChatModelChoice): ChatOptions.Builder<*> {
   val options = AnthropicChatOptions.builder()
     .model(choice.model.providerModelId)
+    .maxTokens(MAX_TOKENS_IN_CLAUDE_REPLY)
 
   if (choice.effort != null) {
     options.effort(OutputConfig.Effort.of(choice.effort))

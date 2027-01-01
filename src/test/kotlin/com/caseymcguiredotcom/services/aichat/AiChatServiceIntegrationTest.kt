@@ -98,6 +98,15 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `gives Claude room for a long reply`() {
+    testUsers.logInAsAdmin()
+
+    aiChatService.sendMessage(conversationId = null, message = "Hello", sonnet)
+
+    assertThat(chatModel.prompts.single().options?.maxTokens).isEqualTo(20_000)
+  }
+
+  @Test
   fun `asks the chosen model's provider for that model at that effort`() {
     testUsers.logInAsAdmin()
     val carbonAtHigh = AiChatModelChoice(AiChatModel.GEMINI_4_CARBON, effort = "high")
