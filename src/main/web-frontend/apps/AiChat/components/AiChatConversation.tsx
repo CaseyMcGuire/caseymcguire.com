@@ -9,7 +9,7 @@ import AiChatThinkingSummary from "apps/AiChat/components/AiChatThinkingSummary"
 import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList_query.graphql";
 import {ConnectionHandler, graphql, requestSubscription, useRelayEnvironment} from "react-relay";
 import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
-import {useState} from "react";
+import {useState, useLayoutEffect, useRef} from "react";
 import {
   AiChatModelChoice,
   AiChatModelOption,
@@ -80,6 +80,16 @@ export default function AiChatConversation(props: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [modelChoice, setModelChoice] = useState<AiChatModelChoice>(props.startingModelChoice)
   const selectedOption = getOption(props.modelOptions, modelChoice.model)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const messagesContainer = messagesContainerRef.current
+    if (messagesContainer == null) {
+      return
+    }
+
+    messagesContainer.scrollTop = messagesContainer.scrollHeight
+  }, [])
 
   const handleSubmit = (text: string) => {
     if (isInFlight) {
@@ -201,7 +211,7 @@ export default function AiChatConversation(props: Props) {
 
   return (
     <div sx={styles.container}>
-      <div sx={styles.messagesContainer}>
+      <div ref={messagesContainerRef} sx={styles.messagesContainer}>
         {shouldShowEmptyChatPrompt && (
           <h1 sx={styles.emptyPrompt}>What's on your mind?</h1>
         )}
