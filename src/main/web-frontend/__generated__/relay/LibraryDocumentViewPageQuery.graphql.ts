@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2373bc5f9a92236c5c6910c1ac52d5d1>>
+ * @generated SignedSource<<8e844764dd9625ba0301af7e90e8e101>>
  * @lightSyntaxTransform
  */
 
@@ -19,6 +19,7 @@ export type LibraryDocumentViewPageQuery$data = {
     readonly __typename: "SuccessfulDocumentResponse";
     readonly document: {
       readonly displayName: string;
+      readonly tableOfContents: any;
       readonly viewUrl: string | null | undefined;
     };
   } | {
@@ -69,6 +70,13 @@ v4 = {
   "storageKey": null
 },
 v5 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "tableOfContents",
+  "storageKey": null
+},
+v6 = {
   "kind": "InlineFragment",
   "selections": [
     {
@@ -110,7 +118,8 @@ return {
                 "plural": false,
                 "selections": [
                   (v3/*:: as any*/),
-                  (v4/*:: as any*/)
+                  (v4/*:: as any*/),
+                  (v5/*:: as any*/)
                 ],
                 "storageKey": null
               }
@@ -118,7 +127,7 @@ return {
             "type": "SuccessfulDocumentResponse",
             "abstractKey": null
           },
-          (v5/*:: as any*/)
+          (v6/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -154,6 +163,7 @@ return {
                 "selections": [
                   (v3/*:: as any*/),
                   (v4/*:: as any*/),
+                  (v5/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -168,23 +178,23 @@ return {
             "type": "SuccessfulDocumentResponse",
             "abstractKey": null
           },
-          (v5/*:: as any*/)
+          (v6/*:: as any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "a2835c0ddf898cfd738887a472faab51",
+    "cacheID": "0a331f33685208cabdde14d1870357ab",
     "id": null,
     "metadata": {},
     "name": "LibraryDocumentViewPageQuery",
     "operationKind": "query",
-    "text": "query LibraryDocumentViewPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        displayName\n        viewUrl\n        id\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "query LibraryDocumentViewPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        displayName\n        viewUrl\n        tableOfContents\n        id\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "d5c55bc74d76178477604d4092f550f0";
+(node as any).hash = "288d375a8484c520663ebdeabdb97531";
 
 export default node;

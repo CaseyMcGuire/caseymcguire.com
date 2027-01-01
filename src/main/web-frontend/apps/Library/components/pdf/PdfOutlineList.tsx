@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import PdfOutlineEntryRow from "apps/Library/components/pdf/PdfOutlineEntryRow";
-import {PdfOutlineEntry} from "apps/Library/components/pdf/usePdfViewer";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 
 const styles = stylex.create({
   list: {
@@ -12,7 +12,7 @@ const styles = stylex.create({
 });
 
 type Props = {
-  entries: PdfOutlineEntry[],
+  entries: TableOfContentsEntry[],
   level: number,
   onJumpToPage: (pageNumber: number) => void,
 }

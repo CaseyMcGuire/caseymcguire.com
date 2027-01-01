@@ -7,6 +7,7 @@ import PdfOutlinePanel from "apps/Library/components/pdf/PdfOutlinePanel";
 import PdfPageSlot from "apps/Library/components/pdf/PdfPageSlot";
 import PdfToolbar from "apps/Library/components/pdf/PdfToolbar";
 import {usePdfViewer} from "apps/Library/components/pdf/usePdfViewer";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -52,6 +53,7 @@ const styles = stylex.create({
 
 type Props = {
   url: string,
+  tableOfContents: TableOfContentsEntry[],
 }
 
 export default function PdfViewer(props: Props) {
@@ -59,7 +61,7 @@ export default function PdfViewer(props: Props) {
   const {loadedPdf} = viewer
 
   const pageWidth = Math.round(PAGE_WIDTH_AT_FULL_ZOOM * viewer.zoom)
-  const hasOutline = viewer.outline.length > 0
+  const hasOutline = props.tableOfContents.length > 0
 
   return (
     <div sx={styles.viewer}>
@@ -80,7 +82,7 @@ export default function PdfViewer(props: Props) {
 
       <div sx={styles.body}>
         {hasOutline && viewer.isOutlineOpen && (
-          <PdfOutlinePanel entries={viewer.outline} onJumpToPage={viewer.scrollToPage} />
+          <PdfOutlinePanel entries={props.tableOfContents} onJumpToPage={viewer.scrollToPage} />
         )}
 
         <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>

@@ -5,6 +5,7 @@ import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import LibraryBackLink from "apps/Library/components/LibraryBackLink";
 import PdfViewer from "apps/Library/components/pdf/PdfViewer";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 import {LibraryDocumentViewPageQuery} from "__generated__/relay/LibraryDocumentViewPageQuery.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
@@ -61,6 +62,7 @@ export default function LibraryDocumentViewPage(props: Props) {
             document {
               displayName
               viewUrl
+              tableOfContents
             }
           }
           ... on DocumentNotFoundResponse {
@@ -89,7 +91,12 @@ export default function LibraryDocumentViewPage(props: Props) {
           </div>
 
           {response.document.viewUrl != null
-            ? <PdfViewer url={response.document.viewUrl} />
+            ? (
+              <PdfViewer
+                url={response.document.viewUrl}
+                tableOfContents={response.document.tableOfContents as TableOfContentsEntry[]}
+              />
+            )
             : <div sx={styles.message}>This file has not finished uploading, so there is nothing to show.</div>}
         </div>
       )

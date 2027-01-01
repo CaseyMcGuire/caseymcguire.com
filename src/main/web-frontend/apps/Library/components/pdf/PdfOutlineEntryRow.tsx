@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import {PdfOutlineEntry} from "apps/Library/components/pdf/usePdfViewer";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 
 const INDENT_PER_LEVEL = 16
 
@@ -29,7 +29,7 @@ const styles = stylex.create({
 });
 
 type Props = {
-  entry: PdfOutlineEntry,
+  entry: TableOfContentsEntry,
   level: number,
   onJumpToPage: (pageNumber: number) => void,
 }
