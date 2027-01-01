@@ -12,12 +12,21 @@ import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import java.time.Duration
 
 @Configuration
 open class AiChatConfiguration(
   @Value("\${aichat.chatgpt.api-key:}") private val chatGptApiKey: String,
   @Value("\${aichat.gemini.api-key:}") private val geminiApiKey: String,
 ) {
+  companion object {
+    /**
+     * How long ChatGPT may take over one reply, from the request to the last piece of a streamed
+     * answer. Spring AI's default of 60 seconds cuts off a long answer while it is still arriving.
+     */
+    private val CHATGPT_REPLY_TIMEOUT: Duration = Duration.ofMinutes(10)
+  }
+
 
   @Bean
   fun aiChatClients(anthropicChatModel: AnthropicChatModel): AiChatClients {
@@ -38,6 +47,7 @@ open class AiChatConfiguration(
   private fun buildChatGptModel(): OpenAiResponsesChatModel {
     val options = OpenAiResponsesChatOptions.builder()
       .apiKey(chatGptApiKey)
+      .timeout(CHATGPT_REPLY_TIMEOUT)
       .build()
 
     return OpenAiResponsesChatModel.builder()
