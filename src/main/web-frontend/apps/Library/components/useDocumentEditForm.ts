@@ -7,12 +7,14 @@ import {RouteTarget} from "__generated__/routes/LibraryRoutes";
 import {DocumentEditFormValues} from "apps/Library/components/documentEditFormValues";
 import {areSameEntries, TableOfContentsEntry, toEntries, toRows} from "apps/Library/components/tableOfContentsRows";
 import {TableOfContentsEditing, useTableOfContentsEditing} from "apps/Library/components/useTableOfContentsEditing";
+import {TableOfContentsGeneration, useTableOfContentsGeneration} from "apps/Library/components/useTableOfContentsGeneration";
 
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
 type DocumentEditForm = {
   register: UseFormRegister<DocumentEditFormValues>,
   tableOfContents: TableOfContentsEditing,
+  tableOfContentsGeneration: TableOfContentsGeneration,
   displayNameError: string | null,
   formError: string | null,
   hasChanges: boolean,
@@ -45,6 +47,7 @@ export function useDocumentEditForm(
   })
   const {errors, dirtyFields, isDirty} = useFormState({control})
   const tableOfContents = useTableOfContentsEditing(control, register, getValues)
+  const tableOfContentsGeneration = useTableOfContentsGeneration(assetId, tableOfContents.replaceEntries)
 
   const [commitUpdateDocument, isSaving] = useMutation<useDocumentEditFormMutation>(
     graphql`
@@ -122,6 +125,7 @@ export function useDocumentEditForm(
   return {
     register,
     tableOfContents,
+    tableOfContentsGeneration,
     displayNameError: errors.displayName?.message ?? null,
     formError: errors.root?.message ?? null,
     hasChanges: isDirty,

@@ -1,7 +1,9 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import LibraryGenerateTableOfContentsButton from "apps/Library/components/LibraryGenerateTableOfContentsButton";
 import LibraryTableOfContentsEditorRow from "apps/Library/components/LibraryTableOfContentsEditorRow";
 import {TableOfContentsEditing} from "apps/Library/components/useTableOfContentsEditing";
+import {TableOfContentsGeneration} from "apps/Library/components/useTableOfContentsGeneration";
 
 const styles = stylex.create({
   editor: {
@@ -17,8 +19,12 @@ const styles = stylex.create({
     fontSize: 14,
     color: '#B91C1C',
   },
+  actions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
   addButton: {
-    alignSelf: 'flex-start',
     fontFamily: 'inherit',
     fontSize: 14,
     paddingVertical: 6,
@@ -35,10 +41,11 @@ const styles = stylex.create({
 
 type Props = {
   editing: TableOfContentsEditing,
+  generation: TableOfContentsGeneration,
 }
 
 export default function LibraryTableOfContentsEditor(props: Props) {
-  const {editing} = props
+  const {editing, generation} = props
 
   return (
     <div sx={styles.editor}>
@@ -59,9 +66,15 @@ export default function LibraryTableOfContentsEditor(props: Props) {
 
       {editing.error != null && <div sx={styles.error}>{editing.error}</div>}
 
-      <button sx={styles.addButton} type="button" onClick={editing.addEntryAtEnd}>
-        Add entry
-      </button>
+      {generation.error != null && <div sx={styles.error}>{generation.error}</div>}
+
+      <div sx={styles.actions}>
+        <button sx={styles.addButton} type="button" onClick={editing.addEntryAtEnd}>
+          Add entry
+        </button>
+
+        <LibraryGenerateTableOfContentsButton generation={generation} />
+      </div>
     </div>
   )
 }

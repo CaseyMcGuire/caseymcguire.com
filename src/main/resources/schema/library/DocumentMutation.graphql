@@ -5,9 +5,9 @@ extend type Mutation {
   deleteDocument(input: DeleteDocumentInput!): DeleteDocumentResponse!
 
   """
-  Asks AI to propose a table of contents for a document. The proposal is returned and not saved.
+  Asks AI to generate a table of contents for a document. The result is returned and not saved.
   """
-  proposeDocumentTableOfContents(input: ProposeDocumentTableOfContentsInput!): ProposeDocumentTableOfContentsResponse!
+  generateDocumentTableOfContents(input: GenerateDocumentTableOfContentsInput!): GenerateDocumentTableOfContentsResponse!
 }
 
 input StartDocumentUploadInput {
@@ -111,27 +111,27 @@ enum DeleteDocumentFailureReason {
   BEING_INGESTED
 }
 
-input ProposeDocumentTableOfContentsInput {
+input GenerateDocumentTableOfContentsInput {
   assetId: ID!
 }
 
-union ProposeDocumentTableOfContentsResponse =
-    SuccessfulProposeDocumentTableOfContents
-  | FailedProposeDocumentTableOfContents
+union GenerateDocumentTableOfContentsResponse =
+    SuccessfulGenerateDocumentTableOfContents
+  | FailedGenerateDocumentTableOfContents
 
-type SuccessfulProposeDocumentTableOfContents {
+type SuccessfulGenerateDocumentTableOfContents {
   """
-  The proposed entries, in the form of Document.tableOfContents. Never empty.
+  The generated entries, in the form of Document.tableOfContents. Never empty.
   """
   tableOfContents: JSON!
 }
 
-type FailedProposeDocumentTableOfContents {
-  reason: ProposeDocumentTableOfContentsFailureReason!
+type FailedGenerateDocumentTableOfContents {
+  reason: GenerateDocumentTableOfContentsFailureReason!
   userFacingErrorMessage: String!
 }
 
-enum ProposeDocumentTableOfContentsFailureReason {
+enum GenerateDocumentTableOfContentsFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
   NOT_INGESTED
@@ -139,5 +139,5 @@ enum ProposeDocumentTableOfContentsFailureReason {
   AI_NOT_AVAILABLE
   AI_REQUEST_FAILED
   NO_HEADINGS_FOUND
-  INVALID_PROPOSAL
+  INVALID_RESULT
 }

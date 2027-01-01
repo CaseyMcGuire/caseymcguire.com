@@ -5,6 +5,8 @@ import {
   canOutdent,
   changeLevelOfRowAndItsDescendants,
   hasChildren,
+  TableOfContentsEntry,
+  toRows,
 } from "apps/Library/components/tableOfContentsRows";
 
 export type TableOfContentsEditorRow = {
@@ -27,6 +29,7 @@ export type TableOfContentsEditing = {
   addEntryBelow: (index: number) => void,
   addEntryAtEnd: () => void,
   removeEntry: (index: number) => void,
+  replaceEntries: (entries: TableOfContentsEntry[]) => void,
 }
 
 /**
@@ -81,6 +84,10 @@ export function useTableOfContentsEditing(
     remove(index)
   }
 
+  function replaceEntries(entries: TableOfContentsEntry[]) {
+    replace(toRows(entries))
+  }
+
   const rows = fields.map((field, index) => ({
     id: field.id,
     level: field.level,
@@ -101,6 +108,7 @@ export function useTableOfContentsEditing(
     addEntryBelow,
     addEntryAtEnd,
     removeEntry,
+    replaceEntries,
   }
 }
 

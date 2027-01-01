@@ -29,7 +29,7 @@ import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.json.JsonMapper
 
-class TableOfContentsProposerIntegrationTest @Autowired constructor(
+class TableOfContentsGeneratorIntegrationTest @Autowired constructor(
   private val documentService: DocumentService,
   private val sessionService: SessionService,
   private val tableOfContentsIsValid: TableOfContentsIsValid,
@@ -48,14 +48,14 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a proposal is the model's entries, nested by their levels, with titles trimmed`() {
+  fun `a generated table of contents is the model's entries, nested by their levels, with titles trimmed`() {
     val document = createDocumentWithThreePages()
     val chatModel = FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))
 
-    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+    val generation = buildGenerator(chatModel).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(
-      TableOfContentsProposal.Proposed(
+    assertThat(generation).isEqualTo(
+      TableOfContentsGeneration.Generated(
         listOf(
           TableOfContentsEntry(
             title = "Part One",
@@ -71,10 +71,10 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `a proposal is not saved`() {
+  fun `a generated table of contents is not saved`() {
     val document = createDocumentWithThreePages()
 
-    buildProposer(FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))).proposeTableOfContents(document.id)
+    buildGenerator(FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))).generateTableOfContents(document.id)
 
     assertThat(testAssets.findMetadataOf(document)?.tableOfContents).isNull()
   }
@@ -88,7 +88,7 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
     testAssets.createChunk(document, position = 2, pageNumber = 2, content = "later on page two")
     val chatModel = FakeChatModel(replyChunks = listOf(TWO_CHAPTERS))
 
-    buildProposer(chatModel).proposeTableOfContents(document.id)
+    buildGenerator(chatModel).generateTableOfContents(document.id)
 
     val messages = chatModel.prompts.single().instructions
     val fortyWords = (1..40).joinToString(" ") { "word$it" }
@@ -101,7 +101,7 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
     val document = createDocumentWithThreePages()
     val chatModel = FakeChatModel(listOf(TWO_CHAPTERS), AnthropicChatOptions.builder().build())
 
-    buildProposer(chatModel).proposeTableOfContents(document.id)
+    buildGenerator(chatModel).generateTableOfContents(document.id)
 
     val options = chatModel.prompts.single().options as AnthropicChatOptions
     val schema = jsonMapper.readTree(options.outputSchema)
@@ -116,51 +116,51 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
 
   @ParameterizedTest
   @EnumSource(value = AssetStatus::class, names = ["INGESTED"], mode = EnumSource.Mode.EXCLUDE)
-  fun `a document that is not ingested gets no proposal, and the model is not asked`(status: AssetStatus) {
+  fun `a document that is not ingested gets no table of contents, and the model is not asked`(status: AssetStatus) {
     val document = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), status)
     val chatModel = FakeChatModel()
 
-    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+    val generation = buildGenerator(chatModel).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(TableOfContentsProposal.NotIngested)
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.NotIngested)
     assertThat(chatModel.prompts).isEmpty()
   }
 
   @Test
-  fun `a document with no text gets no proposal, and the model is not asked`() {
+  fun `a document with no text gets no table of contents, and the model is not asked`() {
     val document = testAssets.createAssetWithStatus(testUsers.logInAsAdmin(), AssetStatus.INGESTED)
     val chatModel = FakeChatModel()
 
-    val proposal = buildProposer(chatModel).proposeTableOfContents(document.id)
+    val generation = buildGenerator(chatModel).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(TableOfContentsProposal.NoReadableText)
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.NoReadableText)
     assertThat(chatModel.prompts).isEmpty()
   }
 
   @Test
-  fun `there is no proposal when the server has no client for the model`() {
+  fun `nothing is generated when the server has no client for the model`() {
     val document = createDocumentWithThreePages()
-    val proposer = buildProposer(AiChatClients(emptyMap()))
+    val generator = buildGenerator(AiChatClients(emptyMap()))
 
-    assertThat(proposer.proposeTableOfContents(document.id)).isEqualTo(TableOfContentsProposal.AiNotAvailable)
+    assertThat(generator.generateTableOfContents(document.id)).isEqualTo(TableOfContentsGeneration.AiNotAvailable)
   }
 
   @Test
   fun `a request to the model that fails is reported as failed`() {
     val document = createDocumentWithThreePages()
 
-    val proposal = buildProposer(FailingChatModel()).proposeTableOfContents(document.id)
+    val generation = buildGenerator(FailingChatModel()).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(TableOfContentsProposal.AiRequestFailed)
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.AiRequestFailed)
   }
 
   @Test
   fun `an empty reply means no headings were found`() {
     val document = createDocumentWithThreePages()
 
-    val proposal = buildProposer(FakeChatModel(replyChunks = listOf("""{"entries": []}"""))).proposeTableOfContents(document.id)
+    val generation = buildGenerator(FakeChatModel(replyChunks = listOf("""{"entries": []}"""))).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(TableOfContentsProposal.NoHeadingsFound)
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.NoHeadingsFound)
   }
 
   @ParameterizedTest
@@ -181,28 +181,28 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
   fun `a reply that is not a table of contents this document could have is refused whole`(reply: String) {
     val document = createDocumentWithThreePages()
 
-    val proposal = buildProposer(FakeChatModel(replyChunks = listOf(reply))).proposeTableOfContents(document.id)
+    val generation = buildGenerator(FakeChatModel(replyChunks = listOf(reply))).generateTableOfContents(document.id)
 
-    assertThat(proposal).isEqualTo(TableOfContentsProposal.InvalidProposal)
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.InvalidResult)
   }
 
   @Test
-  fun `an anonymous viewer cannot ask for a proposal`() {
+  fun `an anonymous viewer cannot generate a table of contents`() {
     val document = createDocumentWithThreePages(owner = testUsers.createUser(role = null))
     val chatModel = FakeChatModel()
 
-    assertThatThrownBy { buildProposer(chatModel).proposeTableOfContents(document.id) }
+    assertThatThrownBy { buildGenerator(chatModel).generateTableOfContents(document.id) }
       .isInstanceOf(UserNotLoggedInException::class.java)
     assertThat(chatModel.prompts).isEmpty()
   }
 
   @Test
-  fun `a user cannot ask for a proposal for someone else's document`() {
+  fun `a user cannot generate a table of contents for someone else's document`() {
     val document = createDocumentWithThreePages(owner = testUsers.createUser(role = null))
     testUsers.logInAs(testUsers.createUser(role = null))
     val chatModel = FakeChatModel()
 
-    assertThatThrownBy { buildProposer(chatModel).proposeTableOfContents(document.id) }
+    assertThatThrownBy { buildGenerator(chatModel).generateTableOfContents(document.id) }
       .isInstanceOf(EntityNotFoundException::class.java)
     assertThat(chatModel.prompts).isEmpty()
   }
@@ -217,12 +217,12 @@ class TableOfContentsProposerIntegrationTest @Autowired constructor(
     return document
   }
 
-  private fun buildProposer(chatModel: ChatModel): TableOfContentsProposer {
-    return buildProposer(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)))
+  private fun buildGenerator(chatModel: ChatModel): TableOfContentsGenerator {
+    return buildGenerator(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)))
   }
 
-  private fun buildProposer(aiChatClients: AiChatClients): TableOfContentsProposer {
-    return TableOfContentsProposer(aiChatClients, documentService, sessionService, tableOfContentsIsValid, jsonMapper)
+  private fun buildGenerator(aiChatClients: AiChatClients): TableOfContentsGenerator {
+    return TableOfContentsGenerator(aiChatClients, documentService, sessionService, tableOfContentsIsValid, jsonMapper)
   }
 
   private class FailingChatModel : ChatModel {

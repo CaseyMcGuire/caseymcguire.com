@@ -93,7 +93,7 @@ export default function LibraryDocumentEditForm(props: Props) {
       <div sx={styles.field}>
         <div sx={styles.label}>Table of contents</div>
 
-        <LibraryTableOfContentsEditor editing={form.tableOfContents} />
+        <LibraryTableOfContentsEditor editing={form.tableOfContents} generation={form.tableOfContentsGeneration} />
       </div>
 
       {form.formError != null && <div sx={styles.error}>{form.formError}</div>}

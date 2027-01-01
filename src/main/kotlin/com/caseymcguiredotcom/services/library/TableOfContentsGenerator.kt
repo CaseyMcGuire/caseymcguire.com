@@ -17,15 +17,15 @@ import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Asks AI to propose a table of contents for a document that has none, from the opening words of
- * each of its pages. The proposal is returned for a person to review and is not saved.
+ * Asks AI to generate a table of contents for a document that has none, from the opening words of
+ * each of its pages. The result is returned for a person to review and is not saved.
  *
  * The model is given a schema its reply must match. Such a schema cannot nest inside itself, so
  * the model replies with a flat list in which each entry has a level, and the entries are nested
  * here.
  */
 @Service
-class TableOfContentsProposer(
+class TableOfContentsGenerator(
   private val aiChatClients: AiChatClients,
   private val documentService: DocumentService,
   private val sessionService: SessionService,
@@ -51,59 +51,59 @@ class TableOfContentsProposer(
     """.trimIndent()
   }
 
-  private val log = LoggerFactory.getLogger(TableOfContentsProposer::class.java)
+  private val log = LoggerFactory.getLogger(TableOfContentsGenerator::class.java)
 
-  private val replyConverter = BeanOutputConverter(ProposedTableOfContents::class.java, jsonMapper)
+  private val replyConverter = BeanOutputConverter(GeneratedTableOfContents::class.java, jsonMapper)
 
-  fun proposeTableOfContents(assetId: Long): TableOfContentsProposal {
+  fun generateTableOfContents(assetId: Long): TableOfContentsGeneration {
     sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
     val document = documentService.findDocument(assetId)
       ?: throw EntityNotFoundException("Asset not found")
 
     if (document.status != AssetStatus.INGESTED) {
-      return TableOfContentsProposal.NotIngested
+      return TableOfContentsGeneration.NotIngested
     }
 
     val firstChunkOfEachPage = fetchFirstChunkOfEachPage(assetId)
     if (firstChunkOfEachPage.isEmpty()) {
-      return TableOfContentsProposal.NoReadableText
+      return TableOfContentsGeneration.NoReadableText
     }
 
     val chatClient = aiChatClients.findClient(MODEL.provider)
-      ?: return TableOfContentsProposal.AiNotAvailable
+      ?: return TableOfContentsGeneration.AiNotAvailable
 
     val reply = try {
       askForTableOfContents(chatClient, firstChunkOfEachPage)
     } catch (e: Exception) {
       log.error("The request for a table of contents of asset {} failed", assetId, e)
 
-      return TableOfContentsProposal.AiRequestFailed
+      return TableOfContentsGeneration.AiRequestFailed
     }
 
-    val proposedEntries = readEntries(reply)
-      ?: return TableOfContentsProposal.InvalidProposal
+    val generatedEntries = readEntries(reply)
+      ?: return TableOfContentsGeneration.InvalidResult
 
-    if (proposedEntries.isEmpty()) {
-      return TableOfContentsProposal.NoHeadingsFound
+    if (generatedEntries.isEmpty()) {
+      return TableOfContentsGeneration.NoHeadingsFound
     }
 
-    if (!haveLevelsThatNest(proposedEntries)) {
-      log.warn("The table of contents proposed for asset {} was refused: its levels do not nest", assetId)
+    if (!haveLevelsThatNest(generatedEntries)) {
+      log.warn("The table of contents generated for asset {} was refused: its levels do not nest", assetId)
 
-      return TableOfContentsProposal.InvalidProposal
+      return TableOfContentsGeneration.InvalidResult
     }
 
-    val tableOfContents = nestEntries(proposedEntries, level = 0)
+    val tableOfContents = nestEntries(generatedEntries, level = 0)
 
     val problem = findProblem(tableOfContents, lastPage = firstChunkOfEachPage.last().pageNumber)
     if (problem != null) {
-      log.warn("The table of contents proposed for asset {} was refused: {}", assetId, problem)
+      log.warn("The table of contents generated for asset {} was refused: {}", assetId, problem)
 
-      return TableOfContentsProposal.InvalidProposal
+      return TableOfContentsGeneration.InvalidResult
     }
 
-    return TableOfContentsProposal.Proposed(tableOfContents)
+    return TableOfContentsGeneration.Generated(tableOfContents)
   }
 
   private fun fetchFirstChunkOfEachPage(assetId: Long): List<AssetChunk> {
@@ -134,17 +134,17 @@ class TableOfContentsProposer(
       .content() ?: error("AI returned no content")
   }
 
-  private fun readEntries(reply: String): List<ProposedEntry>? {
+  private fun readEntries(reply: String): List<GeneratedEntry>? {
     return try {
       replyConverter.convert(reply)?.entries
     } catch (e: Exception) {
-      log.warn("A proposed table of contents could not be read from the model's reply", e)
+      log.warn("A generated table of contents could not be read from the model's reply", e)
 
       null
     }
   }
 
-  private fun haveLevelsThatNest(entries: List<ProposedEntry>): Boolean {
+  private fun haveLevelsThatNest(entries: List<GeneratedEntry>): Boolean {
     val startsAtTopLevel = entries.first().level == 0
     val neverSkipsALevel = entries.zipWithNext().all { it.second.level in 0..it.first.level + 1 }
 
@@ -152,7 +152,7 @@ class TableOfContentsProposer(
   }
 
   /** Nests a list whose levels nest: each entry of the given level takes the deeper entries that follow it as its children. */
-  private fun nestEntries(entries: List<ProposedEntry>, level: Int): List<TableOfContentsEntry> {
+  private fun nestEntries(entries: List<GeneratedEntry>, level: Int): List<TableOfContentsEntry> {
     val indexOfEachEntryOfLevel = entries.indices.filter { entries[it].level == level }
 
     return indexOfEachEntryOfLevel.mapIndexed { number, index ->
@@ -193,11 +193,11 @@ class TableOfContentsProposer(
 }
 
 /** The reply the model is asked for. */
-private data class ProposedTableOfContents(
-  val entries: List<ProposedEntry>,
+private data class GeneratedTableOfContents(
+  val entries: List<GeneratedEntry>,
 )
 
-private data class ProposedEntry(
+private data class GeneratedEntry(
   val title: String,
   val pageNumber: Int,
   val level: Int,
