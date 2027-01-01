@@ -2,17 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import {Send} from "lucide-react";
 import {KeyboardEvent, useState} from "react";
 import AiChatModelPicker from "apps/AiChat/components/AiChatModelPicker";
-import AiChatEffortPicker from "apps/AiChat/components/AiChatEffortPicker";
-import {
-  AiChatModelChoice,
-  AiChatModelOption,
-  getOption,
-} from "apps/AiChat/components/AiChatModels";
+import type {AiChatModelPicker_config$key} from "__generated__/relay/AiChatModelPicker_config.graphql";
+import type {AiChatModelChoice, AiChatModelSelection} from "apps/AiChat/components/AiChatModels";
 
 type Props = {
   onSubmit: (text: string) => void,
-  modelOptions: ReadonlyArray<AiChatModelOption>,
-  modelChoice: AiChatModelChoice,
+  config: AiChatModelPicker_config$key,
+  modelSelection: AiChatModelSelection,
   onChangeModelChoice: (choice: AiChatModelChoice) => void,
   disabled?: boolean,
 }
@@ -20,11 +16,21 @@ type Props = {
 const styles = stylex.create({
   container: {
     display: 'flex',
-    alignItems: 'center',
+    flexDirection: 'column',
+    gap: 8,
     width: '100%',
     maxWidth: '700px',
     padding: 8,
     backgroundColor: '#fff',
+  },
+  messageRow: {
+    display: 'flex',
+    alignItems: 'center',
+  },
+  pickerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    containerType: 'inline-size',
   },
   input: {
     width: '100%',
@@ -89,39 +95,34 @@ export default function AiChatInput(props: Props) {
 
   return (
     <div sx={styles.container}>
-      <textarea
-        sx={styles.input}
-        rows={1}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="Send a message…"
-        disabled={props.disabled}
-      />
-      <AiChatModelPicker
-        options={props.modelOptions}
-        selectedModel={props.modelChoice.model}
-        onSelectModel={(model) => props.onChangeModelChoice({
-          model,
-          effort: getOption(props.modelOptions, model).defaultEffort,
-        })}
-        disabled={props.disabled}
-      />
-      <AiChatEffortPicker
-        efforts={getOption(props.modelOptions, props.modelChoice.model).efforts}
-        selectedEffort={props.modelChoice.effort}
-        onSelectEffort={(effort) => props.onChangeModelChoice({...props.modelChoice, effort})}
-        disabled={props.disabled}
-      />
-      <button
-        sx={styles.sendButton}
-        type="button"
-        onClick={submit}
-        disabled={props.disabled || text.trim().length === 0}
-        aria-label="Send message"
-      >
-        <Send size={18} />
-      </button>
+      <div sx={styles.messageRow}>
+        <textarea
+          sx={styles.input}
+          rows={1}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Send a message…"
+          disabled={props.disabled}
+        />
+        <button
+          sx={styles.sendButton}
+          type="button"
+          onClick={submit}
+          disabled={props.disabled || text.trim().length === 0}
+          aria-label="Send message"
+        >
+          <Send size={18} />
+        </button>
+      </div>
+      <div sx={styles.pickerRow}>
+        <AiChatModelPicker
+          config={props.config}
+          modelSelection={props.modelSelection}
+          onChange={props.onChangeModelChoice}
+          disabled={props.disabled}
+        />
+      </div>
     </div>
   )
 }

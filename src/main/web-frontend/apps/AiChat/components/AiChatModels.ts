@@ -1,15 +1,102 @@
 import type {AiChatModelInput} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
-import type {AiChatModel, AiChatPageQuery$data} from "__generated__/relay/AiChatPageQuery.graphql";
+import type {AiChatConversation_config$data, AiChatModel, AiChatProvider} from "__generated__/relay/AiChatConversation_config.graphql";
+import type {AiChatModels_option$key} from "__generated__/relay/AiChatModels_option.graphql";
 import type {AiChatPage_lastUsedModel$data} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
+import {graphql, readInlineData} from "react-relay";
 
-type FetchedModelOption = AiChatPageQuery$data['availableAiChatModels'][number]
+const optionFragment = graphql`
+  fragment AiChatModels_option on AiChatModelOption @inline {
+    __typename
+    ... on ClaudeFable5_2Option {
+      model
+      label
+      claudeFable5_2Efforts: efforts {
+        value
+        label
+      }
+      claudeFable5_2DefaultEffort: defaultEffort
+    }
+    ... on ClaudeOpus5_6Option {
+      model
+      label
+      claudeOpus5_6Efforts: efforts {
+        value
+        label
+      }
+      claudeOpus5_6DefaultEffort: defaultEffort
+    }
+    ... on ClaudeSonnet5_6Option {
+      model
+      label
+      claudeSonnet5_6Efforts: efforts {
+        value
+        label
+      }
+      claudeSonnet5_6DefaultEffort: defaultEffort
+    }
+    ... on ClaudeHaiku5_5Option {
+      model
+      label
+      claudeHaiku5_5Efforts: efforts {
+        value
+        label
+      }
+      claudeHaiku5_5DefaultEffort: defaultEffort
+    }
+    ... on Gpt6_2SolOption {
+      model
+      label
+      gpt6_2SolEfforts: reasoningEfforts {
+        value
+        label
+      }
+      gpt6_2SolDefaultEffort: defaultReasoningEffort
+    }
+    ... on Gpt6_3AstraOption {
+      model
+      label
+      gpt6_3AstraEfforts: reasoningEfforts {
+        value
+        label
+      }
+      gpt6_3AstraDefaultEffort: defaultReasoningEffort
+    }
+    ... on Gemini4CarbonOption {
+      model
+      label
+      gemini4CarbonEfforts: thinkingLevels {
+        value
+        label
+      }
+      gemini4CarbonDefaultEffort: defaultThinkingLevel
+    }
+    ... on Gemini4NeonOption {
+      model
+      label
+      gemini4NeonEfforts: thinkingLevels {
+        value
+        label
+      }
+      gemini4NeonDefaultEffort: defaultThinkingLevel
+    }
+    ... on GeminiHeliumOption {
+      model
+      label
+      geminiHeliumEfforts: thinkingLevels {
+        value
+        label
+      }
+      geminiHeliumDefaultEffort: defaultThinkingLevel
+    }
+  }
+`;
 
-export type AiChatEffortOption = {
+type AiChatEffortOption = {
   readonly value: string,
   readonly label: string,
 }
 
-export type AiChatModelOption = {
+type AiChatModelOption = {
   model: AiChatModel,
   label: string,
   efforts: ReadonlyArray<AiChatEffortOption>,
@@ -27,28 +114,42 @@ export type AiChatLastUsedModel = {
   effort: string | null, // null when the reply was written before every choice named an effort
 }
 
-const DEFAULT_MODEL: AiChatModel = 'GPT_6_3_ASTRA'
+export type AiChatModelSelection = {
+  provider: AiChatProvider,
+  option: AiChatModelOption,
+  effort: string,
+}
 
-export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOption {
+export function toAiChatModelOption(key: AiChatModels_option$key): AiChatModelOption {
+  const option = readInlineData<AiChatModels_option$key>(optionFragment, key)
   switch (option.__typename) {
     case 'ClaudeFable5_2Option':
-      return buildOption(option, option.claudeFable5_2Efforts, option.claudeFable5_2DefaultEffort, effort => ({claudeFable5_2: {effort}}))
+      return buildOption(option, option.claudeFable5_2Efforts, option.claudeFable5_2DefaultEffort,
+        effort => ({claudeFable5_2: {effort}}))
     case 'ClaudeOpus5_6Option':
-      return buildOption(option, option.claudeOpus5_6Efforts, option.claudeOpus5_6DefaultEffort, effort => ({claudeOpus5_6: {effort}}))
+      return buildOption(option, option.claudeOpus5_6Efforts, option.claudeOpus5_6DefaultEffort,
+        effort => ({claudeOpus5_6: {effort}}))
     case 'ClaudeSonnet5_6Option':
-      return buildOption(option, option.claudeSonnet5_6Efforts, option.claudeSonnet5_6DefaultEffort, effort => ({claudeSonnet5_6: {effort}}))
+      return buildOption(option, option.claudeSonnet5_6Efforts, option.claudeSonnet5_6DefaultEffort,
+        effort => ({claudeSonnet5_6: {effort}}))
     case 'ClaudeHaiku5_5Option':
-      return buildOption(option, option.claudeHaiku5_5Efforts, option.claudeHaiku5_5DefaultEffort, effort => ({claudeHaiku5_5: {effort}}))
+      return buildOption(option, option.claudeHaiku5_5Efforts, option.claudeHaiku5_5DefaultEffort,
+        effort => ({claudeHaiku5_5: {effort}}))
     case 'Gpt6_2SolOption':
-      return buildOption(option, option.gpt6_2SolEfforts, option.gpt6_2SolDefaultEffort, reasoningEffort => ({gpt6_2Sol: {reasoningEffort}}))
+      return buildOption(option, option.gpt6_2SolEfforts, option.gpt6_2SolDefaultEffort,
+        reasoningEffort => ({gpt6_2Sol: {reasoningEffort}}))
     case 'Gpt6_3AstraOption':
-      return buildOption(option, option.gpt6_3AstraEfforts, option.gpt6_3AstraDefaultEffort, reasoningEffort => ({gpt6_3Astra: {reasoningEffort}}))
+      return buildOption(option, option.gpt6_3AstraEfforts, option.gpt6_3AstraDefaultEffort,
+        reasoningEffort => ({gpt6_3Astra: {reasoningEffort}}))
     case 'Gemini4CarbonOption':
-      return buildOption(option, option.gemini4CarbonEfforts, option.gemini4CarbonDefaultEffort, thinkingLevel => ({gemini4Carbon: {thinkingLevel}}))
+      return buildOption(option, option.gemini4CarbonEfforts, option.gemini4CarbonDefaultEffort,
+        thinkingLevel => ({gemini4Carbon: {thinkingLevel}}))
     case 'Gemini4NeonOption':
-      return buildOption(option, option.gemini4NeonEfforts, option.gemini4NeonDefaultEffort, thinkingLevel => ({gemini4Neon: {thinkingLevel}}))
+      return buildOption(option, option.gemini4NeonEfforts, option.gemini4NeonDefaultEffort,
+        thinkingLevel => ({gemini4Neon: {thinkingLevel}}))
     case 'GeminiHeliumOption':
-      return buildOption(option, option.geminiHeliumEfforts, option.geminiHeliumDefaultEffort, thinkingLevel => ({geminiHelium: {thinkingLevel}}))
+      return buildOption(option, option.geminiHeliumEfforts, option.geminiHeliumDefaultEffort,
+        thinkingLevel => ({geminiHelium: {thinkingLevel}}))
     default:
       throw new Error(`${option.__typename} is a model option this page does not know how to use`)
   }
@@ -81,21 +182,10 @@ function findAcceptedEffort<Effort extends string>(
   return acceptedEffort.value
 }
 
-export function findEffortLabel(option: AiChatModelOption, effort: string): string | null {
-  const acceptedEffort = option.efforts.find(accepted => accepted.value === effort)
-  return acceptedEffort?.label ?? null
-}
-
-export function getOption(
-  options: ReadonlyArray<AiChatModelOption>,
-  model: AiChatModel,
-): AiChatModelOption {
-  const option = options.find(candidate => candidate.model === model)
-  if (option == null) {
-    throw new Error(`${model} is not an available model`)
-  }
-
-  return option
+export function formatModelSelection(modelSelection: AiChatModelSelection): string {
+  const {option, effort} = modelSelection
+  const effortLabel = option.efforts.find(accepted => accepted.value === effort)?.label
+  return formatModelMarker(option.label, effortLabel)
 }
 
 export function formatModelMarker(modelLabel: string, effortLabel: string | null | undefined): string {
@@ -130,26 +220,32 @@ export function toAiChatLastUsedModel(lastUsedModel: AiChatPage_lastUsedModel$da
   }
 }
 
-export function chooseStartingModelChoice(
-  lastUsedModel: AiChatLastUsedModel | null,
-  options: ReadonlyArray<AiChatModelOption>,
-): AiChatModelChoice | null {
-  const lastUsedOption = options.find(option => option.model === lastUsedModel?.model)
-  if (lastUsedModel != null && lastUsedOption != null) {
-    const isLastUsedEffortAccepted = lastUsedOption.efforts.some(effort => effort.value === lastUsedModel.effort)
-
+export function resolveModelSelection(
+  config: AiChatConversation_config$data,
+  choice: AiChatLastUsedModel | null,
+): AiChatModelSelection | null {
+  const preferred = choice == null ? null : findModel(config, choice.model)
+  if (preferred != null && choice != null) {
+    const acceptedEffort = preferred.option.efforts.find(effort => effort.value === choice.effort)
     return {
-      model: lastUsedOption.model,
-      effort: isLastUsedEffortAccepted && lastUsedModel.effort != null
-        ? lastUsedModel.effort
-        : lastUsedOption.defaultEffort,
+      ...preferred,
+      effort: acceptedEffort?.value ?? preferred.option.defaultEffort,
     }
   }
 
-  const startingOption = options.find(option => option.model === DEFAULT_MODEL) ?? options[0]
-  if (startingOption == null) {
+  const fallback = config.defaultModel == null ? null : findModel(config, config.defaultModel)
+  if (fallback == null) {
     return null
   }
+  return {...fallback, effort: fallback.option.defaultEffort}
+}
 
-  return {model: startingOption.model, effort: startingOption.defaultEffort}
+function findModel(config: AiChatConversation_config$data, model: AiChatModel) {
+  for (const group of config.modelGroups) {
+    const match = group.models.find(option => option.model === model)
+    if (match != null) {
+      return {provider: group.provider, option: toAiChatModelOption(match)}
+    }
+  }
+  return null
 }

@@ -1,59 +1,71 @@
-import * as stylex from "@stylexjs/stylex";
-import {AiChatModelOption} from "apps/AiChat/components/AiChatModels";
-import type {AiChatModel} from "__generated__/relay/AiChatPageQuery.graphql";
+import type {AiChatModelPicker_config$key} from "__generated__/relay/AiChatModelPicker_config.graphql";
+import AiChatModelIcon from "apps/AiChat/components/AiChatModelIcon";
+import {
+  type AiChatModelChoice,
+  type AiChatModelSelection,
+  formatModelSelection,
+  toAiChatModelOption,
+} from "apps/AiChat/components/AiChatModels";
+import DropdownMenu from "components/menu/DropdownMenu";
+import {graphql, useFragment} from "react-relay";
 
 type Props = {
-  options: ReadonlyArray<AiChatModelOption>,
-  selectedModel: AiChatModel,
-  onSelectModel: (model: AiChatModel) => void,
+  config: AiChatModelPicker_config$key,
+  modelSelection: AiChatModelSelection,
+  onChange: (choice: AiChatModelChoice) => void,
   disabled?: boolean,
 }
 
-const CARET_IMAGE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23525252' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`
-
-const styles = stylex.create({
-  picker: {
-    marginRight: 8,
-    paddingBlock: 8,
-    paddingLeft: 8,
-    paddingRight: 28,
-    appearance: 'none',
-    backgroundImage: CARET_IMAGE,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 10px center',
-    backgroundSize: '10px 6px',
-    borderRadius: 8,
-    borderStyle: 'solid',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    backgroundColor: '#fff',
-    color: '#525252',
-    fontFamily: '"Noto Sans", sans-serif',
-    fontSize: 13,
-    flexShrink: 0,
-  },
-})
-
 export default function AiChatModelPicker(props: Props) {
-  const selectModel = (value: string) => {
-    const option = props.options.find(candidate => candidate.model === value)
-    if (option == null) {
-      throw new Error(`Unknown model: ${value}`)
-    }
-    props.onSelectModel(option.model)
-  }
+  const config = useFragment(
+    graphql`
+      fragment AiChatModelPicker_config on AiChatConfig {
+        modelGroups {
+          provider
+          label
+          models {
+            ...AiChatModels_option
+          }
+        }
+      }
+    `,
+    props.config,
+  )
 
   return (
-    <select
-      sx={styles.picker}
-      value={props.selectedModel}
-      onChange={(e) => selectModel(e.target.value)}
+    <DropdownMenu
+      label="Model and effort"
+      icon={<AiChatModelIcon provider={props.modelSelection.provider} />}
+      trigger={formatModelSelection(props.modelSelection)}
+      side="top"
       disabled={props.disabled}
-      aria-label="Model"
     >
-      {props.options.map(option => (
-        <option key={option.model} value={option.model}>{option.label}</option>
+      {config.modelGroups.map(group => (
+        <DropdownMenu.Group key={group.provider} label={group.label}>
+          {group.models.map(model => {
+            const option = toAiChatModelOption(model)
+            const isSelected = option.model === props.modelSelection.option.model
+            const selectEffort = (effort: string) => props.onChange({model: option.model, effort})
+
+            return (
+              <DropdownMenu.Submenu
+                key={option.model}
+                icon={<AiChatModelIcon provider={group.provider} />}
+                label={option.label}
+                selected={isSelected}
+                onSelect={() => selectEffort(option.defaultEffort)}
+              >
+                <DropdownMenu.RadioGroup
+                  label="Effort"
+                  options={option.efforts}
+                  value={isSelected ? props.modelSelection.effort : null}
+                  onSelect={selectEffort}
+                />
+              </DropdownMenu.Submenu>
+            )
+          })}
+        </DropdownMenu.Group>
       ))}
-    </select>
+    </DropdownMenu>
   )
 }

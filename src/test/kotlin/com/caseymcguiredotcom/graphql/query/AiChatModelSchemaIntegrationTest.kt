@@ -11,17 +11,43 @@ class AiChatModelSchemaIntegrationTest @Autowired constructor(
 ) : AbstractIntegrationTest() {
 
   @Test
-  fun `availableAiChatModels lists the models whose provider has a key`() {
-    val models: List<String> = queryExecutor.executeAndExtractJsonPath(
-      "{ availableAiChatModels { model } }",
-      "data.availableAiChatModels[*].model",
+  fun `aiChatConfig exposes the configured provider and its model options`() {
+    // The test application only has an Anthropic API key.
+    val config: Map<String, Any?> = queryExecutor.executeAndExtractJsonPath(
+      """
+      {
+        aiChatConfig {
+          defaultModel
+          modelGroups {
+            provider
+            label
+            models {
+              model
+              ... on ClaudeFable5_2Option {
+                defaultEffort
+              }
+            }
+          }
+        }
+      }
+      """.trimIndent(),
+      "data.aiChatConfig",
     )
 
-    assertThat(models).containsExactly(
-      "CLAUDE_FABLE_5_2",
-      "CLAUDE_OPUS_5_6",
-      "CLAUDE_SONNET_5_6",
-      "CLAUDE_HAIKU_5_5",
+    assertThat(config["defaultModel"]).isEqualTo("CLAUDE_FABLE_5_2")
+    assertThat(config["modelGroups"]).isEqualTo(
+      listOf(
+        mapOf(
+          "provider" to "CLAUDE",
+          "label" to "Anthropic",
+          "models" to listOf(
+            mapOf("model" to "CLAUDE_FABLE_5_2", "defaultEffort" to "XHIGH"),
+            mapOf("model" to "CLAUDE_OPUS_5_6"),
+            mapOf("model" to "CLAUDE_SONNET_5_6"),
+            mapOf("model" to "CLAUDE_HAIKU_5_5"),
+          ),
+        ),
+      ),
     )
   }
 

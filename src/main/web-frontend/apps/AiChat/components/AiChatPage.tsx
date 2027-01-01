@@ -6,11 +6,7 @@ import {graphql, readInlineData} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
 import {AiChatPage_lastUsedModel$key} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
-import {
-  chooseStartingModelChoice,
-  toAiChatLastUsedModel,
-  toAiChatModelOption,
-} from "apps/AiChat/components/AiChatModels";
+import {toAiChatLastUsedModel} from "apps/AiChat/components/AiChatModels";
 
 const styles = stylex.create({
   container: {
@@ -38,89 +34,8 @@ const PLACEHOLDER_CONVERSATION_ID = "00000000-0000-0000-0000-000000000000"
 
 const query = graphql`
   query AiChatPageQuery($conversationId: ID!, $hasConversation: Boolean!) {
-    availableAiChatModels {
-      __typename
-      ... on ClaudeFable5_2Option {
-        model
-        label
-        claudeFable5_2Efforts: efforts {
-          value
-          label
-        }
-        claudeFable5_2DefaultEffort: defaultEffort
-      }
-      ... on ClaudeOpus5_6Option {
-        model
-        label
-        claudeOpus5_6Efforts: efforts {
-          value
-          label
-        }
-        claudeOpus5_6DefaultEffort: defaultEffort
-      }
-      ... on ClaudeSonnet5_6Option {
-        model
-        label
-        claudeSonnet5_6Efforts: efforts {
-          value
-          label
-        }
-        claudeSonnet5_6DefaultEffort: defaultEffort
-      }
-      ... on ClaudeHaiku5_5Option {
-        model
-        label
-        claudeHaiku5_5Efforts: efforts {
-          value
-          label
-        }
-        claudeHaiku5_5DefaultEffort: defaultEffort
-      }
-      ... on Gpt6_2SolOption {
-        model
-        label
-        gpt6_2SolEfforts: reasoningEfforts {
-          value
-          label
-        }
-        gpt6_2SolDefaultEffort: defaultReasoningEffort
-      }
-      ... on Gpt6_3AstraOption {
-        model
-        label
-        gpt6_3AstraEfforts: reasoningEfforts {
-          value
-          label
-        }
-        gpt6_3AstraDefaultEffort: defaultReasoningEffort
-      }
-      ... on Gemini4CarbonOption {
-        model
-        label
-        gemini4CarbonEfforts: thinkingLevels {
-          value
-          label
-        }
-        gemini4CarbonDefaultEffort: defaultThinkingLevel
-      }
-      ... on Gemini4NeonOption {
-        model
-        label
-        gemini4NeonEfforts: thinkingLevels {
-          value
-          label
-        }
-        gemini4NeonDefaultEffort: defaultThinkingLevel
-      }
-      ... on GeminiHeliumOption {
-        model
-        label
-        geminiHeliumEfforts: thinkingLevels {
-          value
-          label
-        }
-        geminiHeliumDefaultEffort: defaultThinkingLevel
-      }
+    aiChatConfig {
+      ...AiChatConversation_config
     }
     aiConversation(id: $conversationId) @include(if: $hasConversation) {
       id
@@ -179,18 +94,10 @@ export default function AiChatPage(props: Props) {
     conversationId: props.conversationId ?? PLACEHOLDER_CONVERSATION_ID,
     hasConversation,
   });
-  const modelOptions = data.availableAiChatModels.map(toAiChatModelOption)
   const lastUsedModel = readInlineData<AiChatPage_lastUsedModel$key>(
     lastUsedModelFragment,
     data.aiConversation?.lastUsedModel ?? null,
   )
-  const startingModelChoice = chooseStartingModelChoice(
-    lastUsedModel == null ? null : toAiChatLastUsedModel(lastUsedModel),
-    modelOptions,
-  )
-  if (startingModelChoice == null) {
-    throw new Error("No AI chat model is available")
-  }
 
   return (
     <div sx={styles.container}>
@@ -202,8 +109,8 @@ export default function AiChatPage(props: Props) {
           key={props.conversationId ?? 'new'}
           conversationId={props.conversationId}
           query={data.messageList ?? null}
-          modelOptions={modelOptions}
-          startingModelChoice={startingModelChoice}
+          config={data.aiChatConfig}
+          lastUsedModel={lastUsedModel == null ? null : toAiChatLastUsedModel(lastUsedModel)}
         />
       </div>
     </div>

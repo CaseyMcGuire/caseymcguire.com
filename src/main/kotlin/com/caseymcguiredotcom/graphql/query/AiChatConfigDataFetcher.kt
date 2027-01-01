@@ -1,7 +1,10 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatConfig
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelGroup
 import com.caseymcguiredotcom.codegen.graphql.types.AiChatModelOption
+import com.caseymcguiredotcom.codegen.graphql.types.AiChatProvider as GqlAiChatProvider
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2Effort
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeFable5_2Option
 import com.caseymcguiredotcom.codegen.graphql.types.ClaudeHaiku5_5Effort
@@ -30,18 +33,54 @@ import com.caseymcguiredotcom.codegen.graphql.types.Gemini4CarbonThinkingLevelOp
 import com.caseymcguiredotcom.codegen.graphql.types.Gemini4NeonThinkingLevelOption
 import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumThinkingLevelOption
 import com.caseymcguiredotcom.ent.schema.AiChatModel
+import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.services.aichat.AiChatClients
 import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsQuery
 
 @DgsComponent
-class AvailableAiChatModelsDataFetcher(
+class AiChatConfigDataFetcher(
   private val aiChatClients: AiChatClients,
 ) {
 
-  @DgsQuery(field = DgsConstants.QUERY.AvailableAiChatModels)
-  fun getAvailableAiChatModels(): List<AiChatModelOption> {
-    return aiChatClients.getAvailableModels().map { toOption(it) }
+  @DgsQuery(field = DgsConstants.QUERY.AiChatConfig)
+  fun getAiChatConfig(): AiChatConfig {
+    val availableModels = aiChatClients.getAvailableModels()
+    val modelsByProvider = availableModels.groupBy { it.provider.toGraphqlType() }
+
+    // The GraphQL provider enum lists providers in the order shown in the picker.
+    val modelGroups = GqlAiChatProvider.entries.mapNotNull { provider ->
+      val models = modelsByProvider[provider] ?: return@mapNotNull null
+      AiChatModelGroup(
+        provider = provider,
+        label = provider.getDisplayName(),
+        models = models.map(::toOption),
+      )
+    }
+
+    val defaultModel = availableModels.find { it == AiChatModel.GPT_6_3_ASTRA }
+      ?: availableModels.firstOrNull()
+
+    return AiChatConfig(
+      defaultModel = defaultModel?.let(::toGqlAiChatModel),
+      modelGroups = modelGroups,
+    )
+  }
+
+  private fun AiChatProvider.toGraphqlType(): GqlAiChatProvider {
+    return when (this) {
+      AiChatProvider.CHATGPT -> GqlAiChatProvider.CHATGPT
+      AiChatProvider.CLAUDE -> GqlAiChatProvider.CLAUDE
+      AiChatProvider.GEMINI -> GqlAiChatProvider.GEMINI
+    }
+  }
+
+  private fun GqlAiChatProvider.getDisplayName(): String {
+    return when (this) {
+      GqlAiChatProvider.CHATGPT -> "OpenAI"
+      GqlAiChatProvider.CLAUDE -> "Anthropic"
+      GqlAiChatProvider.GEMINI -> "Google"
+    }
   }
 
   private fun toOption(model: AiChatModel): AiChatModelOption {

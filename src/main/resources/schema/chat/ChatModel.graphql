@@ -125,7 +125,27 @@ enum AiChatModel {
 }
 
 extend type Query {
-  availableAiChatModels: [AiChatModelOption!]!
+  aiChatConfig: AiChatConfig!
+}
+
+type AiChatConfig {
+  """The model for a new conversation, or null when no models are available."""
+  defaultModel: AiChatModel
+
+  """Providers in display order, each with at least one available model."""
+  modelGroups: [AiChatModelGroup!]!
+}
+
+type AiChatModelGroup {
+  provider: AiChatProvider!
+  label: String!
+  models: [AiChatModelOption!]!
+}
+
+enum AiChatProvider {
+  CHATGPT
+  CLAUDE
+  GEMINI
 }
 
 interface AiChatModelOption {

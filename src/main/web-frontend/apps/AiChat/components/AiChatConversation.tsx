@@ -7,15 +7,15 @@ import AiChatErrorBanner from "apps/AiChat/components/AiChatErrorBanner";
 import AiChatThinkingIndicator from "apps/AiChat/components/AiChatThinkingIndicator";
 import AiChatThinkingSummary from "apps/AiChat/components/AiChatThinkingSummary";
 import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList_query.graphql";
-import {ConnectionHandler, graphql, requestSubscription, useRelayEnvironment} from "react-relay";
+import type {AiChatConversation_config$key} from "__generated__/relay/AiChatConversation_config.graphql";
+import {ConnectionHandler, graphql, requestSubscription, useFragment, useRelayEnvironment} from "react-relay";
 import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
 import {useState, useLayoutEffect, useRef} from "react";
 import {
-  AiChatModelChoice,
-  AiChatModelOption,
-  findEffortLabel,
-  formatModelMarker,
-  getOption,
+  type AiChatLastUsedModel,
+  type AiChatModelChoice,
+  formatModelSelection,
+  resolveModelSelection,
 } from "apps/AiChat/components/AiChatModels";
 
 import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
@@ -68,18 +68,34 @@ type StreamingState = {
 type Props = {
   conversationId?: string,
   query: AiChatMessageList_query$key | null,
-  modelOptions: ReadonlyArray<AiChatModelOption>,
-  startingModelChoice: AiChatModelChoice,
+  config: AiChatConversation_config$key,
+  lastUsedModel: AiChatLastUsedModel | null,
 }
 
 export default function AiChatConversation(props: Props) {
+  const config = useFragment(
+    graphql`
+      fragment AiChatConversation_config on AiChatConfig {
+        defaultModel
+        modelGroups {
+          provider
+          models {
+            model
+            ...AiChatModels_option
+          }
+        }
+        ...AiChatModelPicker_config
+      }
+    `,
+    props.config,
+  )
   const environment = useRelayEnvironment()
   const navigate = useSpaNavigate()
   const [isInFlight, setIsInFlight] = useState(false)
   const [streaming, setStreaming] = useState<StreamingState | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [modelChoice, setModelChoice] = useState<AiChatModelChoice>(props.startingModelChoice)
-  const selectedOption = getOption(props.modelOptions, modelChoice.model)
+  const [modelChoice, setModelChoice] = useState<AiChatModelChoice | null>(null)
+  const modelSelection = resolveModelSelection(config, modelChoice ?? props.lastUsedModel)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -92,7 +108,7 @@ export default function AiChatConversation(props: Props) {
   }, [])
 
   const handleSubmit = (text: string) => {
-    if (isInFlight) {
+    if (isInFlight || modelSelection == null) {
       return
     }
     setErrorMessage(null)
@@ -158,7 +174,7 @@ export default function AiChatConversation(props: Props) {
       variables: {
         conversationId: props.conversationId ?? null,
         message: text,
-        model: selectedOption.buildInput(modelChoice.effort),
+        model: modelSelection.option.buildInput(modelSelection.effort),
         connections,
       },
       onNext: (response) => {
@@ -207,7 +223,7 @@ export default function AiChatConversation(props: Props) {
   }
 
   const shouldShowEmptyChatPrompt =
-    props.conversationId == null && streaming == null && errorMessage == null
+    props.conversationId == null && streaming == null && errorMessage == null && modelSelection != null
 
   return (
     <div sx={styles.container}>
@@ -236,7 +252,7 @@ export default function AiChatConversation(props: Props) {
                     role="ASSISTANT"
                     content={streaming.assistantText}
                     thinkingSummary={streaming.thinkingSummary}
-                    modelMarker={formatModelMarker(selectedOption.label, findEffortLabel(selectedOption, modelChoice.effort))}
+                    modelMarker={modelSelection == null ? null : formatModelSelection(modelSelection)}
                   />
                 )}
             </>
@@ -245,13 +261,17 @@ export default function AiChatConversation(props: Props) {
         </div>
       </div>
       <div sx={styles.inputContainer}>
-        <AiChatInput
-          onSubmit={handleSubmit}
-          modelOptions={props.modelOptions}
-          modelChoice={modelChoice}
-          onChangeModelChoice={setModelChoice}
-          disabled={isInFlight}
-        />
+        {modelSelection == null ? (
+          <AiChatErrorBanner message="No AI chat model is available." />
+        ) : (
+          <AiChatInput
+            onSubmit={handleSubmit}
+            config={config}
+            modelSelection={modelSelection}
+            onChangeModelChoice={setModelChoice}
+            disabled={isInFlight}
+          />
+        )}
       </div>
     </div>
   )
