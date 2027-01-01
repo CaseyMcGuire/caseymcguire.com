@@ -7,6 +7,7 @@ const styles = stylex.create({
   panel: {
     flexShrink: 0,
     width: 280,
+    backgroundColor: '#FFFFFF',
     overflowY: 'auto',
     paddingVertical: 8,
     borderRightWidth: 1,
@@ -14,6 +15,15 @@ const styles = stylex.create({
     borderRightColor: '#E5E5E5',
     fontSize: 14,
     boxSizing: 'border-box',
+
+    '@media (max-width: 600px)': {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
+      zIndex: 1,
+      width: '100%',
+    },
   },
 });
 

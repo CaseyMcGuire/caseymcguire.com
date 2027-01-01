@@ -14,8 +14,6 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString()
 
-const PAGE_WIDTH_AT_FULL_ZOOM = 800
-
 const styles = stylex.create({
   viewer: {
     display: 'flex',
@@ -24,6 +22,7 @@ const styles = stylex.create({
     minHeight: 0,
   },
   body: {
+    position: 'relative',
     display: 'flex',
     flexGrow: 1,
     minHeight: 0,
@@ -60,7 +59,7 @@ export default function PdfViewer(props: Props) {
   const viewer = usePdfViewer()
   const {loadedPdf} = viewer
 
-  const pageWidth = Math.round(PAGE_WIDTH_AT_FULL_ZOOM * viewer.zoom)
+  const {pageWidth} = viewer
   const hasTableOfContents = props.tableOfContents.length > 0
 
   return (
@@ -82,7 +81,9 @@ export default function PdfViewer(props: Props) {
 
       <div sx={styles.body}>
         {hasTableOfContents && viewer.isTableOfContentsOpen && (
-          <PdfTableOfContentsPanel entries={props.tableOfContents} onJumpToPage={viewer.scrollToPage} />
+          <PdfTableOfContentsPanel
+            entries={props.tableOfContents}
+            onJumpToPage={viewer.jumpFromTableOfContents} />
         )}
 
         <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>
