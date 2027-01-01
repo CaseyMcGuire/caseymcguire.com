@@ -18,6 +18,9 @@ sealed interface TableOfContentsGeneration {
   /** The request to the model failed. */
   data object AiRequestFailed : TableOfContentsGeneration
 
+  /** The model's reply reached the length limit before the table of contents was complete. */
+  data object ReplyTooLong : TableOfContentsGeneration
+
   /** The model answered that the document has no headings. */
   data object NoHeadingsFound : TableOfContentsGeneration
 

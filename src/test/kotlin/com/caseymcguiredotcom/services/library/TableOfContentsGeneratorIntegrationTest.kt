@@ -21,9 +21,13 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.ai.anthropic.AnthropicChatOptions
+import org.springframework.ai.chat.messages.AssistantMessage
 import org.springframework.ai.chat.messages.MessageType
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata
+import org.springframework.ai.chat.metadata.FinishReasonCategory
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.model.ChatResponse
+import org.springframework.ai.chat.model.Generation
 import org.springframework.ai.chat.prompt.ChatOptions
 import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.beans.factory.annotation.Autowired
@@ -155,6 +159,25 @@ class TableOfContentsGeneratorIntegrationTest @Autowired constructor(
   }
 
   @Test
+  fun `a reply that was cut off at the length limit is reported as too long`() {
+    val document = createDocumentWithThreePages()
+
+    val generation = buildGenerator(CutOffChatModel()).generateTableOfContents(document.id)
+
+    assertThat(generation).isEqualTo(TableOfContentsGeneration.ReplyTooLong)
+  }
+
+  @Test
+  fun `the model is given room for a long reply`() {
+    val document = createDocumentWithThreePages()
+    val chatModel = FakeChatModel(listOf(TWO_CHAPTERS), AnthropicChatOptions.builder().build())
+
+    buildGenerator(chatModel).generateTableOfContents(document.id)
+
+    assertThat(chatModel.prompts.single().options?.maxTokens).isEqualTo(20_000)
+  }
+
+  @Test
   fun `an empty reply means no headings were found`() {
     val document = createDocumentWithThreePages()
 
@@ -223,6 +246,21 @@ class TableOfContentsGeneratorIntegrationTest @Autowired constructor(
 
   private fun buildGenerator(aiChatClients: AiChatClients): TableOfContentsGenerator {
     return TableOfContentsGenerator(aiChatClients, documentService, sessionService, tableOfContentsIsValid, jsonMapper)
+  }
+
+  private class CutOffChatModel : ChatModel {
+    override fun getOptions(): ChatOptions {
+      return ChatOptions.builder().build()
+    }
+
+    override fun call(prompt: Prompt): ChatResponse {
+      val metadata = ChatGenerationMetadata.builder()
+        .finishReason("max_tokens")
+        .finishReasonCategory(FinishReasonCategory.TRUNCATED)
+        .build()
+
+      return ChatResponse(listOf(Generation(AssistantMessage("""{"entries": [{"title": "Chapter 1", "pageN"""), metadata)))
+    }
   }
 
   private class FailingChatModel : ChatModel {

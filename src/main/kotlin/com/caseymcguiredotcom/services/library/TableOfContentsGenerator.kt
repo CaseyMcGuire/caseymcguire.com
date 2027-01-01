@@ -12,6 +12,8 @@ import com.caseymcguiredotcom.services.aichat.AiChatClients
 import org.slf4j.LoggerFactory
 import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.chat.metadata.FinishReasonCategory
+import org.springframework.ai.chat.model.Generation
 import org.springframework.ai.converter.BeanOutputConverter
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
@@ -35,6 +37,7 @@ class TableOfContentsGenerator(
   companion object {
     private val MODEL = AiChatModel.CLAUDE_SONNET_5_6
     private const val WORDS_READ_FROM_EACH_PAGE = 40
+    private const val MAX_TOKENS_IN_REPLY = 20_000
     private val WHITESPACE = Regex("\\s+")
 
     private val INSTRUCTIONS = """
@@ -73,13 +76,23 @@ class TableOfContentsGenerator(
     val chatClient = aiChatClients.findClient(MODEL.provider)
       ?: return TableOfContentsGeneration.AiNotAvailable
 
-    val reply = try {
+    val generation = try {
       askForTableOfContents(chatClient, firstChunkOfEachPage)
     } catch (e: Exception) {
       log.error("The request for a table of contents of asset {} failed", assetId, e)
 
       return TableOfContentsGeneration.AiRequestFailed
     }
+
+    val wasCutOff = generation.metadata.finishReasonCategory == FinishReasonCategory.TRUNCATED
+    if (wasCutOff) {
+      log.warn("The table of contents generated for asset {} was longer than {} tokens", assetId, MAX_TOKENS_IN_REPLY)
+
+      return TableOfContentsGeneration.ReplyTooLong
+    }
+
+    val reply = generation.output.text
+      ?: error("AI returned no content")
 
     val generatedEntries = readEntries(reply)
       ?: return TableOfContentsGeneration.InvalidResult
@@ -112,7 +125,7 @@ class TableOfContentsGenerator(
       .distinctBy { it.pageNumber }
   }
 
-  private fun askForTableOfContents(chatClient: ChatClient, firstChunkOfEachPage: List<AssetChunk>): String {
+  private fun askForTableOfContents(chatClient: ChatClient, firstChunkOfEachPage: List<AssetChunk>): Generation {
     val openingOfEachPage = firstChunkOfEachPage.joinToString("\n") { chunk ->
       val openingWords = chunk.content
         .split(WHITESPACE)
@@ -124,6 +137,7 @@ class TableOfContentsGenerator(
 
     val options = AnthropicChatOptions.builder()
       .model(MODEL.providerModelId)
+      .maxTokens(MAX_TOKENS_IN_REPLY)
       .outputSchema(replyConverter.jsonSchema)
 
     return chatClient.prompt()
@@ -131,7 +145,8 @@ class TableOfContentsGenerator(
       .system(INSTRUCTIONS)
       .user(openingOfEachPage)
       .call()
-      .content() ?: error("AI returned no content")
+      .chatResponse()
+      ?.result ?: error("AI returned no response")
   }
 
   private fun readEntries(reply: String): List<GeneratedEntry>? {

@@ -61,6 +61,10 @@ class AiDocumentMetadataGenerationDataFetcher(
         reason = GenerateDocumentTableOfContentsFailureReason.AI_REQUEST_FAILED,
         message = "The request to AI failed. Try again.",
       )
+      TableOfContentsGeneration.ReplyTooLong -> toFailure(
+        reason = GenerateDocumentTableOfContentsFailureReason.REPLY_TOO_LONG,
+        message = "This document's table of contents is too long to generate.",
+      )
       TableOfContentsGeneration.NoHeadingsFound -> toFailure(
         reason = GenerateDocumentTableOfContentsFailureReason.NO_HEADINGS_FOUND,
         message = "No headings were found in this document.",
