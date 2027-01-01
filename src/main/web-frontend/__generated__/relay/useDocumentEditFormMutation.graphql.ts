@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<edb6a8c7329f72cc42685efea46beff2>>
+ * @generated SignedSource<<56dce4d548e75b6e69973c49175d7c7e>>
  * @lightSyntaxTransform
  */
 
@@ -32,6 +32,7 @@ export type useDocumentEditFormMutation$data = {
     readonly document: {
       readonly displayName: string;
       readonly id: string;
+      readonly tableOfContents: any;
     };
   } | {
     // This will never be '%other', but we need some
@@ -98,6 +99,13 @@ v1 = [
                 "kind": "ScalarField",
                 "name": "displayName",
                 "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "tableOfContents",
+                "storageKey": null
               }
             ],
             "storageKey": null
@@ -149,16 +157,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "96cb7f2513fd6e7e521c0d8f8b4f5c9f",
+    "cacheID": "e0bcbeb56ee78be5b60144e1b8babaa4",
     "id": null,
     "metadata": {},
     "name": "useDocumentEditFormMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentEditFormMutation(\n  $input: UpdateDocumentInput!\n) {\n  updateDocument(input: $input) {\n    __typename\n    ... on SuccessfulUpdateDocument {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on FailedUpdateDocument {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "mutation useDocumentEditFormMutation(\n  $input: UpdateDocumentInput!\n) {\n  updateDocument(input: $input) {\n    __typename\n    ... on SuccessfulUpdateDocument {\n      document {\n        id\n        displayName\n        tableOfContents\n      }\n    }\n    ... on FailedUpdateDocument {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "0fd538b94e53b9fade54ab001d5e1498";
+(node as any).hash = "eb3732792d6865909d30a220580adb9e";
 
 export default node;

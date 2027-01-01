@@ -1,6 +1,8 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import {SpaLink} from "@spa-kit/react-router";
+import LibraryTableOfContentsEditor from "apps/Library/components/LibraryTableOfContentsEditor";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 import {useDocumentEditForm} from "apps/Library/components/useDocumentEditForm";
 import {RouteTarget} from "__generated__/routes/LibraryRoutes";
 
@@ -66,11 +68,12 @@ const styles = stylex.create({
 type Props = {
   assetId: string,
   displayName: string,
+  tableOfContents: TableOfContentsEntry[],
   returnTo: RouteTarget,
 }
 
 export default function LibraryDocumentEditForm(props: Props) {
-  const form = useDocumentEditForm(props.assetId, props.displayName, props.returnTo)
+  const form = useDocumentEditForm(props.assetId, props.displayName, props.tableOfContents, props.returnTo)
   const canSave = form.hasChanges && !form.isSaving
 
   return (
@@ -85,6 +88,12 @@ export default function LibraryDocumentEditForm(props: Props) {
         />
 
         {form.displayNameError != null && <div sx={styles.error}>{form.displayNameError}</div>}
+      </div>
+
+      <div sx={styles.field}>
+        <div sx={styles.label}>Table of contents</div>
+
+        <LibraryTableOfContentsEditor editing={form.tableOfContents} />
       </div>
 
       {form.formError != null && <div sx={styles.error}>{form.formError}</div>}

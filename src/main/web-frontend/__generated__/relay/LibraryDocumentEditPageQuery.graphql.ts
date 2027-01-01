@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7c02c665d08bb6b8e5f005333a89ed2d>>
+ * @generated SignedSource<<7bbf4c6278d89da658bcd27a96675b88>>
  * @lightSyntaxTransform
  */
 
@@ -20,6 +20,7 @@ export type LibraryDocumentEditPageQuery$data = {
     readonly document: {
       readonly displayName: string;
       readonly id: string;
+      readonly tableOfContents: any;
     };
   } | {
     // This will never be '%other', but we need some
@@ -86,6 +87,13 @@ v1 = [
                 "kind": "ScalarField",
                 "name": "displayName",
                 "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "tableOfContents",
+                "storageKey": null
               }
             ],
             "storageKey": null
@@ -130,16 +138,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "0e53e28d43b6cce209281e9ec51b5b17",
+    "cacheID": "e05aa38103df52547aee1ed0f451bf2b",
     "id": null,
     "metadata": {},
     "name": "LibraryDocumentEditPageQuery",
     "operationKind": "query",
-    "text": "query LibraryDocumentEditPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "query LibraryDocumentEditPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        id\n        displayName\n        tableOfContents\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "c1ad4d2f79e0a3ae1844280de7c51466";
+(node as any).hash = "b195c5ced7d955d60030f5a95c6b75bc";
 
 export default node;

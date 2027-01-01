@@ -4,15 +4,15 @@ import {useForm, useFormState, UseFormRegister} from "react-hook-form";
 import {graphql, useMutation} from "react-relay";
 import {DocumentPatch, useDocumentEditFormMutation} from "__generated__/relay/useDocumentEditFormMutation.graphql";
 import {RouteTarget} from "__generated__/routes/LibraryRoutes";
+import {DocumentEditFormValues} from "apps/Library/components/documentEditFormValues";
+import {areSameEntries, TableOfContentsEntry, toEntries, toRows} from "apps/Library/components/tableOfContentsRows";
+import {TableOfContentsEditing, useTableOfContentsEditing} from "apps/Library/components/useTableOfContentsEditing";
 
 const UNEXPECTED_ERROR_MESSAGE = "Something went wrong. Please try again."
 
-type DocumentEditFormValues = {
-  displayName: string,
-}
-
 type DocumentEditForm = {
   register: UseFormRegister<DocumentEditFormValues>,
+  tableOfContents: TableOfContentsEditing,
   displayNameError: string | null,
   formError: string | null,
   hasChanges: boolean,
@@ -20,20 +20,31 @@ type DocumentEditForm = {
   save: (event: React.SubmitEvent<HTMLFormElement>) => void,
 }
 
-// Holds what is typed into the edit form of one document and saves it. A save sends a patch for
-// each field that was changed, then goes to the page given to return to. A value the server
-// refuses is reported against its field; any other failure is reported for the whole form.
-//
-// The errors and the changed fields are read through useFormState, not from the object useForm
-// returns: that object stays the same between renders, so the React Compiler would not see
-// them change.
-export function useDocumentEditForm(assetId: string, savedDisplayName: string, returnTo: RouteTarget): DocumentEditForm {
+/**
+ * Holds what is typed into the edit form of one document and saves it. A save sends a patch for
+ * each field that was changed, then goes to the page given to return to. A value the server
+ * refuses is reported against its field; any other failure is reported for the whole form.
+ *
+ * The errors and the changed fields are read through useFormState, not from the object useForm
+ * returns: that object stays the same between renders, so the React Compiler would not see
+ * them change.
+ */
+export function useDocumentEditForm(
+  assetId: string,
+  savedDisplayName: string,
+  savedTableOfContents: TableOfContentsEntry[],
+  returnTo: RouteTarget,
+): DocumentEditForm {
   const navigate = useSpaNavigate()
 
-  const {register, handleSubmit, setError, control} = useForm<DocumentEditFormValues>({
-    defaultValues: {displayName: savedDisplayName},
+  const {register, handleSubmit, setError, getValues, control} = useForm<DocumentEditFormValues>({
+    defaultValues: {
+      displayName: savedDisplayName,
+      tableOfContents: toRows(savedTableOfContents),
+    },
   })
   const {errors, dirtyFields, isDirty} = useFormState({control})
+  const tableOfContents = useTableOfContentsEditing(control, register, getValues)
 
   const [commitUpdateDocument, isSaving] = useMutation<useDocumentEditFormMutation>(
     graphql`
@@ -44,6 +55,7 @@ export function useDocumentEditForm(assetId: string, savedDisplayName: string, r
             document {
               id
               displayName
+              tableOfContents
             }
           }
           ... on FailedUpdateDocument {
@@ -62,14 +74,25 @@ export function useDocumentEditForm(assetId: string, savedDisplayName: string, r
       patches.push({setDisplayName: values.displayName})
     }
 
+    const tableOfContents = toEntries(values.tableOfContents)
+
+    if (!areSameEntries(tableOfContents, savedTableOfContents)) {
+      patches.push({setTableOfContents: tableOfContents})
+    }
+
     return patches
   }
 
   function showFailure(invalidField: string | null | undefined, message: string) {
-    if (invalidField === 'displayName') {
-      setError('displayName', {message})
-    } else {
-      setError('root', {message})
+    switch (invalidField) {
+      case 'displayName':
+        setError('displayName', {message})
+        break
+      case 'tableOfContents':
+        setError('root.tableOfContents', {message})
+        break
+      default:
+        setError('root', {message})
     }
   }
 
@@ -98,6 +121,7 @@ export function useDocumentEditForm(assetId: string, savedDisplayName: string, r
 
   return {
     register,
+    tableOfContents,
     displayNameError: errors.displayName?.message ?? null,
     formError: errors.root?.message ?? null,
     hasChanges: isDirty,

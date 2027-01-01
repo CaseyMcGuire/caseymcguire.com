@@ -4,6 +4,7 @@ import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import LibraryDocumentEditForm from "apps/Library/components/LibraryDocumentEditForm";
 import LibraryBackLink from "apps/Library/components/LibraryBackLink";
+import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 import {LibraryDocumentEditPageQuery} from "__generated__/relay/LibraryDocumentEditPageQuery.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
@@ -42,6 +43,7 @@ export default function LibraryDocumentEditPage(props: Props) {
             document {
               id
               displayName
+              tableOfContents
             }
           }
           ... on DocumentNotFoundResponse {
@@ -70,6 +72,7 @@ export default function LibraryDocumentEditPage(props: Props) {
           <LibraryDocumentEditForm
             assetId={response.document.id}
             displayName={response.document.displayName}
+            tableOfContents={response.document.tableOfContents as TableOfContentsEntry[]}
             returnTo={returnTo}
           />
         </div>
