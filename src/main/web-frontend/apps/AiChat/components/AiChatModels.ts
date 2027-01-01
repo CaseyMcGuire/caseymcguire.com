@@ -20,7 +20,7 @@ export type AiChatModelChoice = {
   effort: string | null, // null to use the model's default
 }
 
-const DEFAULT_MODEL_CHOICE: AiChatModelChoice = {model: 'GPT_6_3_ASTRA', effort: 'max'}
+const DEFAULT_MODEL_CHOICE: AiChatModelChoice = {model: 'GPT_6_3_ASTRA', effort: 'MAX'}
 
 export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOption {
   switch (option.__typename) {
