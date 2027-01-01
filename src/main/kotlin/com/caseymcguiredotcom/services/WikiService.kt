@@ -534,7 +534,7 @@ class WikiService(
   ): List<WikiNode> {
     val displayOrders = LexoRank.generateRanks(children.size)
 
-    children.zip(displayOrders).forEach { (child, displayOrder) ->
+    children.zip(displayOrders).forEach { [child, displayOrder] ->
       when (child) {
         is WikiNodeFolder -> tx.wikiFolders
           .update(child.id) {

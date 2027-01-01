@@ -122,7 +122,7 @@ class ChatDataFetcher(
     require(!(first != null && before != null)) { "`before` requires `last`, not `first`" }
     require(!(last != null && after != null)) { "`after` requires `first`, not `last`" }
 
-    val (descending, pageSize) =
+    val [descending, pageSize] =
       when {
         first != null -> Pair(true, first)
         last != null -> Pair(false, last)
@@ -195,7 +195,7 @@ class ChatDataFetcher(
     require(!(first != null && before != null)) { "`before` requires `last`, not `first`" }
     require(!(last != null && after != null)) { "`after` requires `first`, not `last`" }
 
-    val (backward, pageSize) = when {
+    val [backward, pageSize] = when {
       first != null -> Pair(false, first)
       last != null -> Pair(true, last)
       else -> Pair(false, DEFAULT_PAGE_SIZE)

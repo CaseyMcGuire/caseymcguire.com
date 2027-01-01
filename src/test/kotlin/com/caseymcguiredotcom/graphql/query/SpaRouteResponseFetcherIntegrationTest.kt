@@ -97,7 +97,7 @@ class SpaRouteResponseFetcherIntegrationTest @Autowired constructor(
     return spaRouteResponseFetcher.spaRouteResponse(
       applicationId = route.applicationId,
       routeId = route.routeId,
-      parameters = route.parameters.map { (name, value) -> SpaRouteParameterInput(name = name, value = value) },
+      parameters = route.parameters.map { [name, value] -> SpaRouteParameterInput(name = name, value = value) },
       dfe = buildEnvironment(),
     )
   }

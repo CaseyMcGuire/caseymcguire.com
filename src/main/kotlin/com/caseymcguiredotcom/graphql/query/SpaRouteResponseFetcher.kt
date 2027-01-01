@@ -50,7 +50,7 @@ class SpaRouteResponseFetcher(
     return DgsContext.getRequestData(this)
       ?.headers
       ?.headerSet()
-      ?.associate { (name, values) -> name to values.toList() }
+      ?.associate { [name, values] -> name to values.toList() }
       .orEmpty()
   }
 

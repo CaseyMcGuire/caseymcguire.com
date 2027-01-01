@@ -43,7 +43,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `creates a page in a folder of its own wiki`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
 
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
 
@@ -53,8 +53,8 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects a new page whose folder belongs to another wiki`() {
-    val (wiki, _) = createWikiWithRootFolder()
-    val (otherWiki, otherRootFolder) = createWikiWithRootFolder()
+    val [wiki, _] = createWikiWithRootFolder()
+    val [otherWiki, otherRootFolder] = createWikiWithRootFolder()
 
     assertThatThrownBy { wikiService.createWikiPage(wiki.id, "page", otherRootFolder.id) }
       .isInstanceOf(InvalidInputException::class.java)
@@ -65,7 +65,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `moves a page to another folder of its own wiki`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", rootFolder.id)
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
 
@@ -77,8 +77,8 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects moving a page into a folder of another wiki`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
-    val (otherWiki, otherRootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
+    val [otherWiki, otherRootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
 
     assertThatThrownBy { wikiService.movePage(wiki.id, page.id, otherRootFolder.id, WikiPlacement.First) }
@@ -92,7 +92,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `finds a wiki by id and by name`() {
-    val (wiki, _) = createWikiWithRootFolder()
+    val [wiki, _] = createWikiWithRootFolder()
 
     assertThat(wikiService.getWikiById(wiki.id)).isEqualTo(wiki)
     assertThat(wikiService.getWikiByName(wiki.name)).isEqualTo(wiki)
@@ -109,9 +109,9 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `lists wikis newest first and pages back from an id`() {
-    val (oldestWiki, _) = createWikiWithRootFolder()
-    val (middleWiki, _) = createWikiWithRootFolder()
-    val (newestWiki, _) = createWikiWithRootFolder()
+    val [oldestWiki, _] = createWikiWithRootFolder()
+    val [middleWiki, _] = createWikiWithRootFolder()
+    val [newestWiki, _] = createWikiWithRootFolder()
 
     val newestTwo = wikiService.getWikis(afterId = null, num = 2)
     val beforeMiddle = wikiService.getWikis(afterId = middleWiki.id, num = 1)
@@ -122,7 +122,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `finds a page, a folder and a wiki's root folder`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", rootFolder.id)
     val page = wikiService.createWikiPage(wiki.id, "page", folder.id)
 
@@ -135,7 +135,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `lists a folder's folders and pages together in display order`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val firstFolder = wikiService.createWikiFolder(wiki.id, "first folder", rootFolder.id)
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
     val secondFolder = wikiService.createWikiFolder(wiki.id, "second folder", rootFolder.id)
@@ -151,7 +151,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `groups children by parent folder and includes a folder with none`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val folder = wikiService.createWikiFolder(wiki.id, "folder", rootFolder.id)
     val emptyFolder = wikiService.createWikiFolder(wiki.id, "empty folder", rootFolder.id)
     val nestedPage = wikiService.createWikiPage(wiki.id, "nested page", folder.id)
@@ -166,7 +166,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `creates a page with the content it is given`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
 
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "# Heading")
 
@@ -175,7 +175,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `updates only the name or only the content of a page when the other is not given`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "content")
 
     wikiService.updateWikiPage(page.id, name = "renamed", content = null)
@@ -189,7 +189,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `replaces a passage that occurs once in a page`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "one two three")
 
     val editedPage = wikiService.replaceTextInWikiPage(page.id, oldText = "two", newText = "2")
@@ -200,7 +200,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `refuses to replace text that is not in the page, occurs more than once, or is empty`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "one two two")
 
     assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "four", newText = "4") }
@@ -217,7 +217,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `refuses to replace text whose matches in the page overlap`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id, content = "### Heading")
 
     assertThatThrownBy { wikiService.replaceTextInWikiPage(page.id, oldText = "##", newText = "=") }
@@ -268,7 +268,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `an anonymous viewer can read a wiki, its folders and its pages`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
     SecurityContextHolder.clearContext()
 
@@ -294,7 +294,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects a second wiki with the same name`() {
-    val (wiki, _) = createWikiWithRootFolder()
+    val [wiki, _] = createWikiWithRootFolder()
 
     assertThatThrownBy { wikiService.createWiki(wiki.name) }
       .isInstanceOf(InvalidInputException::class.java)
@@ -304,7 +304,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `puts new folders and pages one after another in display order`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
 
     val firstFolder = wikiService.createWikiFolder(wiki.id, "first folder", rootFolder.id)
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
@@ -316,7 +316,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `creates a folder and a page in the root folder when no folder is given`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
 
     val folder = wikiService.createWikiFolder(wiki.id, "folder", null)
     val page = wikiService.createWikiPage(wiki.id, "page", null)
@@ -328,7 +328,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `a new page starts empty`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
 
     val page = wikiService.createWikiPage(wiki.id, "page", rootFolder.id)
 
@@ -339,8 +339,8 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `rejects a new folder whose parent belongs to another wiki`() {
-    val (wiki, _) = createWikiWithRootFolder()
-    val (otherWiki, otherRootFolder) = createWikiWithRootFolder()
+    val [wiki, _] = createWikiWithRootFolder()
+    val [otherWiki, otherRootFolder] = createWikiWithRootFolder()
 
     assertThatThrownBy { wikiService.createWikiFolder(wiki.id, "folder", otherRootFolder.id) }
       .isInstanceOf(InvalidInputException::class.java)
@@ -350,7 +350,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `fails to create a folder or a page in a folder that does not exist`() {
-    val (wiki, _) = createWikiWithRootFolder()
+    val [wiki, _] = createWikiWithRootFolder()
 
     assertThatThrownBy { wikiService.createWikiFolder(wiki.id, "folder", Int.MAX_VALUE) }
       .isInstanceOf(EntityNotFoundException::class.java)
@@ -360,7 +360,7 @@ class WikiServiceIntegrationTest @Autowired constructor(
 
   @Test
   fun `gives pages created at the same time in one folder different positions`() {
-    val (wiki, rootFolder) = createWikiWithRootFolder()
+    val [wiki, rootFolder] = createWikiWithRootFolder()
     val admin = testUsers.createUser(role = Role.ADMIN)
     val executor = Executors.newFixedThreadPool(8)
 

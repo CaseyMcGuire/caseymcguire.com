@@ -134,7 +134,7 @@ class AiChatService(
     val viewerContext = sessionService.getViewerContext()
     val chatClient = getClient(modelChoice)
 
-    val (chat, userMessage) = withSecurityContextOnIo {
+    val [chat, userMessage] = withSecurityContextOnIo {
       val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
       chat to appendUserMessage(chat, message, viewerContext)
     }

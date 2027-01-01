@@ -80,7 +80,7 @@ class SpaRoutingTest @Autowired constructor(
       "/wiki" to "wiki",
       "/movie_app/movies" to "movies"
     )
-    pages.forEach { (path, bundle) ->
+    pages.forEach { [path, bundle] ->
       val response = mvc.get(path).andExpect { status { isOk() } }.andReturn().response
       assertThat(response.contentAsString)
         .contains("/bundles/$bundle.bundle.js", "type=\"importmap\"", "react@${ReactPage.REACT_VER}")
@@ -90,7 +90,7 @@ class SpaRoutingTest @Autowired constructor(
   @Test
   fun `anonymous users are sent to login with the route they asked for saved, on page loads and navigation checks`() =
     withRoutes { mvc ->
-      protectedRoutes.forEach { (path, target) ->
+      protectedRoutes.forEach { [path, target] ->
         val pageLoadUrl = mvc.get(path)
           .andExpect { status { isFound() } }
           .andReturn()
@@ -109,7 +109,7 @@ class SpaRoutingTest @Autowired constructor(
   fun `non-admin users are sent to not found on both page loads and navigation checks`() {
     signIn(role = null)
     withRoutes { mvc ->
-      protectedRoutes.forEach { (path, target) ->
+      protectedRoutes.forEach { [path, target] ->
         mvc.get(path).andExpect {
           status { isFound() }
           header { string("Location", "/404") }
@@ -123,7 +123,7 @@ class SpaRoutingTest @Autowired constructor(
   fun `admins can load and navigate to every protected route`() {
     signIn(Role.ADMIN)
     withRoutes { mvc ->
-      protectedRoutes.forEach { (path, target) ->
+      protectedRoutes.forEach { [path, target] ->
         mvc.get(path).andExpect { status { isOk() } }
         expectDecision(mvc, target, "allowed")
       }
@@ -225,7 +225,7 @@ class SpaRoutingTest @Autowired constructor(
     return mvc.get("/__spa/route-decision") {
       param("applicationId", target.applicationId)
       param("routeId", target.routeId)
-      target.parameters.forEach { (name, value) -> param("parameters.$name", value) }
+      target.parameters.forEach { [name, value] -> param("parameters.$name", value) }
     }
   }
 

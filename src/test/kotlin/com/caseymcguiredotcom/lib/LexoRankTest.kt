@@ -39,7 +39,7 @@ class LexoRankTest {
       "a" to "ab",
     )
 
-    assertThat(neighbours).allSatisfy { (previous, next) ->
+    assertThat(neighbours).allSatisfy { [previous, next] ->
       assertThat(LexoRank.calculateMiddle(previous, next))
         .isGreaterThan(previous)
         .isLessThan(next)
@@ -98,7 +98,7 @@ class LexoRankTest {
 
     assertThat(ranks).isSorted().doesNotHaveDuplicates().hasSize(40)
     assertThat(LexoRank.calculateMiddle(null, ranks.first())).isNotNull()
-    assertThat(ranks.zipWithNext()).allSatisfy { (previous, next) ->
+    assertThat(ranks.zipWithNext()).allSatisfy { [previous, next] ->
       assertThat(LexoRank.calculateMiddle(previous, next)).isGreaterThan(previous).isLessThan(next)
     }
   }
