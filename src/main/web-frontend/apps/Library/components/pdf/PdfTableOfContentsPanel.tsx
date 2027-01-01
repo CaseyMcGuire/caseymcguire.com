@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import PdfOutlineList from "apps/Library/components/pdf/PdfOutlineList";
+import PdfTableOfContentsList from "apps/Library/components/pdf/PdfTableOfContentsList";
 import {TableOfContentsEntry} from "apps/Library/components/tableOfContentsRows";
 
 const styles = stylex.create({
@@ -22,10 +22,10 @@ type Props = {
   onJumpToPage: (pageNumber: number) => void,
 }
 
-export default function PdfOutlinePanel(props: Props) {
+export default function PdfTableOfContentsPanel(props: Props) {
   return (
     <nav sx={styles.panel}>
-      <PdfOutlineList entries={props.entries} level={0} onJumpToPage={props.onJumpToPage} />
+      <PdfTableOfContentsList entries={props.entries} level={0} onJumpToPage={props.onJumpToPage} />
     </nav>
   )
 }

@@ -34,7 +34,7 @@ type Props = {
   onJumpToPage: (pageNumber: number) => void,
 }
 
-export default function PdfOutlineEntryRow(props: Props) {
+export default function PdfTableOfContentsEntryRow(props: Props) {
   const {pageNumber} = props.entry
 
   if (pageNumber == null) {

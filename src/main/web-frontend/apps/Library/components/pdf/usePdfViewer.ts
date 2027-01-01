@@ -19,7 +19,7 @@ export function usePdfViewer() {
   const [loadedPdf, setLoadedPdf] = React.useState<LoadedPdf | null>(null)
   const [zoom, setZoom] = React.useState(1)
   const [currentPage, setCurrentPage] = React.useState(1)
-  const [isOutlineOpen, setIsOutlineOpen] = React.useState(false)
+  const [isTableOfContentsOpen, setIsTableOfContentsOpen] = React.useState(false)
 
   const recordLoadedPdf = React.useCallback(async (pdf: PDFDocumentProxy) => {
     const firstPage = await pdf.getPage(1)
@@ -45,8 +45,8 @@ export function usePdfViewer() {
     setZoom(current => Math.max(MIN_ZOOM, current - ZOOM_STEP))
   }, [])
 
-  const toggleOutline = React.useCallback(() => {
-    setIsOutlineOpen(current => !current)
+  const toggleTableOfContents = React.useCallback(() => {
+    setIsTableOfContentsOpen(current => !current)
   }, [])
 
   return {
@@ -54,7 +54,7 @@ export function usePdfViewer() {
     loadedPdf,
     zoom,
     currentPage,
-    isOutlineOpen,
+    isTableOfContentsOpen,
     canZoomIn: zoom < MAX_ZOOM,
     canZoomOut: zoom > MIN_ZOOM,
     recordLoadedPdf,
@@ -62,6 +62,6 @@ export function usePdfViewer() {
     markPageAsCurrent: setCurrentPage,
     zoomIn,
     zoomOut,
-    toggleOutline,
+    toggleTableOfContents,
   }
 }

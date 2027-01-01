@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import {Document, pdfjs} from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
-import PdfOutlinePanel from "apps/Library/components/pdf/PdfOutlinePanel";
+import PdfTableOfContentsPanel from "apps/Library/components/pdf/PdfTableOfContentsPanel";
 import PdfPageSlot from "apps/Library/components/pdf/PdfPageSlot";
 import PdfToolbar from "apps/Library/components/pdf/PdfToolbar";
 import {usePdfViewer} from "apps/Library/components/pdf/usePdfViewer";
@@ -61,7 +61,7 @@ export default function PdfViewer(props: Props) {
   const {loadedPdf} = viewer
 
   const pageWidth = Math.round(PAGE_WIDTH_AT_FULL_ZOOM * viewer.zoom)
-  const hasOutline = props.tableOfContents.length > 0
+  const hasTableOfContents = props.tableOfContents.length > 0
 
   return (
     <div sx={styles.viewer}>
@@ -72,8 +72,8 @@ export default function PdfViewer(props: Props) {
           zoom={viewer.zoom}
           canZoomIn={viewer.canZoomIn}
           canZoomOut={viewer.canZoomOut}
-          hasOutline={hasOutline}
-          onToggleOutline={viewer.toggleOutline}
+          hasTableOfContents={hasTableOfContents}
+          onToggleTableOfContents={viewer.toggleTableOfContents}
           onJumpToPage={viewer.scrollToPage}
           onZoomIn={viewer.zoomIn}
           onZoomOut={viewer.zoomOut}
@@ -81,8 +81,8 @@ export default function PdfViewer(props: Props) {
       )}
 
       <div sx={styles.body}>
-        {hasOutline && viewer.isOutlineOpen && (
-          <PdfOutlinePanel entries={props.tableOfContents} onJumpToPage={viewer.scrollToPage} />
+        {hasTableOfContents && viewer.isTableOfContentsOpen && (
+          <PdfTableOfContentsPanel entries={props.tableOfContents} onJumpToPage={viewer.scrollToPage} />
         )}
 
         <div ref={viewer.scrollRootRef} sx={styles.scrollArea}>

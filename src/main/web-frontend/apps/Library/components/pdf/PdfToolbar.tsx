@@ -15,7 +15,7 @@ const styles = stylex.create({
     borderBottomColor: '#E5E5E5',
     fontSize: 14,
   },
-  outlineButton: {
+  tableOfContentsButton: {
     position: 'absolute',
     left: 12,
     display: 'flex',
@@ -48,8 +48,8 @@ type Props = {
   zoom: number,
   canZoomIn: boolean,
   canZoomOut: boolean,
-  hasOutline: boolean,
-  onToggleOutline: () => void,
+  hasTableOfContents: boolean,
+  onToggleTableOfContents: () => void,
   onJumpToPage: (pageNumber: number) => void,
   onZoomIn: () => void,
   onZoomOut: () => void,
@@ -69,8 +69,8 @@ export default function PdfToolbar(props: Props) {
 
   return (
     <div sx={styles.toolbar}>
-      {props.hasOutline && (
-        <button type="button" title="Contents" sx={styles.outlineButton} onClick={props.onToggleOutline}>
+      {props.hasTableOfContents && (
+        <button type="button" title="Contents" sx={styles.tableOfContentsButton} onClick={props.onToggleTableOfContents}>
           <TableOfContents size={20} />
         </button>
       )}
