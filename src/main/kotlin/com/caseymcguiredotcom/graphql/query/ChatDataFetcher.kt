@@ -13,10 +13,7 @@ import com.caseymcguiredotcom.codegen.graphql.types.AiMessageErrorEvent
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageConnection
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageEdge
 import com.caseymcguiredotcom.codegen.graphql.types.ChatErrorCode
-import com.caseymcguiredotcom.codegen.graphql.types.ChatResponse
-import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
 import com.caseymcguiredotcom.ent.AiChatMessage
 import com.caseymcguiredotcom.lib.SecurityContextElement
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
@@ -29,7 +26,6 @@ import com.caseymcguiredotcom.services.aichat.PageDirection
 import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsData
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
-import com.netflix.graphql.dgs.DgsMutation
 import com.netflix.graphql.dgs.DgsQuery
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageRole
 import com.caseymcguiredotcom.codegen.graphql.types.AiMessageStartedEvent
@@ -77,40 +73,6 @@ class ChatDataFetcher(
 ) {
 
   private val log = LoggerFactory.getLogger(ChatDataFetcher::class.java)
-
-  @DgsMutation(field = DgsConstants.MUTATION.SendMessage)
-  fun sendMessage(conversationId: String?, message: String, model: AiChatModelInput): ChatResponse {
-    return try {
-      val result = aiChatService.sendMessage(conversationId, message, toAiChatModelChoice(model))
-      SuccessfulChatResponse(
-        conversationId = result.conversationId,
-        userMessageEdge = result.userMessage.toAiMessageEdge(),
-        assistantMessageEdge = result.assistantMessage.toAiMessageEdge(),
-      )
-    } catch (e: Exception) {
-      log.error("Failed to send message", e)
-      when (e) {
-        is UserNotLoggedInException -> FailedChatResponse(
-          errorCode = ChatErrorCode.NOT_LOGGED_IN,
-          userFacingErrorMessage = "You're not logged in. Please log in and try again.",
-        )
-        is EntityNotFoundException -> FailedChatResponse(
-          errorCode = ChatErrorCode.CONVERSATION_NOT_FOUND,
-          userFacingErrorMessage = e.message ?: "Conversation not found.",
-        )
-        is AiChatModelNotAvailableException -> FailedChatResponse(
-          errorCode = ChatErrorCode.MODEL_NOT_AVAILABLE,
-          userFacingErrorMessage = MODEL_NOT_AVAILABLE_MESSAGE,
-        )
-        else -> {
-          FailedChatResponse(
-            errorCode = ChatErrorCode.UNKNOWN,
-            userFacingErrorMessage = "Something went wrong. Please try again.",
-          )
-        }
-      }
-    }
-  }
 
   @DgsQuery(field = DgsConstants.QUERY.AiConversations)
   fun getAiChatConversations(

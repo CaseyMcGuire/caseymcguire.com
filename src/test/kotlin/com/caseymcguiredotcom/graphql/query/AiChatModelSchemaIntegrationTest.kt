@@ -29,7 +29,7 @@ class AiChatModelSchemaIntegrationTest @Autowired constructor(
   fun `sendMessage refuses a model input that names two models`() {
     val result = queryExecutor.execute(
       """
-      mutation {
+      subscription {
         sendMessage(message: "Hello", model: { claudeSonnet5_6: {}, gemini4Carbon: {} }) {
           __typename
         }
@@ -45,7 +45,7 @@ class AiChatModelSchemaIntegrationTest @Autowired constructor(
   fun `sendMessage refuses an effort the model does not accept`() {
     val result = queryExecutor.execute(
       """
-      mutation {
+      subscription {
         sendMessage(message: "Hello", model: { gemini4Carbon: { thinkingLevel: MINIMAL } }) {
           __typename
         }
@@ -61,7 +61,7 @@ class AiChatModelSchemaIntegrationTest @Autowired constructor(
   fun `sendMessage refuses a request that names no model`() {
     val result = queryExecutor.execute(
       """
-      mutation {
+      subscription {
         sendMessage(message: "Hello") {
           __typename
         }

@@ -40,3 +40,10 @@ type AiMessageErrorEvent {
   errorCode: ChatErrorCode!
   userFacingErrorMessage: String!
 }
+
+enum ChatErrorCode {
+  CONVERSATION_NOT_FOUND
+  NOT_LOGGED_IN
+  MODEL_NOT_AVAILABLE
+  UNKNOWN
+}

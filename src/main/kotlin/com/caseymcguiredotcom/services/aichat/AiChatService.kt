@@ -52,36 +52,6 @@ class AiChatService(
       "Do not write HTML or LaTeX, which are not drawn."
   }
 
-
-  fun sendMessage(conversationId: String?, message: String, modelChoice: AiChatModelChoice): ChatResult {
-    val userId = sessionService.getLoggedInUserId()
-      ?: throw UserNotLoggedInException()
-    val viewerContext = sessionService.getViewerContext()
-    val chatClient = getClient(modelChoice)
-
-    val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
-    val history = fetchHistory(chat, viewerContext)
-
-    val reply = chatClient.prompt()
-      .options(buildRequestOptions(modelChoice))
-      .system(INSTRUCTIONS)
-      .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
-      .messages(history)
-      .user(message)
-      .call()
-      .chatResponse()
-      ?.result
-      ?.output ?: error("AI returned no reply")
-
-    val replyText = reply.text ?: error("AI returned no content")
-    val thinkingSummary = readThinking(reply)
-
-    val userMessage = appendUserMessage(chat, message, viewerContext)
-    val assistantMessage = appendAssistantMessage(chat, replyText, thinkingSummary, modelChoice, viewerContext)
-
-    return ChatResult(chat.conversationId.toString(), userMessage, assistantMessage)
-  }
-
   fun getConversationsForCurrentUser(
     cursor: ChatListPosition? = null,
     limit: Int = 10,
@@ -377,12 +347,6 @@ class AiChatService(
     AiChatMessageRole.TOOL -> error("Cannot reconstruct tool messages from text alone")
   }
 }
-
-data class ChatResult(
-  val conversationId: String,
-  val userMessage: AiChatMessage,
-  val assistantMessage: AiChatMessage,
-)
 
 enum class PageDirection {
   ASC,

@@ -18,7 +18,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.ai.model.tool.ToolCallingChatOptions
 import org.springframework.beans.factory.annotation.Autowired
-import java.util.UUID
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
 class AiChatToolsIntegrationTest @Autowired constructor(
@@ -39,7 +38,7 @@ class AiChatToolsIntegrationTest @Autowired constructor(
     val asset = testAssets.createAssetWithStatus(admin, AssetStatus.INGESTED)
     val chatModel = modelThatReads(asset)
 
-    buildChatService(chatModel).sendMessage(conversationId = null, message = "What does it say?", sonnet)
+    buildChatService(chatModel).sendMessageAndAwaitReply(conversationId = null, message = "What does it say?", sonnet)
 
     val offeredTools = (chatModel.prompts.first().options as ToolCallingChatOptions).toolCallbacks!!.map { it.toolDefinition }
     assertThat(offeredTools.map { it.name() }).containsExactly(
@@ -62,11 +61,11 @@ class AiChatToolsIntegrationTest @Autowired constructor(
     testAssets.createChunk(asset, position = 0, pageNumber = 1, content = "Monopolies escape competition")
     val chatModel = modelThatReads(asset)
 
-    val result = buildChatService(chatModel).sendMessage(conversationId = null, message = "What does it say?", sonnet)
+    val result = buildChatService(chatModel).sendMessageAndAwaitReply(conversationId = null, message = "What does it say?", sonnet)
 
     assertThat(chatModel.toolResults.single()).contains("Monopolies escape competition")
     assertThat(result.assistantMessage.content).isEqualTo(chatModel.reply)
-    val chat = testChats.findChat(UUID.fromString(result.conversationId))!!
+    val chat = testChats.findChat(result.conversationId)!!
     assertThat(testChats.fetchMessages(chat).map { it.content }).containsExactly("What does it say?", chatModel.reply)
   }
 
@@ -92,7 +91,7 @@ class AiChatToolsIntegrationTest @Autowired constructor(
     val idOfNoAsset = globalIdCodec.encode(GqlAsset::class, Long.MAX_VALUE)
     val chatModel = ToolCallingFakeChatModel("read_library_asset", """{"assetId": "$idOfNoAsset"}""")
 
-    val result = buildChatService(chatModel).sendMessage(conversationId = null, message = "What does it say?", sonnet)
+    val result = buildChatService(chatModel).sendMessageAndAwaitReply(conversationId = null, message = "What does it say?", sonnet)
 
     assertThat(chatModel.toolResults.single()).containsIgnoringCase("not found")
     assertThat(result.assistantMessage.content).isEqualTo(chatModel.reply)

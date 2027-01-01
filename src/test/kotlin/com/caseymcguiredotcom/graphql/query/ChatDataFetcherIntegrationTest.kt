@@ -37,8 +37,6 @@ import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumMessageModel
 import com.caseymcguiredotcom.codegen.graphql.types.GeminiHeliumThinkingLevel
 import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolMessageModel
 import com.caseymcguiredotcom.codegen.graphql.types.Gpt6_2SolReasoningEffort
-import com.caseymcguiredotcom.codegen.graphql.types.FailedChatResponse
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulChatResponse
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
@@ -86,69 +84,24 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
 
   @Test
-  fun `sendMessage returns the conversation and both messages`() {
-    testUsers.logInAsAdmin()
-
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet) as SuccessfulChatResponse
-
-    assertThat(testChats.findChat(UUID.fromString(response.conversationId))).isNotNull
-    assertThat(response.userMessageEdge.node.role).isEqualTo(AiMessageRole.USER)
-    assertThat(response.userMessageEdge.node.content).isEqualTo("Hello")
-    assertThat(response.assistantMessageEdge.node.role).isEqualTo(AiMessageRole.ASSISTANT)
-    assertThat(response.assistantMessageEdge.node.content).isEqualTo(chatModel.reply)
-  }
-
-  @Test
   fun `a message's created-at is UTC text`() {
     testUsers.logInAsAdmin()
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet) as SuccessfulChatResponse
+    val complete = collectStream(conversationId = null, message = "Hello").last() as AiMessageCompleteEvent
 
-    val createdAt = response.userMessageEdge.node.createdAt
+    val createdAt = complete.userMessageEdge.node.createdAt
     assertThat(createdAt).endsWith("Z")
     assertThat(Instant.parse(createdAt)).isBetween(Instant.now().minusSeconds(60), Instant.now())
   }
 
   @Test
-  fun `sendMessage tells an anonymous viewer to log in`() {
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet)
-
-    assertThat(response).isEqualTo(
-      FailedChatResponse(
-        errorCode = ChatErrorCode.NOT_LOGGED_IN,
-        userFacingErrorMessage = "You're not logged in. Please log in and try again.",
-      )
-    )
-  }
-
-  @Test
-  fun `sendMessage reports a conversation the viewer cannot load as not found`() {
-    val otherUsersChat = testChats.createChat(testUsers.createUser(role = Role.ADMIN))
-    testUsers.logInAsAdmin()
-
-    val response = chatDataFetcher.sendMessage(otherUsersChat.conversationId.toString(), "Hello", sonnet)
-
-    assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.CONVERSATION_NOT_FOUND)
-  }
-
-  @Test
-  fun `sendMessage reports a model whose provider is not set up as not available`() {
-    val admin = testUsers.logInAsAdmin()
-
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", astra)
-
-    assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.MODEL_NOT_AVAILABLE)
-    assertThat(testChats.fetchChatsOf(admin)).isEmpty()
-  }
-
-  @Test
-  fun `sendMessage records the chosen model on the assistant message`() {
+  fun `the stream records the chosen model on the assistant message`() {
     testUsers.logInAsAdmin()
     val opusAtHigh = AiChatModelInput(claudeOpus5_6 = ClaudeOpus5_6Input(effort = ClaudeOpus5_6Effort.HIGH))
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", opusAtHigh)
+    val complete = collectStream(conversationId = null, message = "Hello", model = opusAtHigh).last() as AiMessageCompleteEvent
 
-    val assistantMessage = (response as SuccessfulChatResponse).assistantMessageEdge.node
+    val assistantMessage = complete.assistantMessageEdge.node
     assertThat(assistantMessage.model).isEqualTo(ClaudeOpus5_6MessageModel(label = "Claude Opus 5.6", effortLabel = "High", effort = ClaudeOpus5_6Effort.HIGH))
   }
 
@@ -163,12 +116,12 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `sendMessage reports an unknown error to a user who is not an admin`() {
+  fun `the stream reports an unknown error to a user who is not an admin`() {
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val response = chatDataFetcher.sendMessage(conversationId = null, message = "Hello", sonnet)
+    val events = collectStream(conversationId = null, message = "Hello")
 
-    assertThat((response as FailedChatResponse).errorCode).isEqualTo(ChatErrorCode.UNKNOWN)
+    assertThat((events.single() as AiMessageErrorEvent).errorCode).isEqualTo(ChatErrorCode.UNKNOWN)
   }
 
   @Test
@@ -229,7 +182,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     val oldestChat = testChats.createChat(admin, updatedAt = firstMoment)
     val firstPage = chatDataFetcher.getAiChatConversations(first = 2, after = null, last = null, before = null)
 
-    chatDataFetcher.sendMessage(conversationId = middleChat.publicId(), message = "Hello", sonnet)
+    collectStream(conversationId = middleChat.publicId(), message = "Hello")
     val secondPage = chatDataFetcher.getAiChatConversations(
       first = 2,
       after = firstPage.pageInfo.endCursor,
