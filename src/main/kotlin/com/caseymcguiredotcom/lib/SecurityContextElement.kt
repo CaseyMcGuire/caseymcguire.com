@@ -9,7 +9,7 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 class SecurityContextElement(
-  private val securityContext: SecurityContext = currentSecurityContextSnapshot(),
+  private val securityContext: SecurityContext = copyCurrentSecurityContext(),
 ) : ThreadContextElement<SecurityContext?>,
   AbstractCoroutineContextElement(SecurityContextElement) {
 
@@ -31,14 +31,15 @@ class SecurityContextElement(
 }
 
 suspend fun <T> withSecurityContextOnIo(block: suspend () -> T): T {
-  val securityContext = currentSecurityContextSnapshot()
+  val securityContext = copyCurrentSecurityContext()
   return withContext(Dispatchers.IO + SecurityContextElement(securityContext)) {
     block()
   }
 }
 
-private fun currentSecurityContextSnapshot(): SecurityContext {
-  val snapshot = SecurityContextHolder.createEmptyContext()
-  snapshot.authentication = SecurityContextHolder.getContext().authentication
-  return snapshot
+fun copyCurrentSecurityContext(): SecurityContext {
+  val copy = SecurityContextHolder.createEmptyContext()
+  copy.authentication = SecurityContextHolder.getContext().authentication
+
+  return copy
 }

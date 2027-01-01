@@ -32,6 +32,7 @@ private const val MAX_TITLE_LENGTH = 80
 @Service
 class AiChatService(
   private val aiChatClients: AiChatClients,
+  private val aiChatTools: AiChatTools,
   private val entClient: EntClient,
   private val sessionService: SessionService,
 ) {
@@ -47,6 +48,7 @@ class AiChatService(
 
     val reply = chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
+      .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
       .messages(history)
       .user(message)
       .call()
@@ -148,6 +150,7 @@ class AiChatService(
     val accumulator = StringBuilder()
     chatClient.prompt()
       .options(buildRequestOptions(modelChoice))
+      .tools(aiChatTools.buildToolsRunningAsCurrentViewer())
       .messages(history)
       .stream()
       .content()

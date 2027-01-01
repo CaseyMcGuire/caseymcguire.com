@@ -49,6 +49,7 @@ import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.aichat.AiChatClients
 import com.caseymcguiredotcom.services.aichat.AiChatService
+import com.caseymcguiredotcom.services.aichat.AiChatTools
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
 import org.assertj.core.api.Assertions.assertThat
@@ -68,12 +69,13 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val applicationContext: ApplicationContext,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
+  aiChatTools: AiChatTools,
   private val jdbcTemplate: JdbcTemplate,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel()
   private val chatDataFetcher = ChatDataFetcher(
-    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), entClient, sessionService),
+    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), aiChatTools, entClient, sessionService),
     cursorService,
   )
 

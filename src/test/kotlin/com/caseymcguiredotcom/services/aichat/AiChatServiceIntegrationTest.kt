@@ -30,6 +30,7 @@ import java.util.UUID
 class AiChatServiceIntegrationTest @Autowired constructor(
   sessionService: SessionService,
   entClient: EntClient,
+  aiChatTools: AiChatTools,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
 ) : AbstractIntegrationTest() {
@@ -43,6 +44,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
         AiChatProvider.GEMINI to geminiModel,
       )
     ),
+    aiChatTools,
     entClient,
     sessionService,
   )
