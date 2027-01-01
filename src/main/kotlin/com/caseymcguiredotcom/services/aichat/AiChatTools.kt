@@ -28,6 +28,13 @@ class AiChatTools(
     }
   }
 
+  /**
+   * Turns each of the Library's MCP tools into a tool a chat model can call.
+   *
+   * The Library's tools are marked with `@McpTool`, which the MCP server reads. The chat client
+   * reads a different annotation, `@Tool`, and does not see `@McpTool`. Building the chat's tools
+   * from `@McpTool` here lets each tool's name, description and parameters be written once.
+   */
   private fun buildChatCallbacks(libraryTools: LibraryTools): List<ToolCallback> {
     return AnnotationProviderUtil.beanMethods(libraryTools)
       .mapNotNull { method ->
