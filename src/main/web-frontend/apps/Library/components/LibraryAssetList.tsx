@@ -35,8 +35,8 @@ export default function LibraryAssetList(props: Props) {
         after: { type: "String" }
       )
       @refetchable(queryName: "LibraryAssetListPaginationQuery") {
-        assets(first: $first, after: $after)
-        @connection(key: "LibraryAssetList_assets") {
+        documents(first: $first, after: $after)
+        @connection(key: "LibraryAssetList_documents") {
           __id
           edges {
             node {
@@ -50,7 +50,7 @@ export default function LibraryAssetList(props: Props) {
     props.query
   )
 
-  const connectionId = data.assets.__id
+  const connectionId = data.documents.__id
   const {uploadFile, isUploading, errorMessage} = useDocumentUpload(connectionId)
 
   return (
@@ -62,7 +62,7 @@ export default function LibraryAssetList(props: Props) {
           errorMessage={errorMessage}
         />
       </div>
-      <LibraryAssetTable edges={data.assets.edges} connectionId={connectionId} />
+      <LibraryAssetTable edges={data.documents.edges} connectionId={connectionId} />
       {hasNext && (
         <button
           sx={styles.loadMore}

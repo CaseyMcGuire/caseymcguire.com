@@ -4,7 +4,7 @@ import {SpaLink} from "@spa-kit/react-router";
 import {graphql, useFragment} from "react-relay";
 import LibraryDeleteAssetButton from "apps/Library/components/LibraryDeleteAssetButton";
 import {getFailureReasonLabel} from "apps/Library/components/getFailureReasonLabel";
-import {useDeleteAsset} from "apps/Library/components/useDeleteAsset";
+import {useDeleteDocument} from "apps/Library/components/useDeleteDocument";
 import {AssetStatus, LibraryAssetRow_asset$key} from "__generated__/relay/LibraryAssetRow_asset.graphql";
 import {LibraryRoutes} from "__generated__/routes/LibraryRoutes";
 
@@ -43,7 +43,7 @@ type Props = {
 export default function LibraryAssetRow(props: Props) {
   const asset = useFragment(
     graphql`
-      fragment LibraryAssetRow_asset on Asset {
+      fragment LibraryAssetRow_asset on Document {
         id
         displayName
         status
@@ -56,7 +56,7 @@ export default function LibraryAssetRow(props: Props) {
     props.asset
   )
 
-  const {deleteAsset, isDeleting} = useDeleteAsset(props.connectionId)
+  const {deleteDocument, isDeleting} = useDeleteDocument(props.connectionId)
 
   return (
     <tr>
@@ -78,7 +78,7 @@ export default function LibraryAssetRow(props: Props) {
           <LibraryDeleteAssetButton
             displayName={asset.displayName}
             isDeleting={isDeleting}
-            onDelete={() => deleteAsset(asset.id)}
+            onDelete={() => deleteDocument(asset.id)}
           />
         </div>
       </td>

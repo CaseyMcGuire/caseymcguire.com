@@ -1,14 +1,14 @@
 extend type Query {
-  assets(first: Int, after: String): AssetConnection!
-  asset(id: ID!): AssetResponse!
+  documents(first: Int, after: String): DocumentConnection!
+  document(id: ID!): DocumentResponse!
 }
 
-union AssetResponse = SuccessfulAssetResponse | AssetNotFoundResponse
+union DocumentResponse = SuccessfulDocumentResponse | DocumentNotFoundResponse
 
-type SuccessfulAssetResponse {
-  asset: Asset!
+type SuccessfulDocumentResponse {
+  document: Document!
 }
 
-type AssetNotFoundResponse {
+type DocumentNotFoundResponse {
   userFacingErrorMessage: String!
 }

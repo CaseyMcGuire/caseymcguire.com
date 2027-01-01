@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<02c584b75f32f38abe6809875602dd8b>>
+ * @generated SignedSource<<4400be2fdc22ee9b3a3c095f9097a131>>
  * @lightSyntaxTransform
  */
 
@@ -51,15 +51,15 @@ return {
       {
         "alias": null,
         "args": (v0/*:: as any*/),
-        "concreteType": "AssetConnection",
+        "concreteType": "DocumentConnection",
         "kind": "LinkedField",
-        "name": "assets",
+        "name": "documents",
         "plural": false,
         "selections": [
           {
             "alias": null,
             "args": null,
-            "concreteType": "AssetEdge",
+            "concreteType": "DocumentEdge",
             "kind": "LinkedField",
             "name": "edges",
             "plural": true,
@@ -67,7 +67,7 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
                 "name": "node",
                 "plural": false,
@@ -179,26 +179,26 @@ return {
             ]
           }
         ],
-        "storageKey": "assets(first:20)"
+        "storageKey": "documents(first:20)"
       },
       {
         "alias": null,
         "args": (v0/*:: as any*/),
         "filters": null,
         "handle": "connection",
-        "key": "LibraryAssetList_assets",
+        "key": "LibraryAssetList_documents",
         "kind": "LinkedHandle",
-        "name": "assets"
+        "name": "documents"
       }
     ]
   },
   "params": {
-    "cacheID": "d499ec6fd18424c7e3291458a48d2625",
+    "cacheID": "f57f5a2272ee73028be8ec192171106c",
     "id": null,
     "metadata": {},
     "name": "LibraryPageQuery",
     "operationKind": "query",
-    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  assets(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "query LibraryPageQuery {\n  ...LibraryAssetList_query\n}\n\nfragment LibraryAssetList_query on Query {\n  documents(first: 20) {\n    edges {\n      node {\n        id\n        ...LibraryAssetRow_asset\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();

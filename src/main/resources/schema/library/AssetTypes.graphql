@@ -1,15 +1,27 @@
-type Asset {
+interface Asset {
   id: ID!
-  displayName: String!
   fileName: String!
   fileType: AssetFileType
   sizeInBytes: Float
   formattedSize: String
   status: AssetStatus!
   failureReason: AssetFailureReason
-  hasSearchableText: Boolean
   viewUrl: String
   createdAt: String!
+}
+
+type Document implements Asset {
+  id: ID!
+  fileName: String!
+  fileType: AssetFileType
+  sizeInBytes: Float
+  formattedSize: String
+  status: AssetStatus!
+  failureReason: AssetFailureReason
+  viewUrl: String
+  createdAt: String!
+  displayName: String!
+  hasSearchableText: Boolean
 }
 
 enum AssetStatus {
@@ -32,12 +44,12 @@ enum AssetFileType {
   PDF
 }
 
-type AssetConnection {
-  edges: [AssetEdge!]!
+type DocumentConnection {
+  edges: [DocumentEdge!]!
   pageInfo: PageInfo!
 }
 
-type AssetEdge {
-  node: Asset!
+type DocumentEdge {
+  node: Document!
   cursor: String!
 }

@@ -130,6 +130,14 @@ class DocumentService(
     return fetchDocument(document.id)
   }
 
+  fun deleteDocument(assetId: Long) {
+    getLoggedInUserId()
+    findDocument(assetId)
+      ?: throw EntityNotFoundException("Asset not found")
+
+    assetService.deleteAsset(assetId)
+  }
+
   fun fetchChunks(assetId: Long, fromPosition: Int, limit: Int): List<AssetChunk> {
     return entClient.assetChunks.indexes
       .assetId(assetId)

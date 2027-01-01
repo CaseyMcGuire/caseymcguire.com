@@ -55,15 +55,15 @@ export default function LibraryAssetViewPage(props: Props) {
   const data = useLazyLoadQuery<LibraryAssetViewPageQuery>(
     graphql`
       query LibraryAssetViewPageQuery($id: ID!) {
-        asset(id: $id) {
+        document(id: $id) {
           __typename
-          ... on SuccessfulAssetResponse {
-            asset {
+          ... on SuccessfulDocumentResponse {
+            document {
               displayName
               viewUrl
             }
           }
-          ... on AssetNotFoundResponse {
+          ... on DocumentNotFoundResponse {
             userFacingErrorMessage
           }
         }
@@ -73,27 +73,27 @@ export default function LibraryAssetViewPage(props: Props) {
     {fetchPolicy: 'network-only'},
   )
 
-  const response = data.asset
+  const response = data.document
 
   switch (response.__typename) {
-    case 'SuccessfulAssetResponse':
+    case 'SuccessfulDocumentResponse':
       return (
         <div sx={styles.page}>
           <div sx={styles.header}>
             <LibraryBackLink to={LibraryRoutes.LibraryIndex()} label="Library" />
-            <h1 sx={styles.name}>{response.asset.displayName}</h1>
+            <h1 sx={styles.name}>{response.document.displayName}</h1>
 
             <SpaLink to={LibraryRoutes.EditAsset({assetId: props.assetId}, {from: 'viewer'})} {...stylex.props(styles.editLink)}>
               Edit
             </SpaLink>
           </div>
 
-          {response.asset.viewUrl != null
-            ? <PdfViewer url={response.asset.viewUrl} />
+          {response.document.viewUrl != null
+            ? <PdfViewer url={response.document.viewUrl} />
             : <div sx={styles.message}>This file has not finished uploading, so there is nothing to show.</div>}
         </div>
       )
-    case 'AssetNotFoundResponse':
+    case 'DocumentNotFoundResponse':
       return (
         <div sx={styles.page}>
           <div sx={styles.header}>

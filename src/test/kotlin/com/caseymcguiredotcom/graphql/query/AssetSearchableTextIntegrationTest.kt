@@ -47,16 +47,16 @@ class AssetSearchableTextIntegrationTest @Autowired constructor(
     return queryExecutor.executeAndExtractJsonPath(
       """
       query {
-        asset(id: "$assetId") {
-          ... on SuccessfulAssetResponse {
-            asset {
+        document(id: "$assetId") {
+          ... on SuccessfulDocumentResponse {
+            document {
               hasSearchableText
             }
           }
         }
       }
       """.trimIndent(),
-      "data.asset.asset.hasSearchableText",
+      "data.document.document.hasSearchableText",
     )
   }
 }

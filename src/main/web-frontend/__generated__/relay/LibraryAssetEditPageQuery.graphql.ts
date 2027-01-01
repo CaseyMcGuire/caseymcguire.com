@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2c13da117c6b760c7c7bafe8ad972d23>>
+ * @generated SignedSource<<ddf21e64c7f5f7e4539485bfd7a9e633>>
  * @lightSyntaxTransform
  */
 
@@ -12,12 +12,12 @@ export type LibraryAssetEditPageQuery$variables = {
   id: string;
 };
 export type LibraryAssetEditPageQuery$data = {
-  readonly asset: {
-    readonly __typename: "AssetNotFoundResponse";
+  readonly document: {
+    readonly __typename: "DocumentNotFoundResponse";
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulAssetResponse";
-    readonly asset: {
+    readonly __typename: "SuccessfulDocumentResponse";
+    readonly document: {
       readonly displayName: string;
       readonly id: string;
     };
@@ -52,7 +52,7 @@ v1 = [
     ],
     "concreteType": null,
     "kind": "LinkedField",
-    "name": "asset",
+    "name": "document",
     "plural": false,
     "selections": [
       {
@@ -68,9 +68,9 @@ v1 = [
           {
             "alias": null,
             "args": null,
-            "concreteType": "Asset",
+            "concreteType": "Document",
             "kind": "LinkedField",
-            "name": "asset",
+            "name": "document",
             "plural": false,
             "selections": [
               {
@@ -91,7 +91,7 @@ v1 = [
             "storageKey": null
           }
         ],
-        "type": "SuccessfulAssetResponse",
+        "type": "SuccessfulDocumentResponse",
         "abstractKey": null
       },
       {
@@ -105,7 +105,7 @@ v1 = [
             "storageKey": null
           }
         ],
-        "type": "AssetNotFoundResponse",
+        "type": "DocumentNotFoundResponse",
         "abstractKey": null
       }
     ],
@@ -130,16 +130,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "5bc335655c6f83b66400b12108380177",
+    "cacheID": "bdd3a2c4f2e9fa3e9e634b11e2fb5daa",
     "id": null,
     "metadata": {},
     "name": "LibraryAssetEditPageQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetEditPageQuery(\n  $id: ID!\n) {\n  asset(id: $id) {\n    __typename\n    ... on SuccessfulAssetResponse {\n      asset {\n        id\n        displayName\n      }\n    }\n    ... on AssetNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "query LibraryAssetEditPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "2690cc198a84593c4c673f6d90908e4f";
+(node as any).hash = "ead5c9c2799e7e1ea4cecce89c2bef42";
 
 export default node;

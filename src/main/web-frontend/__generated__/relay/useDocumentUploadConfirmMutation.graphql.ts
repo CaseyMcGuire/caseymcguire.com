@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4470a1c8250c2f51216cccefac8758c5>>
+ * @generated SignedSource<<1f037cc79111fecb68f1a0dc5fced886>>
  * @lightSyntaxTransform
  */
 
@@ -18,14 +18,14 @@ export type useDocumentUploadConfirmMutation$variables = {
 export type useDocumentUploadConfirmMutation$data = {
   readonly confirmDocumentUpload: {
     readonly __typename: "FailedConfirmDocumentUpload";
-    readonly failedAsset: {
+    readonly failedDocument: {
       readonly id: string;
       readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
     } | null | undefined;
     readonly userFacingErrorMessage: string;
   } | {
     readonly __typename: "SuccessfulConfirmDocumentUpload";
-    readonly asset: {
+    readonly document: {
       readonly id: string;
       readonly " $fragmentSpreads": FragmentRefs<"LibraryAssetRow_asset">;
     };
@@ -151,9 +151,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "asset",
+                "name": "document",
                 "plural": false,
                 "selections": (v4/*:: as any*/),
                 "storageKey": null
@@ -169,9 +169,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "failedAsset",
+                "name": "failedDocument",
                 "plural": false,
                 "selections": (v4/*:: as any*/),
                 "storageKey": null
@@ -208,9 +208,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "asset",
+                "name": "document",
                 "plural": false,
                 "selections": (v6/*:: as any*/),
                 "storageKey": null
@@ -226,9 +226,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "failedAsset",
+                "name": "failedDocument",
                 "plural": false,
                 "selections": (v6/*:: as any*/),
                 "storageKey": null
@@ -243,16 +243,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "f84533812a03a65476cb60f6a546da02",
+    "cacheID": "70e18d8275a197c084cb40b202600f1d",
     "id": null,
     "metadata": {},
     "name": "useDocumentUploadConfirmMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentUploadConfirmMutation(\n  $input: ConfirmDocumentUploadInput!\n) {\n  confirmDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmDocumentUpload {\n      asset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmDocumentUpload {\n      userFacingErrorMessage\n      failedAsset {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadConfirmMutation(\n  $input: ConfirmDocumentUploadInput!\n) {\n  confirmDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulConfirmDocumentUpload {\n      document {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n    ... on FailedConfirmDocumentUpload {\n      userFacingErrorMessage\n      failedDocument {\n        id\n        ...LibraryAssetRow_asset\n      }\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "d5e763e7e583c9e0fc87478772931170";
+(node as any).hash = "7b9725c76d26dee7c3878fa18db653c6";
 
 export default node;

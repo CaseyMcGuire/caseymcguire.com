@@ -183,4 +183,24 @@ class DocumentServiceIntegrationTest @Autowired constructor(
     assertThat(assets).containsExactly(middleAsset)
     assertThat(assets).doesNotContain(oldestAsset)
   }
+
+  @Test
+  fun `deleting a document removes its asset and its metadata`() {
+    testUsers.logInAsAdmin()
+    val document = documentService.startUpload("report.pdf").asset
+
+    documentService.deleteDocument(document.id)
+
+    assertThat(testAssets.findAsset(document)).isNull()
+    assertThat(testAssets.findMetadataOf(document)).isNull()
+  }
+
+  @Test
+  fun `deleting an asset without document metadata as a document fails and keeps it`() {
+    val assetWithoutMetadata = testAssets.createPendingAssetWithoutDocument(testUsers.logInAsAdmin())
+
+    assertThatThrownBy { documentService.deleteDocument(assetWithoutMetadata.id) }
+      .isInstanceOf(EntityNotFoundException::class.java)
+    assertThat(testAssets.findAsset(assetWithoutMetadata)).isNotNull()
+  }
 }

@@ -1,28 +1,28 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
-import com.caseymcguiredotcom.codegen.graphql.types.AssetConnection
-import com.caseymcguiredotcom.codegen.graphql.types.AssetEdge
-import com.caseymcguiredotcom.codegen.graphql.types.AssetNotFoundResponse
 import com.caseymcguiredotcom.codegen.graphql.types.DocumentPatch
-import com.caseymcguiredotcom.codegen.graphql.types.AssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadResponse
-import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetFailureReason
-import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetInput
-import com.caseymcguiredotcom.codegen.graphql.types.DeleteAssetResponse
+import com.caseymcguiredotcom.codegen.graphql.types.DeleteDocumentFailureReason
+import com.caseymcguiredotcom.codegen.graphql.types.DeleteDocumentInput
+import com.caseymcguiredotcom.codegen.graphql.types.DeleteDocumentResponse
+import com.caseymcguiredotcom.codegen.graphql.types.DocumentConnection
+import com.caseymcguiredotcom.codegen.graphql.types.DocumentEdge
+import com.caseymcguiredotcom.codegen.graphql.types.DocumentNotFoundResponse
+import com.caseymcguiredotcom.codegen.graphql.types.DocumentResponse
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDocumentResponse
 import com.caseymcguiredotcom.codegen.graphql.types.FailedConfirmDocumentUpload
-import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteAsset
+import com.caseymcguiredotcom.codegen.graphql.types.FailedDeleteDocument
 import com.caseymcguiredotcom.codegen.graphql.types.FailedStartDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.FailedUpdateDocument
 import com.caseymcguiredotcom.codegen.graphql.types.PageInfo
 import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadInput
 import com.caseymcguiredotcom.codegen.graphql.types.StartDocumentUploadResponse
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulAssetResponse
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulConfirmDocumentUpload
-import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteAsset
+import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulDeleteDocument
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulStartDocumentUpload
 import com.caseymcguiredotcom.codegen.graphql.types.SuccessfulUpdateDocument
 import com.caseymcguiredotcom.codegen.graphql.types.UpdateDocumentFailureReason
@@ -52,12 +52,13 @@ import com.netflix.graphql.dgs.DgsQuery
 import com.netflix.graphql.dgs.InputArgument
 import java.util.Locale
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
+import com.caseymcguiredotcom.codegen.graphql.types.Document as GqlDocument
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFailureReason as GqlAssetFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFileType as GqlAssetFileType
 import com.caseymcguiredotcom.codegen.graphql.types.AssetStatus as GqlAssetStatus
 
 @DgsComponent
-class AssetDataFetcher(
+class DocumentDataFetcher(
   private val assetService: AssetService,
   private val documentService: DocumentService,
   private val globalIdCodec: GlobalIdCodec,
@@ -72,11 +73,11 @@ class AssetDataFetcher(
     private const val ASSET_NOT_FOUND_MESSAGE = "That asset could not be found."
   }
 
-  @DgsQuery(field = DgsConstants.QUERY.Assets)
-  fun fetchAssets(
+  @DgsQuery(field = DgsConstants.QUERY.Documents)
+  fun fetchDocuments(
     @InputArgument first: Int?,
     @InputArgument after: String?,
-  ): AssetConnection {
+  ): DocumentConnection {
     val pageSize = first ?: DEFAULT_PAGE_SIZE
     require(pageSize in 1..MAX_PAGE_SIZE) { "Page size must be between 1 and $MAX_PAGE_SIZE" }
 
@@ -85,7 +86,7 @@ class AssetDataFetcher(
     val fetchedAssets = documentService.fetchDocumentsOfCurrentUser(afterAssetId, limit = pageSize + 1)
     val edges = fetchedAssets.take(pageSize).map { toEdge(it) }
 
-    return AssetConnection(
+    return DocumentConnection(
       edges = edges,
       pageInfo = PageInfo(
         hasNextPage = fetchedAssets.size > pageSize,
@@ -96,19 +97,19 @@ class AssetDataFetcher(
     )
   }
 
-  @DgsQuery(field = DgsConstants.QUERY.Asset)
-  fun findAsset(@InputArgument id: String): AssetResponse {
+  @DgsQuery(field = DgsConstants.QUERY.Document)
+  fun findDocument(@InputArgument id: String): DocumentResponse {
     val asset = globalIdCodec.decodeLongOrNull(id, GqlAsset::class)
       ?.let { documentService.findDocument(it) }
-      ?: return AssetNotFoundResponse(userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE)
+      ?: return DocumentNotFoundResponse(userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE)
 
-    return SuccessfulAssetResponse(asset = toGqlAsset(asset))
+    return SuccessfulDocumentResponse(document = toGqlDocument(asset))
   }
 
-  @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.HasSearchableText)
+  @DgsData(parentType = DgsConstants.DOCUMENT.TYPE_NAME, field = DgsConstants.DOCUMENT.HasSearchableText)
   fun checkForSearchableText(dfe: DgsDataFetchingEnvironment): Boolean? {
-    val asset = dfe.getSource<GqlAsset>()
-      ?: error("Missing parent Asset")
+    val asset = dfe.getSource<GqlDocument>()
+      ?: error("Missing parent Document")
 
     if (asset.status != GqlAssetStatus.INGESTED) {
       return null
@@ -120,7 +121,7 @@ class AssetDataFetcher(
     return documentService.hasSearchableText(assetId)
   }
 
-  @DgsData(parentType = DgsConstants.ASSET.TYPE_NAME, field = DgsConstants.ASSET.ViewUrl)
+  @DgsData(parentType = DgsConstants.DOCUMENT.TYPE_NAME, field = DgsConstants.DOCUMENT.ViewUrl)
   fun findViewUrl(dfe: DgsDataFetchingEnvironment): String? {
     val asset = dfe.getSource<GqlAsset>()
       ?: error("Missing parent Asset")
@@ -138,7 +139,7 @@ class AssetDataFetcher(
 
       SuccessfulStartDocumentUpload(
         uploadUrl = pendingUpload.uploadUrl,
-        assetEdge = toEdge(pendingUpload.asset),
+        documentEdge = toEdge(pendingUpload.asset),
       )
     } catch (e: Exception) {
       toFailedStartDocumentUpload(e)
@@ -161,20 +162,20 @@ class AssetDataFetcher(
     return try {
       val asset = documentService.updateDocument(decodeAssetId(input.assetId), input.patches.map { toDocumentChange(it) })
 
-      SuccessfulUpdateDocument(asset = toGqlAsset(asset))
+      SuccessfulUpdateDocument(document = toGqlDocument(asset))
     } catch (e: Exception) {
       toFailedUpdateDocument(e)
     }
   }
 
-  @DgsMutation(field = DgsConstants.MUTATION.DeleteAsset)
-  fun deleteAsset(@InputArgument input: DeleteAssetInput): DeleteAssetResponse {
+  @DgsMutation(field = DgsConstants.MUTATION.DeleteDocument)
+  fun deleteDocument(@InputArgument input: DeleteDocumentInput): DeleteDocumentResponse {
     return try {
-      assetService.deleteAsset(decodeAssetId(input.assetId))
+      documentService.deleteDocument(decodeAssetId(input.assetId))
 
-      SuccessfulDeleteAsset(deletedAssetId = input.assetId)
+      SuccessfulDeleteDocument(deletedAssetId = input.assetId)
     } catch (e: Exception) {
-      toFailedDeleteAsset(e)
+      toFailedDeleteDocument(e)
     }
   }
 
@@ -197,7 +198,7 @@ class AssetDataFetcher(
       AssetStatus.UPLOADED,
       AssetStatus.INGESTING,
       AssetStatus.INGESTED,
-      AssetStatus.INGESTION_FAILED -> SuccessfulConfirmDocumentUpload(asset = toGqlAsset(asset))
+      AssetStatus.INGESTION_FAILED -> SuccessfulConfirmDocumentUpload(document = toGqlDocument(asset))
       AssetStatus.FAILED -> toFailedUpload(asset)
       AssetStatus.PENDING -> error("Asset ${asset.id} is still pending after its upload was confirmed")
     }
@@ -211,23 +212,23 @@ class AssetDataFetcher(
       AssetFailureReason.FILE_MISSING -> FailedConfirmDocumentUpload(
         reason = ConfirmDocumentUploadFailureReason.FILE_MISSING,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: the file did not reach storage.",
-        failedAsset = toGqlAsset(asset),
+        failedDocument = toGqlDocument(asset),
       )
       AssetFailureReason.NOT_A_PDF -> FailedConfirmDocumentUpload(
         reason = ConfirmDocumentUploadFailureReason.NOT_A_PDF,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: only PDF files are accepted.",
-        failedAsset = toGqlAsset(asset),
+        failedDocument = toGqlDocument(asset),
       )
       AssetFailureReason.TOO_LARGE -> FailedConfirmDocumentUpload(
         reason = ConfirmDocumentUploadFailureReason.TOO_LARGE,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: " +
           "files can be at most ${formatFileSize(AssetService.MAX_FILE_SIZE_IN_BYTES)}.",
-        failedAsset = toGqlAsset(asset),
+        failedDocument = toGqlDocument(asset),
       )
       AssetFailureReason.TIMED_OUT -> FailedConfirmDocumentUpload(
         reason = ConfirmDocumentUploadFailureReason.TIMED_OUT,
         userFacingErrorMessage = "${asset.fileName} could not be uploaded: the upload was not finished in time.",
-        failedAsset = toGqlAsset(asset),
+        failedDocument = toGqlDocument(asset),
       )
     }
   }
@@ -287,33 +288,33 @@ class AssetDataFetcher(
     }
   }
 
-  private fun toFailedDeleteAsset(exception: Exception): FailedDeleteAsset {
+  private fun toFailedDeleteDocument(exception: Exception): FailedDeleteDocument {
     return when (exception) {
-      is UserNotLoggedInException -> FailedDeleteAsset(
-        reason = DeleteAssetFailureReason.NOT_AUTHENTICATED,
+      is UserNotLoggedInException -> FailedDeleteDocument(
+        reason = DeleteDocumentFailureReason.NOT_AUTHENTICATED,
         userFacingErrorMessage = NOT_LOGGED_IN_MESSAGE,
       )
-      is EntityNotFoundException -> FailedDeleteAsset(
-        reason = DeleteAssetFailureReason.ASSET_NOT_FOUND,
+      is EntityNotFoundException -> FailedDeleteDocument(
+        reason = DeleteDocumentFailureReason.ASSET_NOT_FOUND,
         userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE,
       )
-      is AssetBeingIngestedException -> FailedDeleteAsset(
-        reason = DeleteAssetFailureReason.BEING_INGESTED,
+      is AssetBeingIngestedException -> FailedDeleteDocument(
+        reason = DeleteDocumentFailureReason.BEING_INGESTED,
         userFacingErrorMessage = "This file is still being processed. Try again in a moment.",
       )
       else -> throw exception
     }
   }
 
-  private fun toEdge(asset: Asset): AssetEdge {
-    return AssetEdge(
-      node = toGqlAsset(asset),
+  private fun toEdge(asset: Asset): DocumentEdge {
+    return DocumentEdge(
+      node = toGqlDocument(asset),
       cursor = cursorService.encode(AssetCursor(assetId = asset.id)),
     )
   }
 
-  private fun toGqlAsset(asset: Asset): GqlAsset {
-    return GqlAsset(
+  private fun toGqlDocument(asset: Asset): GqlDocument {
+    return GqlDocument(
       id = globalIdCodec.encode(GqlAsset::class, asset.id),
       displayName = asset.getLoadedMetadata().displayName,
       fileName = asset.fileName,

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ee31bb4af9a507a09ccc1c774cebc15b>>
+ * @generated SignedSource<<2d7cff65ce1405e779d66294773c6d2b>>
  * @lightSyntaxTransform
  */
 
@@ -12,12 +12,12 @@ export type LibraryAssetViewPageQuery$variables = {
   id: string;
 };
 export type LibraryAssetViewPageQuery$data = {
-  readonly asset: {
-    readonly __typename: "AssetNotFoundResponse";
+  readonly document: {
+    readonly __typename: "DocumentNotFoundResponse";
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulAssetResponse";
-    readonly asset: {
+    readonly __typename: "SuccessfulDocumentResponse";
+    readonly document: {
       readonly displayName: string;
       readonly viewUrl: string | null | undefined;
     };
@@ -79,7 +79,7 @@ v5 = {
       "storageKey": null
     }
   ],
-  "type": "AssetNotFoundResponse",
+  "type": "DocumentNotFoundResponse",
   "abstractKey": null
 };
 return {
@@ -94,7 +94,7 @@ return {
         "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "asset",
+        "name": "document",
         "plural": false,
         "selections": [
           (v2/*:: as any*/),
@@ -104,9 +104,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "asset",
+                "name": "document",
                 "plural": false,
                 "selections": [
                   (v3/*:: as any*/),
@@ -115,7 +115,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "SuccessfulAssetResponse",
+            "type": "SuccessfulDocumentResponse",
             "abstractKey": null
           },
           (v5/*:: as any*/)
@@ -137,7 +137,7 @@ return {
         "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "asset",
+        "name": "document",
         "plural": false,
         "selections": [
           (v2/*:: as any*/),
@@ -147,9 +147,9 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "Asset",
+                "concreteType": "Document",
                 "kind": "LinkedField",
-                "name": "asset",
+                "name": "document",
                 "plural": false,
                 "selections": [
                   (v3/*:: as any*/),
@@ -165,7 +165,7 @@ return {
                 "storageKey": null
               }
             ],
-            "type": "SuccessfulAssetResponse",
+            "type": "SuccessfulDocumentResponse",
             "abstractKey": null
           },
           (v5/*:: as any*/)
@@ -175,16 +175,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "8cda6d38e52c96b806959b2791fa1448",
+    "cacheID": "aac7f4980481a02acf24b749b395918a",
     "id": null,
     "metadata": {},
     "name": "LibraryAssetViewPageQuery",
     "operationKind": "query",
-    "text": "query LibraryAssetViewPageQuery(\n  $id: ID!\n) {\n  asset(id: $id) {\n    __typename\n    ... on SuccessfulAssetResponse {\n      asset {\n        displayName\n        viewUrl\n        id\n      }\n    }\n    ... on AssetNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "query LibraryAssetViewPageQuery(\n  $id: ID!\n) {\n  document(id: $id) {\n    __typename\n    ... on SuccessfulDocumentResponse {\n      document {\n        displayName\n        viewUrl\n        id\n      }\n    }\n    ... on DocumentNotFoundResponse {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "1cfb815a7c470a568c2c94b4cd394a79";
+(node as any).hash = "177fdf4437def43930095ad851213509";
 
 export default node;

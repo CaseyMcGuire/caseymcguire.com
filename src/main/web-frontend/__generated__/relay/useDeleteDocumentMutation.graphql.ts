@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<da5568abc02f00d1b5ecf8c216a51b97>>
+ * @generated SignedSource<<1948552619309efeb882b8605937e6f6>>
  * @lightSyntaxTransform
  */
 
@@ -8,19 +8,19 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type DeleteAssetInput = {
+export type DeleteDocumentInput = {
   assetId: string;
 };
-export type useDeleteAssetMutation$variables = {
+export type useDeleteDocumentMutation$variables = {
   connections: ReadonlyArray<string>;
-  input: DeleteAssetInput;
+  input: DeleteDocumentInput;
 };
-export type useDeleteAssetMutation$data = {
-  readonly deleteAsset: {
-    readonly __typename: "FailedDeleteAsset";
+export type useDeleteDocumentMutation$data = {
+  readonly deleteDocument: {
+    readonly __typename: "FailedDeleteDocument";
     readonly userFacingErrorMessage: string;
   } | {
-    readonly __typename: "SuccessfulDeleteAsset";
+    readonly __typename: "SuccessfulDeleteDocument";
     readonly deletedAssetId: string;
   } | {
     // This will never be '%other', but we need some
@@ -28,9 +28,9 @@ export type useDeleteAssetMutation$data = {
     readonly __typename: "%other";
   };
 };
-export type useDeleteAssetMutation = {
-  response: useDeleteAssetMutation$data;
-  variables: useDeleteAssetMutation$variables;
+export type useDeleteDocumentMutation = {
+  response: useDeleteDocumentMutation$data;
+  variables: useDeleteDocumentMutation$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -76,7 +76,7 @@ v5 = {
       "storageKey": null
     }
   ],
-  "type": "FailedDeleteAsset",
+  "type": "FailedDeleteDocument",
   "abstractKey": null
 };
 return {
@@ -87,14 +87,14 @@ return {
     ],
     "kind": "Fragment",
     "metadata": null,
-    "name": "useDeleteAssetMutation",
+    "name": "useDeleteDocumentMutation",
     "selections": [
       {
         "alias": null,
         "args": (v2/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "deleteAsset",
+        "name": "deleteDocument",
         "plural": false,
         "selections": [
           (v3/*:: as any*/),
@@ -103,7 +103,7 @@ return {
             "selections": [
               (v4/*:: as any*/)
             ],
-            "type": "SuccessfulDeleteAsset",
+            "type": "SuccessfulDeleteDocument",
             "abstractKey": null
           },
           (v5/*:: as any*/)
@@ -121,14 +121,14 @@ return {
       (v0/*:: as any*/)
     ],
     "kind": "Operation",
-    "name": "useDeleteAssetMutation",
+    "name": "useDeleteDocumentMutation",
     "selections": [
       {
         "alias": null,
         "args": (v2/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
-        "name": "deleteAsset",
+        "name": "deleteDocument",
         "plural": false,
         "selections": [
           (v3/*:: as any*/),
@@ -153,7 +153,7 @@ return {
                 ]
               }
             ],
-            "type": "SuccessfulDeleteAsset",
+            "type": "SuccessfulDeleteDocument",
             "abstractKey": null
           },
           (v5/*:: as any*/)
@@ -163,16 +163,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "5f8378aef9bc2b6fa63f299cecf5ee90",
+    "cacheID": "4e5517f1a8e98c2f97ae18fbaef099d7",
     "id": null,
     "metadata": {},
-    "name": "useDeleteAssetMutation",
+    "name": "useDeleteDocumentMutation",
     "operationKind": "mutation",
-    "text": "mutation useDeleteAssetMutation(\n  $input: DeleteAssetInput!\n) {\n  deleteAsset(input: $input) {\n    __typename\n    ... on SuccessfulDeleteAsset {\n      deletedAssetId\n    }\n    ... on FailedDeleteAsset {\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "mutation useDeleteDocumentMutation(\n  $input: DeleteDocumentInput!\n) {\n  deleteDocument(input: $input) {\n    __typename\n    ... on SuccessfulDeleteDocument {\n      deletedAssetId\n    }\n    ... on FailedDeleteDocument {\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "397264c88f18e62f707ad6c1a88e82f3";
+(node as any).hash = "1d58d064e8bfe34b6bdb4268e3e48858";
 
 export default node;

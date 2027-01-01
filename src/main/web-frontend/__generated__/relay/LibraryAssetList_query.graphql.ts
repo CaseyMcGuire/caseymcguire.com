@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<3ac70db4408c92b7dd2f426d3ee74d60>>
+ * @generated SignedSource<<3d4e2fa0e22fba82ffa5868dd77051c4>>
  * @lightSyntaxTransform
  */
 
@@ -10,7 +10,7 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type LibraryAssetList_query$data = {
-  readonly assets: {
+  readonly documents: {
     readonly __id: string;
     readonly edges: ReadonlyArray<{
       readonly node: {
@@ -30,7 +30,7 @@ import LibraryAssetListPaginationQuery_graphql from './LibraryAssetListPaginatio
 
 const node: ReaderFragment = (function(){
 var v0 = [
-  "assets"
+  "documents"
 ];
 return {
   "argumentDefinitions": [
@@ -71,17 +71,17 @@ return {
   "name": "LibraryAssetList_query",
   "selections": [
     {
-      "alias": "assets",
+      "alias": "documents",
       "args": null,
-      "concreteType": "AssetConnection",
+      "concreteType": "DocumentConnection",
       "kind": "LinkedField",
-      "name": "__LibraryAssetList_assets_connection",
+      "name": "__LibraryAssetList_documents_connection",
       "plural": false,
       "selections": [
         {
           "alias": null,
           "args": null,
-          "concreteType": "AssetEdge",
+          "concreteType": "DocumentEdge",
           "kind": "LinkedField",
           "name": "edges",
           "plural": true,
@@ -89,7 +89,7 @@ return {
             {
               "alias": null,
               "args": null,
-              "concreteType": "Asset",
+              "concreteType": "Document",
               "kind": "LinkedField",
               "name": "node",
               "plural": false,
@@ -172,6 +172,6 @@ return {
 };
 })();
 
-(node as any).hash = "6c48febfaac8d44c43d64689671d4869";
+(node as any).hash = "dc864d049f79684c40848e6f3f14e952";
 
 export default node;

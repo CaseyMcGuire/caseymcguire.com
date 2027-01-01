@@ -43,18 +43,18 @@ class AssetViewUrlIntegrationTest @Autowired constructor(
     val asset = testAssets.createAssetWithStatus(testUsers.createUser(role = null), AssetStatus.INGESTED)
     testUsers.logInAs(testUsers.createUser(role = null))
 
-    val response: Map<String, Any?> = queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset")
+    val response: Map<String, Any?> = queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.document")
 
     assertThat(response).isEqualTo(
       mapOf(
-        "__typename" to "AssetNotFoundResponse",
+        "__typename" to "DocumentNotFoundResponse",
         "userFacingErrorMessage" to "That asset could not be found.",
       )
     )
   }
 
   private fun fetchViewUrl(asset: Asset): String? {
-    return queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.asset.asset.viewUrl")
+    return queryExecutor.executeAndExtractJsonPath(buildQuery(asset), "data.document.document.viewUrl")
   }
 
   private fun buildQuery(asset: Asset): String {
@@ -62,14 +62,14 @@ class AssetViewUrlIntegrationTest @Autowired constructor(
 
     return """
       query {
-        asset(id: "$assetId") {
+        document(id: "$assetId") {
           __typename
-          ... on SuccessfulAssetResponse {
-            asset {
+          ... on SuccessfulDocumentResponse {
+            document {
               viewUrl
             }
           }
-          ... on AssetNotFoundResponse {
+          ... on DocumentNotFoundResponse {
             userFacingErrorMessage
           }
         }

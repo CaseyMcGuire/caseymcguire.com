@@ -41,7 +41,7 @@ export function useDocumentEditForm(assetId: string, savedDisplayName: string, r
         updateDocument(input: $input) {
           __typename
           ... on SuccessfulUpdateDocument {
-            asset {
+            document {
               id
               displayName
             }

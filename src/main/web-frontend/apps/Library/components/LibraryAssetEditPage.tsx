@@ -36,15 +36,15 @@ export default function LibraryAssetEditPage(props: Props) {
   const data = useLazyLoadQuery<LibraryAssetEditPageQuery>(
     graphql`
       query LibraryAssetEditPageQuery($id: ID!) {
-        asset(id: $id) {
+        document(id: $id) {
           __typename
-          ... on SuccessfulAssetResponse {
-            asset {
+          ... on SuccessfulDocumentResponse {
+            document {
               id
               displayName
             }
           }
-          ... on AssetNotFoundResponse {
+          ... on DocumentNotFoundResponse {
             userFacingErrorMessage
           }
         }
@@ -54,13 +54,13 @@ export default function LibraryAssetEditPage(props: Props) {
     {fetchPolicy: 'network-only'},
   )
 
-  const response = data.asset
+  const response = data.document
   const returnTo = props.wasOpenedFromViewer
     ? LibraryRoutes.ViewAsset({assetId: props.assetId})
     : LibraryRoutes.LibraryIndex()
 
   switch (response.__typename) {
-    case 'SuccessfulAssetResponse':
+    case 'SuccessfulDocumentResponse':
       return (
         <div sx={styles.page}>
           <LibraryBackLink to={returnTo} label="Back" />
@@ -68,13 +68,13 @@ export default function LibraryAssetEditPage(props: Props) {
           <h1 sx={styles.title}>Edit details</h1>
 
           <LibraryAssetEditForm
-            assetId={response.asset.id}
-            displayName={response.asset.displayName}
+            assetId={response.document.id}
+            displayName={response.document.displayName}
             returnTo={returnTo}
           />
         </div>
       )
-    case 'AssetNotFoundResponse':
+    case 'DocumentNotFoundResponse':
       return (
         <div sx={styles.page}>
           <LibraryBackLink to={LibraryRoutes.LibraryIndex()} label="Back" />

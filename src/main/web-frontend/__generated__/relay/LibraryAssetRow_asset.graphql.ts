@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<17f764c5588cf2ecc9ec5e1b1c01fe24>>
+ * @generated SignedSource<<27c333bd39db5ee3175a279f520f402c>>
  * @lightSyntaxTransform
  */
 
@@ -82,10 +82,10 @@ const node: ReaderFragment = {
       "storageKey": null
     }
   ],
-  "type": "Asset",
+  "type": "Document",
   "abstractKey": null
 };
 
-(node as any).hash = "91cdd424c23c61d0773891016c3dce83";
+(node as any).hash = "d556da4db693e9bd4b0b20a7d34b3b95";
 
 export default node;

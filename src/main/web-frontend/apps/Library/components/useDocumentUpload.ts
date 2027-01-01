@@ -28,7 +28,7 @@ export function useDocumentUpload(connectionId: string): DocumentUpload {
           __typename
           ... on SuccessfulStartDocumentUpload {
             uploadUrl
-            assetEdge @prependEdge(connections: $connections) {
+            documentEdge @prependEdge(connections: $connections) {
               cursor
               node {
                 id
@@ -50,14 +50,14 @@ export function useDocumentUpload(connectionId: string): DocumentUpload {
         confirmDocumentUpload(input: $input) {
           __typename
           ... on SuccessfulConfirmDocumentUpload {
-            asset {
+            document {
               id
               ...LibraryAssetRow_asset
             }
           }
           ... on FailedConfirmDocumentUpload {
             userFacingErrorMessage
-            failedAsset {
+            failedDocument {
               id
               ...LibraryAssetRow_asset
             }
@@ -120,7 +120,7 @@ export function useDocumentUpload(connectionId: string): DocumentUpload {
 
       switch (startResponse.__typename) {
         case 'SuccessfulStartDocumentUpload':
-          await sendFileAndConfirmUpload(file, startResponse.uploadUrl, startResponse.assetEdge.node.id)
+          await sendFileAndConfirmUpload(file, startResponse.uploadUrl, startResponse.documentEdge.node.id)
           break
         case 'FailedStartDocumentUpload':
           setErrorMessage(startResponse.userFacingErrorMessage)

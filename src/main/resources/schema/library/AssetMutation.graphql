@@ -2,7 +2,7 @@ extend type Mutation {
   startDocumentUpload(input: StartDocumentUploadInput!): StartDocumentUploadResponse!
   confirmDocumentUpload(input: ConfirmDocumentUploadInput!): ConfirmDocumentUploadResponse!
   updateDocument(input: UpdateDocumentInput!): UpdateDocumentResponse!
-  deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
+  deleteDocument(input: DeleteDocumentInput!): DeleteDocumentResponse!
 }
 
 input StartDocumentUploadInput {
@@ -13,7 +13,7 @@ union StartDocumentUploadResponse = SuccessfulStartDocumentUpload | FailedStartD
 
 type SuccessfulStartDocumentUpload {
   uploadUrl: String!
-  assetEdge: AssetEdge!
+  documentEdge: DocumentEdge!
 }
 
 type FailedStartDocumentUpload {
@@ -35,13 +35,13 @@ input ConfirmDocumentUploadInput {
 union ConfirmDocumentUploadResponse = SuccessfulConfirmDocumentUpload | FailedConfirmDocumentUpload
 
 type SuccessfulConfirmDocumentUpload {
-  asset: Asset!
+  document: Document!
 }
 
 type FailedConfirmDocumentUpload {
   reason: ConfirmDocumentUploadFailureReason!
   userFacingErrorMessage: String!
-  failedAsset: Asset
+  failedDocument: Document
 }
 
 enum ConfirmDocumentUploadFailureReason {
@@ -65,7 +65,7 @@ input DocumentPatch @oneOf {
 union UpdateDocumentResponse = SuccessfulUpdateDocument | FailedUpdateDocument
 
 type SuccessfulUpdateDocument {
-  asset: Asset!
+  document: Document!
 }
 
 type FailedUpdateDocument {
@@ -80,22 +80,22 @@ enum UpdateDocumentFailureReason {
   INVALID_INPUT
 }
 
-input DeleteAssetInput {
+input DeleteDocumentInput {
   assetId: ID!
 }
 
-union DeleteAssetResponse = SuccessfulDeleteAsset | FailedDeleteAsset
+union DeleteDocumentResponse = SuccessfulDeleteDocument | FailedDeleteDocument
 
-type SuccessfulDeleteAsset {
+type SuccessfulDeleteDocument {
   deletedAssetId: ID!
 }
 
-type FailedDeleteAsset {
-  reason: DeleteAssetFailureReason!
+type FailedDeleteDocument {
+  reason: DeleteDocumentFailureReason!
   userFacingErrorMessage: String!
 }
 
-enum DeleteAssetFailureReason {
+enum DeleteDocumentFailureReason {
   NOT_AUTHENTICATED
   ASSET_NOT_FOUND
   BEING_INGESTED

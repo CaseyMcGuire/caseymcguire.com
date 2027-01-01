@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<776f36f895c425c6d632b1a8005f2a96>>
+ * @generated SignedSource<<13953dd43381d5973eb519d5d75d23d0>>
  * @lightSyntaxTransform
  */
 
@@ -22,7 +22,7 @@ export type useDocumentUploadStartMutation$data = {
     readonly userFacingErrorMessage: string;
   } | {
     readonly __typename: "SuccessfulStartDocumentUpload";
-    readonly assetEdge: {
+    readonly documentEdge: {
       readonly cursor: string;
       readonly node: {
         readonly id: string;
@@ -127,16 +127,16 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "AssetEdge",
+                "concreteType": "DocumentEdge",
                 "kind": "LinkedField",
-                "name": "assetEdge",
+                "name": "documentEdge",
                 "plural": false,
                 "selections": [
                   (v5/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
-                    "concreteType": "Asset",
+                    "concreteType": "Document",
                     "kind": "LinkedField",
                     "name": "node",
                     "plural": false,
@@ -190,16 +190,16 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "AssetEdge",
+                "concreteType": "DocumentEdge",
                 "kind": "LinkedField",
-                "name": "assetEdge",
+                "name": "documentEdge",
                 "plural": false,
                 "selections": [
                   (v5/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
-                    "concreteType": "Asset",
+                    "concreteType": "Document",
                     "kind": "LinkedField",
                     "name": "node",
                     "plural": false,
@@ -260,7 +260,7 @@ return {
                 "handle": "prependEdge",
                 "key": "",
                 "kind": "LinkedHandle",
-                "name": "assetEdge",
+                "name": "documentEdge",
                 "handleArgs": [
                   {
                     "kind": "Variable",
@@ -280,16 +280,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "98fb294513a6e98351ce8958d28a7e60",
+    "cacheID": "a1609185f8398ebaed77d20135574358",
     "id": null,
     "metadata": {},
     "name": "useDocumentUploadStartMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentUploadStartMutation(\n  $input: StartDocumentUploadInput!\n) {\n  startDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartDocumentUpload {\n      uploadUrl\n      assetEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartDocumentUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Asset {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
+    "text": "mutation useDocumentUploadStartMutation(\n  $input: StartDocumentUploadInput!\n) {\n  startDocumentUpload(input: $input) {\n    __typename\n    ... on SuccessfulStartDocumentUpload {\n      uploadUrl\n      documentEdge {\n        cursor\n        node {\n          id\n          ...LibraryAssetRow_asset\n        }\n      }\n    }\n    ... on FailedStartDocumentUpload {\n      userFacingErrorMessage\n    }\n  }\n}\n\nfragment LibraryAssetRow_asset on Document {\n  id\n  displayName\n  status\n  failureReason\n  hasSearchableText\n  formattedSize\n  createdAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "c3650792bfed1c74efb04e2dfe8fd081";
+(node as any).hash = "4a7ae35e7598901fdc4b0a31bc7dd3ba";
 
 export default node;

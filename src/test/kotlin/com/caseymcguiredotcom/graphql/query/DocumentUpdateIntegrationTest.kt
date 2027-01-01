@@ -27,7 +27,7 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
         updateDocument(input: ${'$'}input) {
           __typename
           ... on SuccessfulUpdateDocument {
-            asset {
+            document {
               id
               displayName
               fileName
@@ -52,7 +52,7 @@ class DocumentUpdateIntegrationTest @Autowired constructor(
     assertThat(response).isEqualTo(
       mapOf(
         "__typename" to "SuccessfulUpdateDocument",
-        "asset" to mapOf(
+        "document" to mapOf(
           "id" to encodeId(asset),
           "displayName" to "Zero to One",
           "fileName" to "report.pdf",

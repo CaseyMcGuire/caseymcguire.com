@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ca08f5627d01e72819bf3898a8ffbb15>>
+ * @generated SignedSource<<808d8c284c9a96357319375fcd604ff1>>
  * @lightSyntaxTransform
  */
 
@@ -25,7 +25,7 @@ export type useDocumentEditFormMutation$data = {
     readonly userFacingErrorMessage: string;
   } | {
     readonly __typename: "SuccessfulUpdateDocument";
-    readonly asset: {
+    readonly document: {
       readonly displayName: string;
       readonly id: string;
     };
@@ -76,9 +76,9 @@ v1 = [
           {
             "alias": null,
             "args": null,
-            "concreteType": "Asset",
+            "concreteType": "Document",
             "kind": "LinkedField",
-            "name": "asset",
+            "name": "document",
             "plural": false,
             "selections": [
               {
@@ -145,16 +145,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "af96cae4db535470f51b4fea531b4631",
+    "cacheID": "96cb7f2513fd6e7e521c0d8f8b4f5c9f",
     "id": null,
     "metadata": {},
     "name": "useDocumentEditFormMutation",
     "operationKind": "mutation",
-    "text": "mutation useDocumentEditFormMutation(\n  $input: UpdateDocumentInput!\n) {\n  updateDocument(input: $input) {\n    __typename\n    ... on SuccessfulUpdateDocument {\n      asset {\n        id\n        displayName\n      }\n    }\n    ... on FailedUpdateDocument {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
+    "text": "mutation useDocumentEditFormMutation(\n  $input: UpdateDocumentInput!\n) {\n  updateDocument(input: $input) {\n    __typename\n    ... on SuccessfulUpdateDocument {\n      document {\n        id\n        displayName\n      }\n    }\n    ... on FailedUpdateDocument {\n      invalidField\n      userFacingErrorMessage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "40f5383dd386a5d360852b7f69557337";
+(node as any).hash = "0fd538b94e53b9fade54ab001d5e1498";
 
 export default node;

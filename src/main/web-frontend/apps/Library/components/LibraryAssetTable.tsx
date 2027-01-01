@@ -25,7 +25,7 @@ const styles = stylex.create({
 });
 
 type Props = {
-  edges: LibraryAssetList_query$data['assets']['edges'],
+  edges: LibraryAssetList_query$data['documents']['edges'],
   connectionId: string,
 }
 
