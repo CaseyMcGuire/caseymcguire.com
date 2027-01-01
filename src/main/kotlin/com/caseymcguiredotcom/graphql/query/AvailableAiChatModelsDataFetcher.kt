@@ -50,46 +50,55 @@ class AvailableAiChatModelsDataFetcher(
         model = toGqlAiChatModel(model),
         label = model.label,
         efforts = buildEffortOptions(model, ::ClaudeFable5_2EffortOption),
+        defaultEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.CLAUDE_OPUS_5_6 -> ClaudeOpus5_6Option(
         model = toGqlAiChatModel(model),
         label = model.label,
         efforts = buildEffortOptions(model, ::ClaudeOpus5_6EffortOption),
+        defaultEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.CLAUDE_SONNET_5_6 -> ClaudeSonnet5_6Option(
         model = toGqlAiChatModel(model),
         label = model.label,
         efforts = buildEffortOptions(model, ::ClaudeSonnet5_6EffortOption),
+        defaultEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.CLAUDE_HAIKU_5_5 -> ClaudeHaiku5_5Option(
         model = toGqlAiChatModel(model),
         label = model.label,
         efforts = buildEffortOptions(model, ::ClaudeHaiku5_5EffortOption),
+        defaultEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.GPT_6_2_SOL -> Gpt6_2SolOption(
         model = toGqlAiChatModel(model),
         label = model.label,
         reasoningEfforts = buildEffortOptions(model, ::Gpt6_2SolReasoningEffortOption),
+        defaultReasoningEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.GPT_6_3_ASTRA -> Gpt6_3AstraOption(
         model = toGqlAiChatModel(model),
         label = model.label,
         reasoningEfforts = buildEffortOptions(model, ::Gpt6_3AstraReasoningEffortOption),
+        defaultReasoningEffort = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.GEMINI_4_CARBON -> Gemini4CarbonOption(
         model = toGqlAiChatModel(model),
         label = model.label,
         thinkingLevels = buildEffortOptions(model, ::Gemini4CarbonThinkingLevelOption),
+        defaultThinkingLevel = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.GEMINI_4_NEON -> Gemini4NeonOption(
         model = toGqlAiChatModel(model),
         label = model.label,
         thinkingLevels = buildEffortOptions(model, ::Gemini4NeonThinkingLevelOption),
+        defaultThinkingLevel = toGqlEffort(model.defaultEffort),
       )
       AiChatModel.GEMINI_HELIUM -> GeminiHeliumOption(
         model = toGqlAiChatModel(model),
         label = model.label,
         thinkingLevels = buildEffortOptions(model, ::GeminiHeliumThinkingLevelOption),
+        defaultThinkingLevel = toGqlEffort(model.defaultEffort),
       )
     }
   }
@@ -99,7 +108,11 @@ class AvailableAiChatModelsDataFetcher(
     buildOption: (value: Effort, label: String) -> EffortOption,
   ): List<EffortOption> {
     return model.acceptedEfforts.map { effort ->
-      buildOption(enumValueOf<Effort>(effort.uppercase()), toEffortLabel(effort))
+      buildOption(toGqlEffort(effort), toEffortLabel(effort))
     }
+  }
+
+  private inline fun <reified Effort : Enum<Effort>> toGqlEffort(effort: String): Effort {
+    return enumValueOf<Effort>(effort.uppercase())
   }
 }

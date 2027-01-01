@@ -8,7 +8,7 @@ import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
 import {AiChatPage_lastUsedModel$key} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
 import {
   chooseStartingModelChoice,
-  toAiChatModelChoice,
+  toAiChatLastUsedModel,
   toAiChatModelOption,
 } from "apps/AiChat/components/AiChatModels";
 
@@ -47,6 +47,7 @@ const query = graphql`
           value
           label
         }
+        claudeFable5_2DefaultEffort: defaultEffort
       }
       ... on ClaudeOpus5_6Option {
         model
@@ -55,6 +56,7 @@ const query = graphql`
           value
           label
         }
+        claudeOpus5_6DefaultEffort: defaultEffort
       }
       ... on ClaudeSonnet5_6Option {
         model
@@ -63,6 +65,7 @@ const query = graphql`
           value
           label
         }
+        claudeSonnet5_6DefaultEffort: defaultEffort
       }
       ... on ClaudeHaiku5_5Option {
         model
@@ -71,6 +74,7 @@ const query = graphql`
           value
           label
         }
+        claudeHaiku5_5DefaultEffort: defaultEffort
       }
       ... on Gpt6_2SolOption {
         model
@@ -79,6 +83,7 @@ const query = graphql`
           value
           label
         }
+        gpt6_2SolDefaultEffort: defaultReasoningEffort
       }
       ... on Gpt6_3AstraOption {
         model
@@ -87,6 +92,7 @@ const query = graphql`
           value
           label
         }
+        gpt6_3AstraDefaultEffort: defaultReasoningEffort
       }
       ... on Gemini4CarbonOption {
         model
@@ -95,6 +101,7 @@ const query = graphql`
           value
           label
         }
+        gemini4CarbonDefaultEffort: defaultThinkingLevel
       }
       ... on Gemini4NeonOption {
         model
@@ -103,6 +110,7 @@ const query = graphql`
           value
           label
         }
+        gemini4NeonDefaultEffort: defaultThinkingLevel
       }
       ... on GeminiHeliumOption {
         model
@@ -111,6 +119,7 @@ const query = graphql`
           value
           label
         }
+        geminiHeliumDefaultEffort: defaultThinkingLevel
       }
     }
     aiConversation(id: $conversationId) @include(if: $hasConversation) {
@@ -175,8 +184,10 @@ export default function AiChatPage(props: Props) {
     lastUsedModelFragment,
     data.aiConversation?.lastUsedModel ?? null,
   )
-  const lastUsedModelChoice = lastUsedModel == null ? null : toAiChatModelChoice(lastUsedModel)
-  const startingModelChoice = chooseStartingModelChoice(lastUsedModelChoice, modelOptions)
+  const startingModelChoice = chooseStartingModelChoice(
+    lastUsedModel == null ? null : toAiChatLastUsedModel(lastUsedModel),
+    modelOptions,
+  )
   if (startingModelChoice == null) {
     throw new Error("No AI chat model is available")
   }

@@ -37,4 +37,11 @@ class AiChatModelEffortsTest {
       assertThat(offered).containsExactlyInAnyOrderElementsOf(model.acceptedEfforts)
     }
   }
+
+  @Test
+  fun `each model's default effort is one that model accepts`() {
+    for (model in AiChatModel.entries) {
+      assertThat(model.acceptedEfforts).contains(model.defaultEffort)
+    }
+  }
 }

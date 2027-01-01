@@ -56,7 +56,7 @@ class AvailableAiChatModelsDataFetcherTest {
   }
 
   @Test
-  fun `an option carries its model's label and the efforts it accepts`() {
+  fun `an option carries its model's label, the efforts it accepts and its default effort`() {
     val fetcher = AvailableAiChatModelsDataFetcher(
       AiChatClients(mapOf(AiChatProvider.GEMINI to FakeChatModel()))
     )
@@ -72,6 +72,7 @@ class AvailableAiChatModelsDataFetcherTest {
           Gemini4CarbonThinkingLevelOption(Gemini4CarbonThinkingLevel.MEDIUM, "Medium"),
           Gemini4CarbonThinkingLevelOption(Gemini4CarbonThinkingLevel.HIGH, "High"),
         ),
+        defaultThinkingLevel = Gemini4CarbonThinkingLevel.HIGH,
       )
     )
   }

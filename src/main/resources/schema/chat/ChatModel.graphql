@@ -137,6 +137,9 @@ type ClaudeFable5_2Option implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   efforts: [ClaudeFable5_2EffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultEffort: ClaudeFable5_2Effort!
 }
 
 type ClaudeFable5_2EffortOption {
@@ -148,6 +151,9 @@ type ClaudeOpus5_6Option implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   efforts: [ClaudeOpus5_6EffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultEffort: ClaudeOpus5_6Effort!
 }
 
 type ClaudeOpus5_6EffortOption {
@@ -159,6 +165,9 @@ type ClaudeSonnet5_6Option implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   efforts: [ClaudeSonnet5_6EffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultEffort: ClaudeSonnet5_6Effort!
 }
 
 type ClaudeSonnet5_6EffortOption {
@@ -170,6 +179,9 @@ type ClaudeHaiku5_5Option implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   efforts: [ClaudeHaiku5_5EffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultEffort: ClaudeHaiku5_5Effort!
 }
 
 type ClaudeHaiku5_5EffortOption {
@@ -181,6 +193,9 @@ type Gpt6_2SolOption implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   reasoningEfforts: [Gpt6_2SolReasoningEffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultReasoningEffort: Gpt6_2SolReasoningEffort!
 }
 
 type Gpt6_2SolReasoningEffortOption {
@@ -192,6 +207,9 @@ type Gpt6_3AstraOption implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   reasoningEfforts: [Gpt6_3AstraReasoningEffortOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultReasoningEffort: Gpt6_3AstraReasoningEffort!
 }
 
 type Gpt6_3AstraReasoningEffortOption {
@@ -203,6 +221,9 @@ type Gemini4CarbonOption implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   thinkingLevels: [Gemini4CarbonThinkingLevelOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultThinkingLevel: Gemini4CarbonThinkingLevel!
 }
 
 type Gemini4CarbonThinkingLevelOption {
@@ -214,6 +235,9 @@ type Gemini4NeonOption implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   thinkingLevels: [Gemini4NeonThinkingLevelOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultThinkingLevel: Gemini4NeonThinkingLevel!
 }
 
 type Gemini4NeonThinkingLevelOption {
@@ -225,6 +249,9 @@ type GeminiHeliumOption implements AiChatModelOption {
   model: AiChatModel!
   label: String!
   thinkingLevels: [GeminiHeliumThinkingLevelOption!]!
+
+  # the effort the picker starts on when this model is chosen
+  defaultThinkingLevel: GeminiHeliumThinkingLevel!
 }
 
 type GeminiHeliumThinkingLevelOption {

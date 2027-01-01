@@ -101,7 +101,10 @@ export default function AiChatInput(props: Props) {
       <AiChatModelPicker
         options={props.modelOptions}
         selectedModel={props.modelChoice.model}
-        onSelectModel={(model) => props.onChangeModelChoice({model, effort: null})}
+        onSelectModel={(model) => props.onChangeModelChoice({
+          model,
+          effort: getOption(props.modelOptions, model).defaultEffort,
+        })}
         disabled={props.disabled}
       />
       <AiChatEffortPicker

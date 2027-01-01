@@ -13,36 +13,42 @@ export type AiChatModelOption = {
   model: AiChatModel,
   label: string,
   efforts: ReadonlyArray<AiChatEffortOption>,
-  buildInput: (effort: string | null) => AiChatModelInput,
+  defaultEffort: string,
+  buildInput: (effort: string) => AiChatModelInput,
 }
 
 export type AiChatModelChoice = {
   model: AiChatModel,
-  effort: string | null, // null to use the model's default
+  effort: string,
 }
 
-const DEFAULT_MODEL_CHOICE: AiChatModelChoice = {model: 'GPT_6_3_ASTRA', effort: 'MAX'}
+export type AiChatLastUsedModel = {
+  model: AiChatModel,
+  effort: string | null, // null when the reply was written before every choice named an effort
+}
+
+const DEFAULT_MODEL: AiChatModel = 'GPT_6_3_ASTRA'
 
 export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOption {
   switch (option.__typename) {
     case 'ClaudeFable5_2Option':
-      return buildOption(option, option.claudeFable5_2Efforts, effort => ({claudeFable5_2: {effort}}))
+      return buildOption(option, option.claudeFable5_2Efforts, option.claudeFable5_2DefaultEffort, effort => ({claudeFable5_2: {effort}}))
     case 'ClaudeOpus5_6Option':
-      return buildOption(option, option.claudeOpus5_6Efforts, effort => ({claudeOpus5_6: {effort}}))
+      return buildOption(option, option.claudeOpus5_6Efforts, option.claudeOpus5_6DefaultEffort, effort => ({claudeOpus5_6: {effort}}))
     case 'ClaudeSonnet5_6Option':
-      return buildOption(option, option.claudeSonnet5_6Efforts, effort => ({claudeSonnet5_6: {effort}}))
+      return buildOption(option, option.claudeSonnet5_6Efforts, option.claudeSonnet5_6DefaultEffort, effort => ({claudeSonnet5_6: {effort}}))
     case 'ClaudeHaiku5_5Option':
-      return buildOption(option, option.claudeHaiku5_5Efforts, effort => ({claudeHaiku5_5: {effort}}))
+      return buildOption(option, option.claudeHaiku5_5Efforts, option.claudeHaiku5_5DefaultEffort, effort => ({claudeHaiku5_5: {effort}}))
     case 'Gpt6_2SolOption':
-      return buildOption(option, option.gpt6_2SolEfforts, reasoningEffort => ({gpt6_2Sol: {reasoningEffort}}))
+      return buildOption(option, option.gpt6_2SolEfforts, option.gpt6_2SolDefaultEffort, reasoningEffort => ({gpt6_2Sol: {reasoningEffort}}))
     case 'Gpt6_3AstraOption':
-      return buildOption(option, option.gpt6_3AstraEfforts, reasoningEffort => ({gpt6_3Astra: {reasoningEffort}}))
+      return buildOption(option, option.gpt6_3AstraEfforts, option.gpt6_3AstraDefaultEffort, reasoningEffort => ({gpt6_3Astra: {reasoningEffort}}))
     case 'Gemini4CarbonOption':
-      return buildOption(option, option.gemini4CarbonEfforts, thinkingLevel => ({gemini4Carbon: {thinkingLevel}}))
+      return buildOption(option, option.gemini4CarbonEfforts, option.gemini4CarbonDefaultEffort, thinkingLevel => ({gemini4Carbon: {thinkingLevel}}))
     case 'Gemini4NeonOption':
-      return buildOption(option, option.gemini4NeonEfforts, thinkingLevel => ({gemini4Neon: {thinkingLevel}}))
+      return buildOption(option, option.gemini4NeonEfforts, option.gemini4NeonDefaultEffort, thinkingLevel => ({gemini4Neon: {thinkingLevel}}))
     case 'GeminiHeliumOption':
-      return buildOption(option, option.geminiHeliumEfforts, thinkingLevel => ({geminiHelium: {thinkingLevel}}))
+      return buildOption(option, option.geminiHeliumEfforts, option.geminiHeliumDefaultEffort, thinkingLevel => ({geminiHelium: {thinkingLevel}}))
     default:
       throw new Error(`${option.__typename} is a model option this page does not know how to use`)
   }
@@ -51,24 +57,22 @@ export function toAiChatModelOption(option: FetchedModelOption): AiChatModelOpti
 function buildOption<Effort extends string>(
   option: {readonly model: AiChatModel, readonly label: string},
   efforts: ReadonlyArray<{readonly value: Effort, readonly label: string}>,
-  buildInputForEffort: (effort: Effort | null) => AiChatModelInput,
+  defaultEffort: Effort,
+  buildInputForEffort: (effort: Effort) => AiChatModelInput,
 ): AiChatModelOption {
   return {
     model: option.model,
     label: option.label,
     efforts,
+    defaultEffort,
     buildInput: (effort) => buildInputForEffort(findAcceptedEffort(efforts, effort)),
   }
 }
 
 function findAcceptedEffort<Effort extends string>(
   acceptedEfforts: ReadonlyArray<{readonly value: Effort}>,
-  effort: string | null,
-): Effort | null {
-  if (effort == null) {
-    return null
-  }
-
+  effort: string,
+): Effort {
   const acceptedEffort = acceptedEfforts.find(accepted => accepted.value === effort)
   if (acceptedEffort == null) {
     throw new Error(`The model does not accept the effort ${effort}`)
@@ -77,11 +81,7 @@ function findAcceptedEffort<Effort extends string>(
   return acceptedEffort.value
 }
 
-export function findEffortLabel(option: AiChatModelOption, effort: string | null): string | null {
-  if (effort == null) {
-    return null
-  }
-
+export function findEffortLabel(option: AiChatModelOption, effort: string): string | null {
   const acceptedEffort = option.efforts.find(accepted => accepted.value === effort)
   return acceptedEffort?.label ?? null
 }
@@ -105,7 +105,7 @@ export function formatModelMarker(modelLabel: string, effortLabel: string | null
   return `${modelLabel} · ${effortLabel}`
 }
 
-export function toAiChatModelChoice(lastUsedModel: AiChatPage_lastUsedModel$data): AiChatModelChoice | null {
+export function toAiChatLastUsedModel(lastUsedModel: AiChatPage_lastUsedModel$data): AiChatLastUsedModel | null {
   switch (lastUsedModel.__typename) {
     case 'ClaudeFable5_2MessageModel':
       return {model: 'CLAUDE_FABLE_5_2', effort: lastUsedModel.claudeFable5_2Effort ?? null}
@@ -131,29 +131,25 @@ export function toAiChatModelChoice(lastUsedModel: AiChatPage_lastUsedModel$data
 }
 
 export function chooseStartingModelChoice(
-  lastUsedModelChoice: AiChatModelChoice | null,
+  lastUsedModel: AiChatLastUsedModel | null,
   options: ReadonlyArray<AiChatModelOption>,
 ): AiChatModelChoice | null {
-  const availableModels = options.map(option => option.model)
-
-  const lastUsedOption = options.find(option => option.model === lastUsedModelChoice?.model)
-  if (lastUsedModelChoice != null && lastUsedOption != null) {
-    const isLastUsedEffortAccepted = lastUsedOption.efforts.some(effort => effort.value === lastUsedModelChoice.effort)
+  const lastUsedOption = options.find(option => option.model === lastUsedModel?.model)
+  if (lastUsedModel != null && lastUsedOption != null) {
+    const isLastUsedEffortAccepted = lastUsedOption.efforts.some(effort => effort.value === lastUsedModel.effort)
 
     return {
-      model: lastUsedModelChoice.model,
-      effort: isLastUsedEffortAccepted ? lastUsedModelChoice.effort : null,
+      model: lastUsedOption.model,
+      effort: isLastUsedEffortAccepted && lastUsedModel.effort != null
+        ? lastUsedModel.effort
+        : lastUsedOption.defaultEffort,
     }
   }
 
-  if (availableModels.includes(DEFAULT_MODEL_CHOICE.model)) {
-    return DEFAULT_MODEL_CHOICE
-  }
-
-  const firstAvailableModel = availableModels[0]
-  if (firstAvailableModel == null) {
+  const startingOption = options.find(option => option.model === DEFAULT_MODEL) ?? options[0]
+  if (startingOption == null) {
     return null
   }
 
-  return {model: firstAvailableModel, effort: null}
+  return {model: startingOption.model, effort: startingOption.defaultEffort}
 }

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<bf3e5aa1692a4ac1434963f448dce95c>>
+ * @generated SignedSource<<bf385fb649aef4431074747c2235885e>>
  * @lightSyntaxTransform
  */
 
@@ -32,6 +32,7 @@ export type AiChatPageQuery$data = {
   } | null | undefined;
   readonly availableAiChatModels: ReadonlyArray<{
     readonly __typename: "ClaudeFable5_2Option";
+    readonly claudeFable5_2DefaultEffort: ClaudeFable5_2Effort;
     readonly claudeFable5_2Efforts: ReadonlyArray<{
       readonly label: string;
       readonly value: ClaudeFable5_2Effort;
@@ -40,6 +41,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "ClaudeHaiku5_5Option";
+    readonly claudeHaiku5_5DefaultEffort: ClaudeHaiku5_5Effort;
     readonly claudeHaiku5_5Efforts: ReadonlyArray<{
       readonly label: string;
       readonly value: ClaudeHaiku5_5Effort;
@@ -48,6 +50,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "ClaudeOpus5_6Option";
+    readonly claudeOpus5_6DefaultEffort: ClaudeOpus5_6Effort;
     readonly claudeOpus5_6Efforts: ReadonlyArray<{
       readonly label: string;
       readonly value: ClaudeOpus5_6Effort;
@@ -56,6 +59,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "ClaudeSonnet5_6Option";
+    readonly claudeSonnet5_6DefaultEffort: ClaudeSonnet5_6Effort;
     readonly claudeSonnet5_6Efforts: ReadonlyArray<{
       readonly label: string;
       readonly value: ClaudeSonnet5_6Effort;
@@ -64,6 +68,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "Gemini4CarbonOption";
+    readonly gemini4CarbonDefaultEffort: Gemini4CarbonThinkingLevel;
     readonly gemini4CarbonEfforts: ReadonlyArray<{
       readonly label: string;
       readonly value: Gemini4CarbonThinkingLevel;
@@ -72,6 +77,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "Gemini4NeonOption";
+    readonly gemini4NeonDefaultEffort: Gemini4NeonThinkingLevel;
     readonly gemini4NeonEfforts: ReadonlyArray<{
       readonly label: string;
       readonly value: Gemini4NeonThinkingLevel;
@@ -80,6 +86,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "GeminiHeliumOption";
+    readonly geminiHeliumDefaultEffort: GeminiHeliumThinkingLevel;
     readonly geminiHeliumEfforts: ReadonlyArray<{
       readonly label: string;
       readonly value: GeminiHeliumThinkingLevel;
@@ -88,6 +95,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "Gpt6_2SolOption";
+    readonly gpt6_2SolDefaultEffort: Gpt6_2SolReasoningEffort;
     readonly gpt6_2SolEfforts: ReadonlyArray<{
       readonly label: string;
       readonly value: Gpt6_2SolReasoningEffort;
@@ -96,6 +104,7 @@ export type AiChatPageQuery$data = {
     readonly model: AiChatModel;
   } | {
     readonly __typename: "Gpt6_3AstraOption";
+    readonly gpt6_3AstraDefaultEffort: Gpt6_3AstraReasoningEffort;
     readonly gpt6_3AstraEfforts: ReadonlyArray<{
       readonly label: string;
       readonly value: Gpt6_3AstraReasoningEffort;
@@ -184,6 +193,13 @@ v5 = {
           "plural": true,
           "selections": (v4/*:: as any*/),
           "storageKey": null
+        },
+        {
+          "alias": "claudeFable5_2DefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultEffort",
+          "storageKey": null
         }
       ],
       "type": "ClaudeFable5_2Option",
@@ -202,6 +218,13 @@ v5 = {
           "name": "efforts",
           "plural": true,
           "selections": (v4/*:: as any*/),
+          "storageKey": null
+        },
+        {
+          "alias": "claudeOpus5_6DefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultEffort",
           "storageKey": null
         }
       ],
@@ -222,6 +245,13 @@ v5 = {
           "plural": true,
           "selections": (v4/*:: as any*/),
           "storageKey": null
+        },
+        {
+          "alias": "claudeSonnet5_6DefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultEffort",
+          "storageKey": null
         }
       ],
       "type": "ClaudeSonnet5_6Option",
@@ -240,6 +270,13 @@ v5 = {
           "name": "efforts",
           "plural": true,
           "selections": (v4/*:: as any*/),
+          "storageKey": null
+        },
+        {
+          "alias": "claudeHaiku5_5DefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultEffort",
           "storageKey": null
         }
       ],
@@ -260,6 +297,13 @@ v5 = {
           "plural": true,
           "selections": (v4/*:: as any*/),
           "storageKey": null
+        },
+        {
+          "alias": "gpt6_2SolDefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultReasoningEffort",
+          "storageKey": null
         }
       ],
       "type": "Gpt6_2SolOption",
@@ -278,6 +322,13 @@ v5 = {
           "name": "reasoningEfforts",
           "plural": true,
           "selections": (v4/*:: as any*/),
+          "storageKey": null
+        },
+        {
+          "alias": "gpt6_3AstraDefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultReasoningEffort",
           "storageKey": null
         }
       ],
@@ -298,6 +349,13 @@ v5 = {
           "plural": true,
           "selections": (v4/*:: as any*/),
           "storageKey": null
+        },
+        {
+          "alias": "gemini4CarbonDefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultThinkingLevel",
+          "storageKey": null
         }
       ],
       "type": "Gemini4CarbonOption",
@@ -317,6 +375,13 @@ v5 = {
           "plural": true,
           "selections": (v4/*:: as any*/),
           "storageKey": null
+        },
+        {
+          "alias": "gemini4NeonDefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultThinkingLevel",
+          "storageKey": null
         }
       ],
       "type": "Gemini4NeonOption",
@@ -335,6 +400,13 @@ v5 = {
           "name": "thinkingLevels",
           "plural": true,
           "selections": (v4/*:: as any*/),
+          "storageKey": null
+        },
+        {
+          "alias": "geminiHeliumDefaultEffort",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultThinkingLevel",
           "storageKey": null
         }
       ],
@@ -811,16 +883,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "4d6e06243addb528a013212350f3fe4a",
+    "cacheID": "8e4927b4cd79aa3f4763058a73f0b92a",
     "id": null,
     "metadata": {},
     "name": "AiChatPageQuery",
     "operationKind": "query",
-    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel {\n      __typename\n      ...AiChatPage_lastUsedModel\n    }\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  thinkingSummary\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatPage_lastUsedModel on AiMessageModel {\n  __isAiMessageModel: __typename\n  __typename\n  ... on ClaudeFable5_2MessageModel {\n    claudeFable5_2Effort: effort\n  }\n  ... on ClaudeOpus5_6MessageModel {\n    claudeOpus5_6Effort: effort\n  }\n  ... on ClaudeSonnet5_6MessageModel {\n    claudeSonnet5_6Effort: effort\n  }\n  ... on ClaudeHaiku5_5MessageModel {\n    claudeHaiku5_5Effort: effort\n  }\n  ... on Gpt6_2SolMessageModel {\n    gpt6_2SolEffort: reasoningEffort\n  }\n  ... on Gpt6_3AstraMessageModel {\n    gpt6_3AstraEffort: reasoningEffort\n  }\n  ... on Gemini4CarbonMessageModel {\n    gemini4CarbonEffort: thinkingLevel\n  }\n  ... on Gemini4NeonMessageModel {\n    gemini4NeonEffort: thinkingLevel\n  }\n  ... on GeminiHeliumMessageModel {\n    geminiHeliumEffort: thinkingLevel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
+    "text": "query AiChatPageQuery(\n  $conversationId: ID!\n  $hasConversation: Boolean!\n) {\n  availableAiChatModels {\n    __typename\n    ... on ClaudeFable5_2Option {\n      model\n      label\n      claudeFable5_2Efforts: efforts {\n        value\n        label\n      }\n      claudeFable5_2DefaultEffort: defaultEffort\n    }\n    ... on ClaudeOpus5_6Option {\n      model\n      label\n      claudeOpus5_6Efforts: efforts {\n        value\n        label\n      }\n      claudeOpus5_6DefaultEffort: defaultEffort\n    }\n    ... on ClaudeSonnet5_6Option {\n      model\n      label\n      claudeSonnet5_6Efforts: efforts {\n        value\n        label\n      }\n      claudeSonnet5_6DefaultEffort: defaultEffort\n    }\n    ... on ClaudeHaiku5_5Option {\n      model\n      label\n      claudeHaiku5_5Efforts: efforts {\n        value\n        label\n      }\n      claudeHaiku5_5DefaultEffort: defaultEffort\n    }\n    ... on Gpt6_2SolOption {\n      model\n      label\n      gpt6_2SolEfforts: reasoningEfforts {\n        value\n        label\n      }\n      gpt6_2SolDefaultEffort: defaultReasoningEffort\n    }\n    ... on Gpt6_3AstraOption {\n      model\n      label\n      gpt6_3AstraEfforts: reasoningEfforts {\n        value\n        label\n      }\n      gpt6_3AstraDefaultEffort: defaultReasoningEffort\n    }\n    ... on Gemini4CarbonOption {\n      model\n      label\n      gemini4CarbonEfforts: thinkingLevels {\n        value\n        label\n      }\n      gemini4CarbonDefaultEffort: defaultThinkingLevel\n    }\n    ... on Gemini4NeonOption {\n      model\n      label\n      gemini4NeonEfforts: thinkingLevels {\n        value\n        label\n      }\n      gemini4NeonDefaultEffort: defaultThinkingLevel\n    }\n    ... on GeminiHeliumOption {\n      model\n      label\n      geminiHeliumEfforts: thinkingLevels {\n        value\n        label\n      }\n      geminiHeliumDefaultEffort: defaultThinkingLevel\n    }\n  }\n  aiConversation(id: $conversationId) @include(if: $hasConversation) {\n    id\n    lastUsedModel {\n      __typename\n      ...AiChatPage_lastUsedModel\n    }\n  }\n  ...AiChatMessageList_query_Q3aoS @include(if: $hasConversation)\n  ...AiChatSidebar_query\n}\n\nfragment AiChatMessageList_query_Q3aoS on Query {\n  aiConversation(id: $conversationId) {\n    id\n    messages(first: 50) {\n      edges {\n        node {\n          id\n          ...AiChatMessage_message\n          __typename\n        }\n        cursor\n      }\n      pageInfo {\n        endCursor\n        hasNextPage\n      }\n    }\n  }\n}\n\nfragment AiChatMessage_message on AiMessage {\n  role\n  content\n  thinkingSummary\n  model {\n    __typename\n    label\n    effortLabel\n  }\n}\n\nfragment AiChatPage_lastUsedModel on AiMessageModel {\n  __isAiMessageModel: __typename\n  __typename\n  ... on ClaudeFable5_2MessageModel {\n    claudeFable5_2Effort: effort\n  }\n  ... on ClaudeOpus5_6MessageModel {\n    claudeOpus5_6Effort: effort\n  }\n  ... on ClaudeSonnet5_6MessageModel {\n    claudeSonnet5_6Effort: effort\n  }\n  ... on ClaudeHaiku5_5MessageModel {\n    claudeHaiku5_5Effort: effort\n  }\n  ... on Gpt6_2SolMessageModel {\n    gpt6_2SolEffort: reasoningEffort\n  }\n  ... on Gpt6_3AstraMessageModel {\n    gpt6_3AstraEffort: reasoningEffort\n  }\n  ... on Gemini4CarbonMessageModel {\n    gemini4CarbonEffort: thinkingLevel\n  }\n  ... on Gemini4NeonMessageModel {\n    gemini4NeonEffort: thinkingLevel\n  }\n  ... on GeminiHeliumMessageModel {\n    geminiHeliumEffort: thinkingLevel\n  }\n}\n\nfragment AiChatSidebar_query on Query {\n  aiConversations(first: 20) {\n    edges {\n      node {\n        id\n        title\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "a9b54ea2345d2d4af0601ce6531ffa0e";
+(node as any).hash = "baa3df288cf7f0a4989991d7ab6b1962";
 
 export default node;
