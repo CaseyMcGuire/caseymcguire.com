@@ -1,8 +1,54 @@
-import type {AiChatModelInput} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
-import type {AiChatConversation_config$data, AiChatModel, AiChatProvider} from "__generated__/relay/AiChatConversation_config.graphql";
+import type {AiChatModelInput} from "__generated__/relay/useSendAiChatMessageSubscription.graphql";
+import type {AiChatModel, AiChatModels_config$data, AiChatModels_config$key, AiChatProvider} from "__generated__/relay/AiChatModels_config.graphql";
 import type {AiChatModels_option$key} from "__generated__/relay/AiChatModels_option.graphql";
-import type {AiChatPage_lastUsedModel$data} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
+import type {AiChatModels_lastUsedModel$key} from "__generated__/relay/AiChatModels_lastUsedModel.graphql";
 import {graphql, readInlineData} from "react-relay";
+
+const configFragment = graphql`
+  fragment AiChatModels_config on AiChatConfig @inline {
+    defaultModel
+    modelGroups {
+      provider
+      models {
+        model
+        ...AiChatModels_option
+      }
+    }
+  }
+`;
+
+const lastUsedModelFragment = graphql`
+  fragment AiChatModels_lastUsedModel on AiMessageModel @inline {
+    __typename
+    ... on ClaudeFable5_2MessageModel {
+      claudeFable5_2Effort: effort
+    }
+    ... on ClaudeOpus5_6MessageModel {
+      claudeOpus5_6Effort: effort
+    }
+    ... on ClaudeSonnet5_6MessageModel {
+      claudeSonnet5_6Effort: effort
+    }
+    ... on ClaudeHaiku5_5MessageModel {
+      claudeHaiku5_5Effort: effort
+    }
+    ... on Gpt6_2SolMessageModel {
+      gpt6_2SolEffort: reasoningEffort
+    }
+    ... on Gpt6_3AstraMessageModel {
+      gpt6_3AstraEffort: reasoningEffort
+    }
+    ... on Gemini4CarbonMessageModel {
+      gemini4CarbonEffort: thinkingLevel
+    }
+    ... on Gemini4NeonMessageModel {
+      gemini4NeonEffort: thinkingLevel
+    }
+    ... on GeminiHeliumMessageModel {
+      geminiHeliumEffort: thinkingLevel
+    }
+  }
+`;
 
 const optionFragment = graphql`
   fragment AiChatModels_option on AiChatModelOption @inline {
@@ -195,7 +241,9 @@ export function formatModelMarker(modelLabel: string, effortLabel: string | null
   return `${modelLabel} · ${effortLabel}`
 }
 
-export function toAiChatLastUsedModel(lastUsedModel: AiChatPage_lastUsedModel$data): AiChatLastUsedModel | null {
+export function toAiChatLastUsedModel(key: AiChatModels_lastUsedModel$key): AiChatLastUsedModel | null {
+  const lastUsedModel = readInlineData<AiChatModels_lastUsedModel$key>(lastUsedModelFragment, key)
+
   switch (lastUsedModel.__typename) {
     case 'ClaudeFable5_2MessageModel':
       return {model: 'CLAUDE_FABLE_5_2', effort: lastUsedModel.claudeFable5_2Effort ?? null}
@@ -221,9 +269,11 @@ export function toAiChatLastUsedModel(lastUsedModel: AiChatPage_lastUsedModel$da
 }
 
 export function resolveModelSelection(
-  config: AiChatConversation_config$data,
+  configKey: AiChatModels_config$key,
   choice: AiChatLastUsedModel | null,
 ): AiChatModelSelection | null {
+  const config = readInlineData<AiChatModels_config$key>(configFragment, configKey)
+
   const preferred = choice == null ? null : findModel(config, choice.model)
   if (preferred != null && choice != null) {
     const acceptedEffort = preferred.option.efforts.find(effort => effort.value === choice.effort)
@@ -240,7 +290,7 @@ export function resolveModelSelection(
   return {...fallback, effort: fallback.option.defaultEffort}
 }
 
-function findModel(config: AiChatConversation_config$data, model: AiChatModel) {
+function findModel(config: AiChatModels_config$data, model: AiChatModel) {
   for (const group of config.modelGroups) {
     const match = group.models.find(option => option.model === model)
     if (match != null) {

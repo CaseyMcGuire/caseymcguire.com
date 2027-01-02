@@ -1,12 +1,12 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import {useSpaNavigate} from "@spa-kit/react-router";
 import AiChatConversation from "apps/AiChat/components/AiChatConversation";
 import AiChatSidebar from "apps/AiChat/components/AiChatSidebar";
-import {graphql, readInlineData} from "react-relay";
+import {graphql} from "react-relay";
 import {useLazyLoadQuery} from "react-relay/hooks";
 import {AiChatPageQuery} from "__generated__/relay/AiChatPageQuery.graphql";
-import {AiChatPage_lastUsedModel$key} from "__generated__/relay/AiChatPage_lastUsedModel.graphql";
-import {toAiChatLastUsedModel} from "apps/AiChat/components/AiChatModels";
+import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
 const styles = stylex.create({
   container: {
@@ -28,7 +28,7 @@ const styles = stylex.create({
   }
 });
 
-// Placeholder ID used when no conversation is selected — the messages fragment
+// Placeholder ID used when no conversation is selected — the conversation
 // is skipped via @include in that case, so this value is never actually queried.
 const PLACEHOLDER_CONVERSATION_ID = "00000000-0000-0000-0000-000000000000"
 
@@ -38,49 +38,9 @@ const query = graphql`
       ...AiChatConversation_config
     }
     aiConversation(id: $conversationId) @include(if: $hasConversation) {
-      id
-      lastUsedModel {
-        ...AiChatPage_lastUsedModel
-      }
+      ...AiChatConversation_conversation
     }
     ...AiChatSidebar_query
-    ...AiChatMessageList_query
-      @arguments(conversationId: $conversationId)
-      @include(if: $hasConversation)
-      @alias(as: "messageList")
-  }
-`;
-
-const lastUsedModelFragment = graphql`
-  fragment AiChatPage_lastUsedModel on AiMessageModel @inline {
-    __typename
-    ... on ClaudeFable5_2MessageModel {
-      claudeFable5_2Effort: effort
-    }
-    ... on ClaudeOpus5_6MessageModel {
-      claudeOpus5_6Effort: effort
-    }
-    ... on ClaudeSonnet5_6MessageModel {
-      claudeSonnet5_6Effort: effort
-    }
-    ... on ClaudeHaiku5_5MessageModel {
-      claudeHaiku5_5Effort: effort
-    }
-    ... on Gpt6_2SolMessageModel {
-      gpt6_2SolEffort: reasoningEffort
-    }
-    ... on Gpt6_3AstraMessageModel {
-      gpt6_3AstraEffort: reasoningEffort
-    }
-    ... on Gemini4CarbonMessageModel {
-      gemini4CarbonEffort: thinkingLevel
-    }
-    ... on Gemini4NeonMessageModel {
-      gemini4NeonEffort: thinkingLevel
-    }
-    ... on GeminiHeliumMessageModel {
-      geminiHeliumEffort: thinkingLevel
-    }
   }
 `;
 
@@ -89,15 +49,12 @@ type Props = {
 }
 
 export default function AiChatPage(props: Props) {
+  const navigate = useSpaNavigate()
   const hasConversation = props.conversationId != null
   const data = useLazyLoadQuery<AiChatPageQuery>(query, {
     conversationId: props.conversationId ?? PLACEHOLDER_CONVERSATION_ID,
     hasConversation,
   });
-  const lastUsedModel = readInlineData<AiChatPage_lastUsedModel$key>(
-    lastUsedModelFragment,
-    data.aiConversation?.lastUsedModel ?? null,
-  )
 
   return (
     <div sx={styles.container}>
@@ -107,10 +64,9 @@ export default function AiChatPage(props: Props) {
       <div sx={styles.content}>
         <AiChatConversation
           key={props.conversationId ?? 'new'}
-          conversationId={props.conversationId}
-          query={data.messageList ?? null}
+          conversation={data.aiConversation ?? null}
           config={data.aiChatConfig}
-          lastUsedModel={lastUsedModel == null ? null : toAiChatLastUsedModel(lastUsedModel)}
+          onNewConversationSaved={conversationId => navigate(AIChatRoutes.ViewChat({conversationId}))}
         />
       </div>
     </div>

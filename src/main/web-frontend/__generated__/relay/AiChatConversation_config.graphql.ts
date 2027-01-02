@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b1498b07f93b96588a12ac165a665d67>>
+ * @generated SignedSource<<fd77a56e77804be6909eab7b0bedfc2c>>
  * @lightSyntaxTransform
  */
 
@@ -8,19 +8,9 @@
 // @ts-nocheck
 
 import { ReaderFragment } from 'relay-runtime';
-export type AiChatModel = "CLAUDE_FABLE_5_2" | "CLAUDE_HAIKU_5_5" | "CLAUDE_OPUS_5_6" | "CLAUDE_SONNET_5_6" | "GEMINI_4_CARBON" | "GEMINI_4_NEON" | "GEMINI_HELIUM" | "GPT_6_2_SOL" | "GPT_6_3_ASTRA" | "%future added value";
-export type AiChatProvider = "CHATGPT" | "CLAUDE" | "GEMINI" | "%future added value";
 import { FragmentRefs } from "relay-runtime";
 export type AiChatConversation_config$data = {
-  readonly defaultModel: AiChatModel | null | undefined;
-  readonly modelGroups: ReadonlyArray<{
-    readonly models: ReadonlyArray<{
-      readonly model: AiChatModel;
-      readonly " $fragmentSpreads": FragmentRefs<"AiChatModels_option">;
-    }>;
-    readonly provider: AiChatProvider;
-  }>;
-  readonly " $fragmentSpreads": FragmentRefs<"AiChatModelPicker_config">;
+  readonly " $fragmentSpreads": FragmentRefs<"AiChatModelPicker_config" | "AiChatModels_config">;
   readonly " $fragmentType": "AiChatConversation_config";
 };
 export type AiChatConversation_config$key = {
@@ -60,290 +50,298 @@ return {
   "name": "AiChatConversation_config",
   "selections": [
     {
-      "alias": null,
-      "args": null,
-      "kind": "ScalarField",
-      "name": "defaultModel",
-      "storageKey": null
-    },
-    {
-      "alias": null,
-      "args": null,
-      "concreteType": "AiChatModelGroup",
-      "kind": "LinkedField",
-      "name": "modelGroups",
-      "plural": true,
+      "kind": "InlineDataFragmentSpread",
+      "name": "AiChatModels_config",
       "selections": [
         {
           "alias": null,
           "args": null,
           "kind": "ScalarField",
-          "name": "provider",
+          "name": "defaultModel",
           "storageKey": null
         },
         {
           "alias": null,
           "args": null,
-          "concreteType": null,
+          "concreteType": "AiChatModelGroup",
           "kind": "LinkedField",
-          "name": "models",
+          "name": "modelGroups",
           "plural": true,
           "selections": [
-            (v0/*:: as any*/),
             {
-              "kind": "InlineDataFragmentSpread",
-              "name": "AiChatModels_option",
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "provider",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "concreteType": null,
+              "kind": "LinkedField",
+              "name": "models",
+              "plural": true,
               "selections": [
+                (v0/*:: as any*/),
                 {
-                  "alias": null,
+                  "kind": "InlineDataFragmentSpread",
+                  "name": "AiChatModels_option",
+                  "selections": [
+                    {
+                      "alias": null,
+                      "args": null,
+                      "kind": "ScalarField",
+                      "name": "__typename",
+                      "storageKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "claudeFable5_2Efforts",
+                          "args": null,
+                          "concreteType": "ClaudeFable5_2EffortOption",
+                          "kind": "LinkedField",
+                          "name": "efforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "claudeFable5_2DefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "ClaudeFable5_2Option",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "claudeOpus5_6Efforts",
+                          "args": null,
+                          "concreteType": "ClaudeOpus5_6EffortOption",
+                          "kind": "LinkedField",
+                          "name": "efforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "claudeOpus5_6DefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "ClaudeOpus5_6Option",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "claudeSonnet5_6Efforts",
+                          "args": null,
+                          "concreteType": "ClaudeSonnet5_6EffortOption",
+                          "kind": "LinkedField",
+                          "name": "efforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "claudeSonnet5_6DefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "ClaudeSonnet5_6Option",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "claudeHaiku5_5Efforts",
+                          "args": null,
+                          "concreteType": "ClaudeHaiku5_5EffortOption",
+                          "kind": "LinkedField",
+                          "name": "efforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "claudeHaiku5_5DefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "ClaudeHaiku5_5Option",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "gpt6_2SolEfforts",
+                          "args": null,
+                          "concreteType": "Gpt6_2SolReasoningEffortOption",
+                          "kind": "LinkedField",
+                          "name": "reasoningEfforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "gpt6_2SolDefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultReasoningEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "Gpt6_2SolOption",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "gpt6_3AstraEfforts",
+                          "args": null,
+                          "concreteType": "Gpt6_3AstraReasoningEffortOption",
+                          "kind": "LinkedField",
+                          "name": "reasoningEfforts",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "gpt6_3AstraDefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultReasoningEffort",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "Gpt6_3AstraOption",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "gemini4CarbonEfforts",
+                          "args": null,
+                          "concreteType": "Gemini4CarbonThinkingLevelOption",
+                          "kind": "LinkedField",
+                          "name": "thinkingLevels",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "gemini4CarbonDefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultThinkingLevel",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "Gemini4CarbonOption",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "gemini4NeonEfforts",
+                          "args": null,
+                          "concreteType": "Gemini4NeonThinkingLevelOption",
+                          "kind": "LinkedField",
+                          "name": "thinkingLevels",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "gemini4NeonDefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultThinkingLevel",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "Gemini4NeonOption",
+                      "abstractKey": null
+                    },
+                    {
+                      "kind": "InlineFragment",
+                      "selections": [
+                        (v0/*:: as any*/),
+                        (v1/*:: as any*/),
+                        {
+                          "alias": "geminiHeliumEfforts",
+                          "args": null,
+                          "concreteType": "GeminiHeliumThinkingLevelOption",
+                          "kind": "LinkedField",
+                          "name": "thinkingLevels",
+                          "plural": true,
+                          "selections": (v2/*:: as any*/),
+                          "storageKey": null
+                        },
+                        {
+                          "alias": "geminiHeliumDefaultEffort",
+                          "args": null,
+                          "kind": "ScalarField",
+                          "name": "defaultThinkingLevel",
+                          "storageKey": null
+                        }
+                      ],
+                      "type": "GeminiHeliumOption",
+                      "abstractKey": null
+                    }
+                  ],
                   "args": null,
-                  "kind": "ScalarField",
-                  "name": "__typename",
-                  "storageKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "claudeFable5_2Efforts",
-                      "args": null,
-                      "concreteType": "ClaudeFable5_2EffortOption",
-                      "kind": "LinkedField",
-                      "name": "efforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "claudeFable5_2DefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "ClaudeFable5_2Option",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "claudeOpus5_6Efforts",
-                      "args": null,
-                      "concreteType": "ClaudeOpus5_6EffortOption",
-                      "kind": "LinkedField",
-                      "name": "efforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "claudeOpus5_6DefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "ClaudeOpus5_6Option",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "claudeSonnet5_6Efforts",
-                      "args": null,
-                      "concreteType": "ClaudeSonnet5_6EffortOption",
-                      "kind": "LinkedField",
-                      "name": "efforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "claudeSonnet5_6DefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "ClaudeSonnet5_6Option",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "claudeHaiku5_5Efforts",
-                      "args": null,
-                      "concreteType": "ClaudeHaiku5_5EffortOption",
-                      "kind": "LinkedField",
-                      "name": "efforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "claudeHaiku5_5DefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "ClaudeHaiku5_5Option",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "gpt6_2SolEfforts",
-                      "args": null,
-                      "concreteType": "Gpt6_2SolReasoningEffortOption",
-                      "kind": "LinkedField",
-                      "name": "reasoningEfforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "gpt6_2SolDefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultReasoningEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "Gpt6_2SolOption",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "gpt6_3AstraEfforts",
-                      "args": null,
-                      "concreteType": "Gpt6_3AstraReasoningEffortOption",
-                      "kind": "LinkedField",
-                      "name": "reasoningEfforts",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "gpt6_3AstraDefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultReasoningEffort",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "Gpt6_3AstraOption",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "gemini4CarbonEfforts",
-                      "args": null,
-                      "concreteType": "Gemini4CarbonThinkingLevelOption",
-                      "kind": "LinkedField",
-                      "name": "thinkingLevels",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "gemini4CarbonDefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultThinkingLevel",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "Gemini4CarbonOption",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "gemini4NeonEfforts",
-                      "args": null,
-                      "concreteType": "Gemini4NeonThinkingLevelOption",
-                      "kind": "LinkedField",
-                      "name": "thinkingLevels",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "gemini4NeonDefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultThinkingLevel",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "Gemini4NeonOption",
-                  "abstractKey": null
-                },
-                {
-                  "kind": "InlineFragment",
-                  "selections": [
-                    (v0/*:: as any*/),
-                    (v1/*:: as any*/),
-                    {
-                      "alias": "geminiHeliumEfforts",
-                      "args": null,
-                      "concreteType": "GeminiHeliumThinkingLevelOption",
-                      "kind": "LinkedField",
-                      "name": "thinkingLevels",
-                      "plural": true,
-                      "selections": (v2/*:: as any*/),
-                      "storageKey": null
-                    },
-                    {
-                      "alias": "geminiHeliumDefaultEffort",
-                      "args": null,
-                      "kind": "ScalarField",
-                      "name": "defaultThinkingLevel",
-                      "storageKey": null
-                    }
-                  ],
-                  "type": "GeminiHeliumOption",
-                  "abstractKey": null
+                  "argumentDefinitions": []
                 }
               ],
-              "args": null,
-              "argumentDefinitions": []
+              "storageKey": null
             }
           ],
           "storageKey": null
         }
       ],
-      "storageKey": null
+      "args": null,
+      "argumentDefinitions": []
     },
     {
       "args": null,
@@ -356,6 +354,6 @@ return {
 };
 })();
 
-(node as any).hash = "beda487dc66309c609c9b345541a3dcb";
+(node as any).hash = "9a040f8fb2966ca167143fb528e72829";
 
 export default node;

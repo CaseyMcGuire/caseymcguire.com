@@ -1,24 +1,19 @@
-import {useSpaNavigate} from "@spa-kit/react-router";
 import * as stylex from "@stylexjs/stylex";
 import AiChatInput from "apps/AiChat/components/AiChatInput";
-import AiChatMessageList, {AI_CHAT_MESSAGES_CONNECTION_KEY} from "apps/AiChat/components/AiChatMessageList";
-import AiChatMessageBubble from "apps/AiChat/components/AiChatMessageBubble";
+import AiChatMessageList from "apps/AiChat/components/AiChatMessageList";
+import AiChatStreamingReply from "apps/AiChat/components/AiChatStreamingReply";
 import AiChatErrorBanner from "apps/AiChat/components/AiChatErrorBanner";
-import AiChatThinkingIndicator from "apps/AiChat/components/AiChatThinkingIndicator";
-import AiChatThinkingSummary from "apps/AiChat/components/AiChatThinkingSummary";
-import {AiChatMessageList_query$key} from "__generated__/relay/AiChatMessageList_query.graphql";
+import type {AiChatConversation_conversation$key} from "__generated__/relay/AiChatConversation_conversation.graphql";
 import type {AiChatConversation_config$key} from "__generated__/relay/AiChatConversation_config.graphql";
-import {ConnectionHandler, graphql, requestSubscription, useFragment, useRelayEnvironment} from "react-relay";
-import {AiChatConversationSendMessageSubscription} from "__generated__/relay/AiChatConversationSendMessageSubscription.graphql";
+import {graphql, useFragment} from "react-relay";
+import {useSendAiChatMessage} from "apps/AiChat/components/useSendAiChatMessage";
 import {useState, useLayoutEffect, useRef} from "react";
 import {
-  type AiChatLastUsedModel,
   type AiChatModelChoice,
   formatModelSelection,
   resolveModelSelection,
+  toAiChatLastUsedModel,
 } from "apps/AiChat/components/AiChatModels";
-
-import {AIChatRoutes} from "__generated__/routes/AIChatRoutes";
 
 const styles = stylex.create({
   container: {
@@ -59,44 +54,48 @@ const styles = stylex.create({
   },
 })
 
-type StreamingState = {
-  userText: string,
-  thinkingSummary: string,
-  assistantText: string,
-}
-
 type Props = {
-  conversationId?: string,
-  query: AiChatMessageList_query$key | null,
+  conversation: AiChatConversation_conversation$key | null,
   config: AiChatConversation_config$key,
-  lastUsedModel: AiChatLastUsedModel | null,
+  documentIds?: string[],
+  emptyPrompt?: string,
+  onNewConversationSaved: (conversationId: string) => void,
 }
 
 export default function AiChatConversation(props: Props) {
   const config = useFragment(
     graphql`
       fragment AiChatConversation_config on AiChatConfig {
-        defaultModel
-        modelGroups {
-          provider
-          models {
-            model
-            ...AiChatModels_option
-          }
-        }
+        ...AiChatModels_config
         ...AiChatModelPicker_config
       }
     `,
     props.config,
   )
-  const environment = useRelayEnvironment()
-  const navigate = useSpaNavigate()
-  const [isInFlight, setIsInFlight] = useState(false)
-  const [streaming, setStreaming] = useState<StreamingState | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const conversation = useFragment(
+    graphql`
+      fragment AiChatConversation_conversation on AiConversation {
+        id
+        lastUsedModel {
+          ...AiChatModels_lastUsedModel
+        }
+        ...AiChatMessageList_conversation
+      }
+    `,
+    props.conversation,
+  )
+
   const [modelChoice, setModelChoice] = useState<AiChatModelChoice | null>(null)
-  const modelSelection = resolveModelSelection(config, modelChoice ?? props.lastUsedModel)
+  const lastUsedModel = conversation?.lastUsedModel == null ? null : toAiChatLastUsedModel(conversation.lastUsedModel)
+  const modelSelection = resolveModelSelection(config, modelChoice ?? lastUsedModel)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
+
+  const {isInFlight, streaming, errorMessage, sendMessage} = useSendAiChatMessage({
+    conversationId: conversation?.id,
+    documentIds: props.documentIds,
+    modelSelection,
+    onNewConversationSaved: props.onNewConversationSaved,
+  })
 
   useLayoutEffect(() => {
     const messagesContainer = messagesContainerRef.current
@@ -107,155 +106,22 @@ export default function AiChatConversation(props: Props) {
     messagesContainer.scrollTop = messagesContainer.scrollHeight
   }, [])
 
-  const handleSubmit = (text: string) => {
-    if (isInFlight || modelSelection == null) {
-      return
-    }
-    setErrorMessage(null)
-    setIsInFlight(true)
-    setStreaming({userText: text, thinkingSummary: '', assistantText: ''})
-
-    const connections = props.conversationId
-      ? [ConnectionHandler.getConnectionID(props.conversationId, AI_CHAT_MESSAGES_CONNECTION_KEY)]
-      : []
-
-    // Captured across events. Set on Started, used on Complete to navigate for new conversations.
-    let newConversationId: string | null = null
-
-    requestSubscription<AiChatConversationSendMessageSubscription>(environment, {
-      subscription: graphql`
-        subscription AiChatConversationSendMessageSubscription(
-          $conversationId: ID,
-          $message: String!,
-          $model: AiChatModelInput!,
-          $connections: [ID!]!,
-        ) {
-          sendMessage(conversationId: $conversationId, message: $message, model: $model) {
-            __typename
-            ... on AiMessageStartedEvent {
-              conversationId
-            }
-            ... on AiMessageThinkingChunkEvent {
-              delta
-            }
-            ... on AiMessageChunkEvent {
-              delta
-            }
-            ... on AiMessageCompleteEvent {
-              conversationId
-              conversation {
-                id
-                lastUsedModel {
-                  ...AiChatPage_lastUsedModel
-                }
-              }
-              userMessageEdge @appendEdge(connections: $connections) {
-                cursor
-                node {
-                  id
-                  ...AiChatMessage_message
-                }
-              }
-              assistantMessageEdge @appendEdge(connections: $connections) {
-                cursor
-                node {
-                  id
-                  ...AiChatMessage_message
-                }
-              }
-            }
-            ... on AiMessageErrorEvent {
-              errorCode
-              userFacingErrorMessage
-            }
-          }
-        }
-      `,
-      variables: {
-        conversationId: props.conversationId ?? null,
-        message: text,
-        model: modelSelection.option.buildInput(modelSelection.effort),
-        connections,
-      },
-      onNext: (response) => {
-        const event = response?.sendMessage
-        if (!event) {
-          return
-        }
-        switch (event.__typename) {
-          case "AiMessageStartedEvent":
-            newConversationId = event.conversationId
-            break
-          case "AiMessageThinkingChunkEvent":
-            setStreaming(prev =>
-              prev ? {...prev, thinkingSummary: prev.thinkingSummary + event.delta} : null
-            )
-            break
-          case "AiMessageChunkEvent":
-            setStreaming(prev =>
-              prev ? {...prev, assistantText: prev.assistantText + event.delta} : null
-            )
-            break
-          case "AiMessageCompleteEvent":
-            setStreaming(null)
-            setIsInFlight(false)
-            // New-conversation path: subscription was started with no connection to append into,
-            // so the @appendEdge above is a no-op. Navigate so the page re-queries and pulls in
-            // both persisted messages.
-            if (!props.conversationId && newConversationId) {
-              navigate(AIChatRoutes.ViewChat({ conversationId: newConversationId }))
-            }
-            break
-          case "AiMessageErrorEvent":
-            setStreaming(null)
-            setIsInFlight(false)
-            setErrorMessage(event.userFacingErrorMessage)
-            break
-        }
-      },
-      onError: (error) => {
-        setStreaming(null)
-        setIsInFlight(false)
-        setErrorMessage("Something went wrong. Please try again.")
-        console.error(error)
-      },
-    })
-  }
-
   const shouldShowEmptyChatPrompt =
-    props.conversationId == null && streaming == null && errorMessage == null && modelSelection != null
+    conversation == null && streaming == null && errorMessage == null && modelSelection != null
 
   return (
     <div sx={styles.container}>
       <div ref={messagesContainerRef} sx={styles.messagesContainer}>
         {shouldShowEmptyChatPrompt && (
-          <h1 sx={styles.emptyPrompt}>What's on your mind?</h1>
+          <h1 sx={styles.emptyPrompt}>{props.emptyPrompt ?? "What's on your mind?"}</h1>
         )}
         <div sx={styles.messages}>
-          {
-            props.conversationId && props.query && <AiChatMessageList query={props.query} />
-          }
+          {conversation != null && <AiChatMessageList conversation={conversation} />}
           {streaming && (
-            <>
-              <AiChatMessageBubble role="USER" content={streaming.userText} />
-              {streaming.assistantText === ''
-                ? (
-                  <>
-                    {streaming.thinkingSummary !== '' && (
-                      <AiChatThinkingSummary summary={streaming.thinkingSummary} isInProgress={true} />
-                    )}
-                    <AiChatThinkingIndicator />
-                  </>
-                )
-                : (
-                  <AiChatMessageBubble
-                    role="ASSISTANT"
-                    content={streaming.assistantText}
-                    thinkingSummary={streaming.thinkingSummary}
-                    modelMarker={modelSelection == null ? null : formatModelSelection(modelSelection)}
-                  />
-                )}
-            </>
+            <AiChatStreamingReply
+              streaming={streaming}
+              modelMarker={modelSelection == null ? null : formatModelSelection(modelSelection)}
+            />
           )}
           {errorMessage && <AiChatErrorBanner message={errorMessage} />}
         </div>
@@ -265,7 +131,7 @@ export default function AiChatConversation(props: Props) {
           <AiChatErrorBanner message="No AI chat model is available." />
         ) : (
           <AiChatInput
-            onSubmit={handleSubmit}
+            onSubmit={sendMessage}
             config={config}
             modelSelection={modelSelection}
             onChangeModelChoice={setModelChoice}
