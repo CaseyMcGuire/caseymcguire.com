@@ -48,6 +48,7 @@
     "react-hook-form": "^7.94.0",
     "react-pdf": "^11.1.0",
     "react-relay": "^21.0.1",
+    "react-resizable-panels": "^4.28.3",
     "react-router": "8.5.3",
     "relay-runtime": "^21.0.1",
     "usehooks-ts": "^3.1.1",

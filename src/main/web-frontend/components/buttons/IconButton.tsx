@@ -25,12 +25,20 @@ const styles = stylex.create({
       ':disabled': 0.4,
     },
   },
+  active: {
+    backgroundColor: {
+      default: '#DBEAFE',
+      ':hover': '#BFDBFE',
+    },
+    color: '#2563EB',
+  },
 });
 
 type Props = {
   icon: LucideIcon,
   label: string,
   isDisabled?: boolean,
+  isActive?: boolean,
   onClick: () => void,
 }
 
@@ -42,7 +50,8 @@ export default function IconButton(props: Props) {
       type="button"
       title={props.label}
       aria-label={props.label}
-      sx={styles.button}
+      aria-pressed={props.isActive}
+      sx={[styles.button, props.isActive && styles.active]}
       disabled={props.isDisabled}
       onClick={props.onClick}
     >

@@ -20,6 +20,10 @@ const styles = stylex.create({
     position: 'absolute',
     left: 12,
   },
+  endActions: {
+    position: 'absolute',
+    right: 12,
+  },
   group: {
     display: 'flex',
     alignItems: 'center',
@@ -42,6 +46,7 @@ type Props = {
   onJumpToPage: (pageNumber: number) => void,
   onZoomIn: () => void,
   onZoomOut: () => void,
+  endActions?: React.ReactNode,
 }
 
 export default function PdfToolbar(props: Props) {
@@ -85,6 +90,8 @@ export default function PdfToolbar(props: Props) {
 
         <IconButton icon={ZoomIn} label="Zoom in" isDisabled={!props.canZoomIn} onClick={props.onZoomIn} />
       </div>
+
+      {props.endActions != null && <div sx={styles.endActions}>{props.endActions}</div>}
     </div>
   )
 }

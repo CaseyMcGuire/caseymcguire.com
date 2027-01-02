@@ -53,6 +53,7 @@ const styles = stylex.create({
 type Props = {
   url: string,
   tableOfContents: TableOfContentsEntry[],
+  toolbarEndActions?: React.ReactNode,
 }
 
 export default function PdfViewer(props: Props) {
@@ -76,6 +77,7 @@ export default function PdfViewer(props: Props) {
           onJumpToPage={viewer.scrollToPage}
           onZoomIn={viewer.zoomIn}
           onZoomOut={viewer.zoomOut}
+          endActions={props.toolbarEndActions}
         />
       )}
 
