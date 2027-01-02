@@ -10,9 +10,10 @@ fun AiChatService.sendMessageAndAwaitReply(
   conversationId: String?,
   message: String,
   modelChoice: AiChatModelChoice,
+  documentAssetIds: List<Long> = emptyList(),
 ): ChatStreamEvent.Complete {
   val events = runBlocking {
-    sendMessageStream(conversationId, message, modelChoice, documentAssetIds = emptyList()).toList()
+    sendMessageStream(conversationId, message, modelChoice, documentAssetIds).toList()
   }
 
   return events.last() as ChatStreamEvent.Complete

@@ -20,6 +20,7 @@ import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.aichat.AiChatClients
+import com.caseymcguiredotcom.services.aichat.AiChatInstructions
 import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.caseymcguiredotcom.services.aichat.AiChatTools
 import com.caseymcguiredotcom.services.library.DocumentService
@@ -43,6 +44,7 @@ class AiChatDocumentsIntegrationTest @Autowired constructor(
   private val testUsers: TestUsers,
   private val testChats: TestChats,
   private val testAssets: TestAssets,
+  private val aiChatInstructions: AiChatInstructions,
 ) : AbstractIntegrationTest() {
 
   private val chatDataFetcher = ChatDataFetcher(
@@ -52,6 +54,7 @@ class AiChatDocumentsIntegrationTest @Autowired constructor(
       entClient,
       sessionService,
       documentService,
+      aiChatInstructions,
     ),
     cursorService,
     globalIdCodec,

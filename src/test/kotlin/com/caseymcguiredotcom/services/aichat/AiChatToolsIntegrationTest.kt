@@ -12,9 +12,9 @@ import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.services.library.DocumentService
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
-import com.caseymcguiredotcom.services.library.DocumentService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.ai.model.tool.ToolCallingChatOptions
@@ -30,6 +30,7 @@ class AiChatToolsIntegrationTest @Autowired constructor(
   private val testAssets: TestAssets,
   private val testChats: TestChats,
   private val documentService: DocumentService,
+  private val aiChatInstructions: AiChatInstructions,
 ) : AbstractIntegrationTest() {
 
   private val sonnet = AiChatModelChoice(AiChatModel.CLAUDE_SONNET_5_6, effort = null)
@@ -112,6 +113,7 @@ class AiChatToolsIntegrationTest @Autowired constructor(
       entClient,
       sessionService,
       documentService,
+      aiChatInstructions,
     )
   }
 }

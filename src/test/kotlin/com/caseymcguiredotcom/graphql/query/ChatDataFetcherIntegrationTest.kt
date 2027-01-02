@@ -43,16 +43,17 @@ import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.AiChatModel
 import com.caseymcguiredotcom.ent.schema.AiChatProvider
 import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.lib.exceptions.InvalidCursorException
 import com.caseymcguiredotcom.services.CursorService
 import com.caseymcguiredotcom.services.SessionService
 import com.caseymcguiredotcom.services.aichat.AiChatClients
+import com.caseymcguiredotcom.services.aichat.AiChatInstructions
 import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.caseymcguiredotcom.services.aichat.AiChatTools
+import com.caseymcguiredotcom.services.library.DocumentService
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
-import com.caseymcguiredotcom.graphql.GlobalIdCodec
-import com.caseymcguiredotcom.services.library.DocumentService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -74,11 +75,12 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val jdbcTemplate: JdbcTemplate,
   private val documentService: DocumentService,
   private val globalIdCodec: GlobalIdCodec,
+  private val aiChatInstructions: AiChatInstructions,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel()
   private val chatDataFetcher = ChatDataFetcher(
-    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), aiChatTools, entClient, sessionService, documentService),
+    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), aiChatTools, entClient, sessionService, documentService, aiChatInstructions),
     cursorService,
     globalIdCodec,
   )
@@ -363,7 +365,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     testUsers.logInAsAdmin()
     val thinkingModel = FakeChatModel(thinkingChunks = listOf("Weighing", " it up"))
     val fetcher = ChatDataFetcher(
-      AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to thinkingModel)), aiChatTools, entClient, sessionService, documentService),
+      AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to thinkingModel)), aiChatTools, entClient, sessionService, documentService, aiChatInstructions),
       cursorService,
       globalIdCodec,
     )

@@ -2,6 +2,7 @@ package com.caseymcguiredotcom.services.aichat
 
 import com.caseymcguiredotcom.AbstractIntegrationTest
 import com.caseymcguiredotcom.FakeChatModel
+import com.caseymcguiredotcom.TestAssets
 import com.caseymcguiredotcom.TestChats
 import com.caseymcguiredotcom.TestUsers
 import com.caseymcguiredotcom.ent.AiChat
@@ -9,12 +10,14 @@ import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.AiChatModel
 import com.caseymcguiredotcom.ent.schema.AiChatProvider
+import com.caseymcguiredotcom.ent.schema.AssetStatus
 import com.caseymcguiredotcom.ent.schema.Role
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
 import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.SessionService
-import entkt.runtime.result.EntMutationPrivacyDeniedException
 import com.caseymcguiredotcom.services.library.DocumentService
+import entkt.runtime.result.EntMutationPrivacyDeniedException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import kotlinx.coroutines.flow.toList
@@ -23,12 +26,14 @@ import org.junit.jupiter.api.Test
 import com.anthropic.models.messages.ThinkingConfigAdaptive
 import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.messages.MessageType
+import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.Instant
 import java.util.UUID
+import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 
 class AiChatServiceIntegrationTest @Autowired constructor(
   private val sessionService: SessionService,
@@ -37,6 +42,9 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   private val testUsers: TestUsers,
   private val testChats: TestChats,
   private val documentService: DocumentService,
+  private val aiChatInstructions: AiChatInstructions,
+  private val testAssets: TestAssets,
+  private val globalIdCodec: GlobalIdCodec,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel(defaultOptions = AnthropicChatOptions.builder().build())
@@ -52,12 +60,13 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     entClient,
     sessionService,
     documentService,
+    aiChatInstructions,
   )
 
   private val sonnet = AiChatModelChoice(AiChatModel.CLAUDE_SONNET_5_6, effort = null)
 
   private fun buildChatService(provider: AiChatProvider, chatModel: FakeChatModel): AiChatService {
-    return AiChatService(AiChatClients(mapOf(provider to chatModel)), aiChatTools, entClient, sessionService, documentService)
+    return AiChatService(AiChatClients(mapOf(provider to chatModel)), aiChatTools, entClient, sessionService, documentService, aiChatInstructions)
   }
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
@@ -89,6 +98,55 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     assertThat(firstInstruction.text).contains("library", "name the document and the page")
     val chat = testChats.findChat(result.conversationId)!!
     assertThat(testChats.fetchMessages(chat).map { it.role }).containsExactly(AiChatMessageRole.USER, AiChatMessageRole.ASSISTANT)
+  }
+
+  @Test
+  fun `tells the model which documents a chat answers from, with the ids the library tools take`() {
+    val admin = testUsers.logInAsAdmin()
+    val firstBook = testAssets.createAssetWithStatus(admin, AssetStatus.INGESTED)
+    val secondBook = testAssets.createAssetWithStatus(admin, AssetStatus.INGESTED)
+
+    aiChatService.sendMessageAndAwaitReply(
+      conversationId = null,
+      message = "Hello",
+      modelChoice = sonnet,
+      documentAssetIds = listOf(firstBook.id, secondBook.id),
+    )
+
+    assertThat(readInstructions(chatModel.prompts.single())).contains(
+      "- \"${testAssets.fetchDisplayNameOf(firstBook)}\" (assetId: ${globalIdCodec.encode(GqlAsset::class, firstBook.id)})",
+      "- \"${testAssets.fetchDisplayNameOf(secondBook)}\" (assetId: ${globalIdCodec.encode(GqlAsset::class, secondBook.id)})",
+      "Answer from these documents",
+    )
+  }
+
+  @Test
+  fun `keeps telling the model about a chat's documents on later messages`() {
+    val admin = testUsers.logInAsAdmin()
+    val book = testAssets.createAssetWithStatus(admin, AssetStatus.INGESTED)
+    val started = aiChatService.sendMessageAndAwaitReply(
+      conversationId = null,
+      message = "Hello",
+      modelChoice = sonnet,
+      documentAssetIds = listOf(book.id),
+    )
+
+    aiChatService.sendMessageAndAwaitReply(started.conversationId.toString(), message = "And then?", sonnet)
+
+    assertThat(readInstructions(chatModel.prompts.last())).contains(globalIdCodec.encode(GqlAsset::class, book.id))
+  }
+
+  @Test
+  fun `does not mention documents to the model in a chat that has none`() {
+    testUsers.logInAsAdmin()
+
+    aiChatService.sendMessageAndAwaitReply(conversationId = null, message = "Hello", sonnet)
+
+    assertThat(readInstructions(chatModel.prompts.single())).doesNotContain("assetId:", "Answer from these documents")
+  }
+
+  private fun readInstructions(prompt: Prompt): String {
+    return prompt.instructions.first { it.messageType == MessageType.SYSTEM }.text!!
   }
 
   @Test
