@@ -66,8 +66,8 @@ class DocumentService(
     return entClient.assets
       .query {
         where(Asset.userId eq userId)
-        // Only assets that are documents: those with a metadata row. The block is empty because any row counts.
-        where(Asset.metadata.has {})
+        // Only assets that are documents: those with a metadata row.
+        where(Asset.metadata.exists())
         if (afterAssetId != null) {
           where(Asset.id lt afterAssetId)
         }
@@ -82,8 +82,8 @@ class DocumentService(
   fun fetchDocumentsOfAllUsers(afterAssetId: Long?, limit: Int): List<Asset> {
     return entClient.assets
       .query {
-        // Only assets that are documents: those with a metadata row. The block is empty because any row counts.
-        where(Asset.metadata.has {})
+        // Only assets that are documents: those with a metadata row.
+        where(Asset.metadata.exists())
         if (afterAssetId != null) {
           where(Asset.id lt afterAssetId)
         }
@@ -99,8 +99,8 @@ class DocumentService(
     return entClient.assets
       .query {
         where(Asset.id eq assetId)
-        // Only assets that are documents: those with a metadata row. The block is empty because any row counts.
-        where(Asset.metadata.has {})
+        // Only assets that are documents: those with a metadata row.
+        where(Asset.metadata.exists())
         loadMetadata()
       }
       .firstOrNull(sessionService.getViewerContext())
