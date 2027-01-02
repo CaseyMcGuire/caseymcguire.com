@@ -29,5 +29,9 @@ class AiChat : EntSchema(
     .defaultNow()
     .comment("When the chat last received a message. Chats are listed by it, newest first.")
 
+  val documents by manyToMany<Asset>()
+    .throughLink<AiChatDocument>(AiChatDocument::chat, AiChatDocument::asset)
+    .comment("The documents the chat answers from.")
+
   val byUserAndUpdatedAt = index("ai_chat_user_id_updated_at_idx", user.fk, updatedAt)
 }

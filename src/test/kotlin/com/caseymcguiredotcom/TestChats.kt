@@ -2,6 +2,7 @@ package com.caseymcguiredotcom
 
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.AiChatMessage
+import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.User
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
@@ -31,6 +32,19 @@ class TestChats(
         this.updatedAt = updatedAt
       }
       .saveAndLoad(setupContext)
+      .getOrThrow()
+  }
+
+  fun addDocument(chat: AiChat, asset: Asset) {
+    entClient
+      .withTransaction { tx ->
+        tx.aiChats
+          .update(chat.id) {
+            documents.add(asset.id)
+          }
+          .save(setupContext)
+          .orRollback()
+      }
       .getOrThrow()
   }
 

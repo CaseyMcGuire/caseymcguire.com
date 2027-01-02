@@ -3,6 +3,9 @@ type Subscription {
     conversationId: ID, # null if this is a new chat
     message: String!
     model: AiChatModelInput!
+
+    # the documents a new chat answers from, at most 20; only allowed when conversationId is null
+    documentIds: [ID!]
   ): AiMessageStreamEvent!
 }
 
@@ -45,5 +48,10 @@ enum ChatErrorCode {
   CONVERSATION_NOT_FOUND
   NOT_LOGGED_IN
   MODEL_NOT_AVAILABLE
+  DOCUMENT_NOT_FOUND
+  TOO_MANY_DOCUMENTS
+
+  # documentIds was given for a chat that already exists
+  DOCUMENTS_CANNOT_CHANGE
   UNKNOWN
 }

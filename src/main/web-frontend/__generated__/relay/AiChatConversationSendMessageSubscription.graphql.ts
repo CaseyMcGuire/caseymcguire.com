@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5bd4a1b0e4577b38fe57b121dfc1782a>>
+ * @generated SignedSource<<6dd9a2a7c118766170f9acddfe25e465>>
  * @lightSyntaxTransform
  */
 
@@ -9,7 +9,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "MODEL_NOT_AVAILABLE" | "NOT_LOGGED_IN" | "UNKNOWN" | "%future added value";
+export type ChatErrorCode = "CONVERSATION_NOT_FOUND" | "DOCUMENTS_CANNOT_CHANGE" | "DOCUMENT_NOT_FOUND" | "MODEL_NOT_AVAILABLE" | "NOT_LOGGED_IN" | "TOO_MANY_DOCUMENTS" | "UNKNOWN" | "%future added value";
 export type ClaudeFable5_2Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
 export type ClaudeHaiku5_5Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";
 export type ClaudeOpus5_6Effort = "HIGH" | "LOW" | "MAX" | "MEDIUM" | "XHIGH" | "%future added value";

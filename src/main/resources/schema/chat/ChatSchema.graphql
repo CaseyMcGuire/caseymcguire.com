@@ -11,6 +11,14 @@ extend type Query {
   ): AiConversation
 }
 
+extend type Document {
+  # the viewer's chats that answer from this document, most recently used first
+  aiConversations(
+    first: Int
+    after: String
+  ): AiConversationConnection
+}
+
 type AiConversationConnection {
   pageInfo: PageInfo!
   edges: [AiConversationEdge!]!
@@ -27,6 +35,9 @@ type AiConversation {
 
   # the model that wrote the newest reply, with the effort it was asked for; null when no reply records one
   lastUsedModel: AiMessageModel
+
+  # the documents the chat answers from, oldest upload first
+  documents: [Document!]
 
   messages(
     first: Int

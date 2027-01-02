@@ -10,13 +10,14 @@ class AiChatPolicy(
   private val denyLoadingOtherUsersChats: DenyLoadingOtherUsersChats,
   private val denyCreatingChatsForOtherUsers: DenyCreatingChatsForOtherUsers,
   private val denyUpdatingOtherUsersChats: DenyUpdatingOtherUsersChats,
+  private val denyAddingDocumentsTheViewerCannotLoad: DenyAddingDocumentsTheViewerCannotLoad,
   private val requireAdminViewer: RequireAdminViewer,
 ) : EntityPolicy<AiChat, AiChatPolicyScope> {
   override fun configure(scope: AiChatPolicyScope) = scope.run {
     privacy {
       load(denyLoadingOtherUsersChats, requireAdminViewer)
       create(denyCreatingChatsForOtherUsers, requireAdminViewer)
-      update(denyUpdatingOtherUsersChats, requireAdminViewer)
+      update(denyUpdatingOtherUsersChats, denyAddingDocumentsTheViewerCannotLoad, requireAdminViewer)
     }
   }
 }

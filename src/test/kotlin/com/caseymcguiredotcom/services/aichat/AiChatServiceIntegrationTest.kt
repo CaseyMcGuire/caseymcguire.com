@@ -14,6 +14,7 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.SessionService
 import entkt.runtime.result.EntMutationPrivacyDeniedException
+import com.caseymcguiredotcom.services.library.DocumentService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import kotlinx.coroutines.flow.toList
@@ -35,6 +36,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   private val aiChatTools: AiChatTools,
   private val testUsers: TestUsers,
   private val testChats: TestChats,
+  private val documentService: DocumentService,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel(defaultOptions = AnthropicChatOptions.builder().build())
@@ -49,12 +51,13 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     aiChatTools,
     entClient,
     sessionService,
+    documentService,
   )
 
   private val sonnet = AiChatModelChoice(AiChatModel.CLAUDE_SONNET_5_6, effort = null)
 
   private fun buildChatService(provider: AiChatProvider, chatModel: FakeChatModel): AiChatService {
-    return AiChatService(AiChatClients(mapOf(provider to chatModel)), aiChatTools, entClient, sessionService)
+    return AiChatService(AiChatClients(mapOf(provider to chatModel)), aiChatTools, entClient, sessionService, documentService)
   }
 
   private val firstMoment = Instant.parse("2026-01-01T00:00:00Z")
@@ -108,7 +111,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
     val events = runBlocking {
       buildChatService(AiChatProvider.CLAUDE, thinkingModel)
-        .sendMessageStream(conversationId = null, message = "Hello", sonnet)
+        .sendMessageStream(conversationId = null, message = "Hello", sonnet, documentAssetIds = emptyList())
         .toList()
     }
 
@@ -251,7 +254,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
     val heliumAtMinimal = AiChatModelChoice(AiChatModel.GEMINI_HELIUM, effort = "minimal")
 
     val events = runBlocking {
-      aiChatService.sendMessageStream(conversationId = null, message = "Hello", heliumAtMinimal).toList()
+      aiChatService.sendMessageStream(conversationId = null, message = "Hello", heliumAtMinimal, documentAssetIds = emptyList()).toList()
     }
 
     val options = geminiModel.prompts.single().options as GoogleGenAiChatOptions

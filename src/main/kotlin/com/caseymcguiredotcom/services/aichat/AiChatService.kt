@@ -3,6 +3,7 @@ package com.caseymcguiredotcom.services.aichat
 import com.caseymcguiredotcom.auth.AppViewer
 import com.caseymcguiredotcom.ent.AiChat
 import com.caseymcguiredotcom.ent.AiChatMessage
+import com.caseymcguiredotcom.ent.Asset
 import com.caseymcguiredotcom.ent.EntClient
 import com.caseymcguiredotcom.ent.schema.AiChatMessageRole
 import com.caseymcguiredotcom.ent.schema.AiChatModel
@@ -10,10 +11,12 @@ import com.caseymcguiredotcom.lib.exceptions.EntityNotFoundException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.lib.withSecurityContextOnIo
 import com.caseymcguiredotcom.services.SessionService
+import com.caseymcguiredotcom.services.library.DocumentService
 import entkt.query.OrderDirection
 import entkt.query.Predicate
 import entkt.query.isNotNull
 import entkt.runtime.privacy.ViewerContext
+import entkt.runtime.query.requireLoaded
 import entkt.runtime.result.visibleOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -36,8 +39,11 @@ class AiChatService(
   private val aiChatTools: AiChatTools,
   private val entClient: EntClient,
   private val sessionService: SessionService,
+  private val documentService: DocumentService,
 ) {
   companion object {
+    const val MAX_DOCUMENTS_IN_A_CHAT = 20
+
     /**
      * Sent to the model ahead of every chat, and not saved with the chat's messages, so that a
      * change to the wording reaches chats that already exist.
@@ -56,6 +62,7 @@ class AiChatService(
     cursor: ChatListPosition? = null,
     limit: Int = 10,
     pageDirection: PageDirection = PageDirection.DESC,
+    answeringFromAssetId: Long? = null,
   ): List<AiChat> {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
@@ -63,6 +70,9 @@ class AiChatService(
     return entClient.aiChats
       .query {
         where(AiChat.userId eq userId)
+        if (answeringFromAssetId != null) {
+          where(AiChat.documents.has { where(Asset.id eq answeringFromAssetId) })
+        }
         if (cursor != null) {
           where(chatsPastCursor(cursor, direction))
         }
@@ -110,6 +120,26 @@ class AiChatService(
       .getOrThrow()
   }
 
+  /** The documents a chat answers from, oldest upload first. */
+  fun fetchDocumentsOfChat(conversationId: UUID): List<Asset> {
+    val chat = entClient.aiChats.indexes
+      .conversationId(conversationId)
+      .query {
+        loadDocuments {
+          // Only assets that are documents: those with a metadata row.
+          where(Asset.metadata.exists())
+          orderBy(Asset.id.asc())
+          loadMetadata()
+        }
+      }
+      .firstOrNull(sessionService.getViewerContext())
+      .visibleOrNull()
+      .getOrThrow()
+      ?: throw EntityNotFoundException("Conversation not found: $conversationId")
+
+    return chat.edges.documents.requireLoaded()
+  }
+
   fun findByConversationId(
     conversationId: UUID
   ): AiChat? {
@@ -120,14 +150,16 @@ class AiChatService(
     conversationId: String?,
     message: String,
     modelChoice: AiChatModelChoice,
+    documentAssetIds: List<Long>,
   ): Flow<ChatStreamEvent> = flow {
     val userId = sessionService.getLoggedInUserId()
       ?: throw UserNotLoggedInException()
+    validateChatDocuments(conversationId, documentAssetIds)
     val viewerContext = sessionService.getViewerContext()
     val chatClient = getClient(modelChoice)
 
     val [chat, userMessage] = withSecurityContextOnIo {
-      val chat = findOrCreateChat(conversationId, message, userId, viewerContext)
+      val chat = findOrCreateChat(conversationId, message, documentAssetIds.distinct(), userId, viewerContext)
       chat to appendUserMessage(chat, message, viewerContext)
     }
 
@@ -200,14 +232,35 @@ class AiChatService(
     }
   }
 
+  private fun validateChatDocuments(conversationId: String?, documentAssetIds: List<Long>) {
+    val isChangingAnExistingChat = conversationId != null && documentAssetIds.isNotEmpty()
+
+    if (isChangingAnExistingChat) {
+      throw InvalidAiChatDocumentsException(InvalidAiChatDocumentsException.Reason.DOCUMENTS_CANNOT_CHANGE)
+    }
+
+    if (documentAssetIds.distinct().size > MAX_DOCUMENTS_IN_A_CHAT) {
+      throw InvalidAiChatDocumentsException(InvalidAiChatDocumentsException.Reason.TOO_MANY_DOCUMENTS)
+    }
+  }
+
+  private fun requireDocumentsExist(documentAssetIds: List<Long>) {
+    val foundAssetIds = documentService.fetchDocumentsByIds(documentAssetIds).map { it.id }
+
+    if (!foundAssetIds.containsAll(documentAssetIds)) {
+      throw InvalidAiChatDocumentsException(InvalidAiChatDocumentsException.Reason.DOCUMENT_NOT_FOUND)
+    }
+  }
+
   private fun findOrCreateChat(
     conversationId: String?,
     firstMessage: String,
+    documentAssetIds: List<Long>,
     userId: Int,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChat {
     if (conversationId == null) {
-      return createChat(firstMessage, userId, viewerContext)
+      return createChat(firstMessage, documentAssetIds, userId, viewerContext)
     }
     return findChat(UUID.fromString(conversationId), viewerContext)
       ?: throw EntityNotFoundException("Conversation not found: $conversationId")
@@ -215,16 +268,36 @@ class AiChatService(
 
   private fun createChat(
     firstMessage: String,
+    documentAssetIds: List<Long>,
     userId: Int,
     viewerContext: ViewerContext<AppViewer>,
   ): AiChat {
-    return entClient.aiChats
-      .create(
-        conversationId = UUID.randomUUID(),
-        title = firstMessage.take(MAX_TITLE_LENGTH),
-        userId = userId,
-      )
-      .saveAndLoad(viewerContext)
+    if (documentAssetIds.isNotEmpty()) {
+      requireDocumentsExist(documentAssetIds)
+    }
+
+    return entClient
+      .withTransaction { tx ->
+        val chat = tx.aiChats
+          .create(
+            conversationId = UUID.randomUUID(),
+            title = firstMessage.take(MAX_TITLE_LENGTH),
+            userId = userId,
+          )
+          .saveAndLoad(viewerContext)
+          .orRollback()
+
+        if (documentAssetIds.isNotEmpty()) {
+          tx.aiChats
+            .update(chat.id) {
+              documents.set(documentAssetIds)
+            }
+            .save(viewerContext)
+            .orRollback()
+        }
+
+        chat
+      }
       .getOrThrow()
   }
 

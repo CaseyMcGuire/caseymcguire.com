@@ -1,6 +1,7 @@
 package com.caseymcguiredotcom.graphql.query
 
 import com.caseymcguiredotcom.codegen.graphql.DgsConstants
+import com.caseymcguiredotcom.codegen.graphql.types.AiConversation
 import com.caseymcguiredotcom.codegen.graphql.types.DocumentPatch
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadFailureReason
 import com.caseymcguiredotcom.codegen.graphql.types.ConfirmDocumentUploadInput
@@ -39,6 +40,7 @@ import com.caseymcguiredotcom.lib.exceptions.InvalidInputException
 import com.caseymcguiredotcom.lib.exceptions.PermissionDeniedException
 import com.caseymcguiredotcom.lib.exceptions.UserNotLoggedInException
 import com.caseymcguiredotcom.services.CursorService
+import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.caseymcguiredotcom.services.library.AssetBeingIngestedException
 import com.caseymcguiredotcom.services.library.AssetService
 import com.caseymcguiredotcom.services.library.DocumentChange
@@ -57,6 +59,7 @@ import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.util.Locale
+import java.util.UUID
 import com.caseymcguiredotcom.codegen.graphql.types.Asset as GqlAsset
 import com.caseymcguiredotcom.codegen.graphql.types.Document as GqlDocument
 import com.caseymcguiredotcom.codegen.graphql.types.AssetFailureReason as GqlAssetFailureReason
@@ -70,6 +73,7 @@ class DocumentDataFetcher(
   private val objectMapper: ObjectMapper,
   private val globalIdCodec: GlobalIdCodec,
   private val cursorService: CursorService,
+  private val aiChatService: AiChatService,
 ) {
   companion object {
     private const val DEFAULT_PAGE_SIZE = 20
@@ -113,6 +117,15 @@ class DocumentDataFetcher(
       ?: return DocumentNotFoundResponse(userFacingErrorMessage = ASSET_NOT_FOUND_MESSAGE)
 
     return SuccessfulDocumentResponse(document = toGqlDocument(asset))
+  }
+
+  @DgsData(parentType = DgsConstants.AICONVERSATION.TYPE_NAME, field = DgsConstants.AICONVERSATION.Documents)
+  fun fetchDocumentsOfAiConversation(dfe: DgsDataFetchingEnvironment): List<GqlDocument> {
+    val conversation = dfe.getSource<AiConversation>()
+      ?: error("Missing parent AiConversation")
+
+    return aiChatService.fetchDocumentsOfChat(UUID.fromString(conversation.id))
+      .map { toGqlDocument(it) }
   }
 
   @DgsData(parentType = DgsConstants.DOCUMENT.TYPE_NAME, field = DgsConstants.DOCUMENT.HasSearchableText)

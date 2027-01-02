@@ -14,6 +14,7 @@ import entkt.runtime.result.EntMutationPrivacyDeniedException
 import entkt.runtime.result.EntValidationException
 import entkt.runtime.result.MutationResult
 import entkt.runtime.result.TransactionResult
+import entkt.runtime.result.deniedAsNull
 import entkt.runtime.result.visibleOrNull
 import org.springframework.stereotype.Service
 
@@ -106,6 +107,21 @@ class DocumentService(
       .firstOrNull(sessionService.getViewerContext())
       .visibleOrNull()
       .getOrThrow()
+  }
+
+  /** The documents among the given assets that the viewer can load, in no particular order. */
+  fun fetchDocumentsByIds(assetIds: List<Long>): List<Asset> {
+    return entClient.assets
+      .query {
+        where(Asset.id `in` assetIds)
+        // Only assets that are documents: those with a metadata row.
+        where(Asset.metadata.exists())
+        loadMetadata()
+      }
+      .all(sessionService.getViewerContext())
+      .deniedAsNull()
+      .getOrThrow()
+      .filterNotNull()
   }
 
   fun updateDocument(assetId: Long, changes: List<DocumentChange>): Asset {

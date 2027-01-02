@@ -51,6 +51,8 @@ import com.caseymcguiredotcom.services.aichat.AiChatService
 import com.caseymcguiredotcom.services.aichat.AiChatTools
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment
 import graphql.schema.DataFetchingEnvironmentImpl
+import com.caseymcguiredotcom.graphql.GlobalIdCodec
+import com.caseymcguiredotcom.services.library.DocumentService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -70,12 +72,15 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   private val testChats: TestChats,
   private val aiChatTools: AiChatTools,
   private val jdbcTemplate: JdbcTemplate,
+  private val documentService: DocumentService,
+  private val globalIdCodec: GlobalIdCodec,
 ) : AbstractIntegrationTest() {
 
   private val chatModel = FakeChatModel()
   private val chatDataFetcher = ChatDataFetcher(
-    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), aiChatTools, entClient, sessionService),
+    AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to chatModel)), aiChatTools, entClient, sessionService, documentService),
     cursorService,
+    globalIdCodec,
   )
 
   private val sonnet = AiChatModelInput(claudeSonnet5_6 = ClaudeSonnet5_6Input())
@@ -358,11 +363,12 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     testUsers.logInAsAdmin()
     val thinkingModel = FakeChatModel(thinkingChunks = listOf("Weighing", " it up"))
     val fetcher = ChatDataFetcher(
-      AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to thinkingModel)), aiChatTools, entClient, sessionService),
+      AiChatService(AiChatClients(mapOf(AiChatProvider.CLAUDE to thinkingModel)), aiChatTools, entClient, sessionService, documentService),
       cursorService,
+      globalIdCodec,
     )
 
-    val events = fetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet).collectList().block()!!
+    val events = fetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet, documentIds = null).collectList().block()!!
 
     assertThat(events.filterIsInstance<AiMessageThinkingChunkEvent>().map { it.delta }).containsExactly("Weighing", " it up")
     assertThat(events.filterIsInstance<AiMessageChunkEvent>().map { it.delta }).containsExactly("Hello", " there")
@@ -439,7 +445,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
     message: String,
     model: AiChatModelInput = sonnet,
   ): List<AiMessageStreamEvent> {
-    return chatDataFetcher.sendMessageStream(conversationId, message, model)
+    return chatDataFetcher.sendMessageStream(conversationId, message, model, documentIds = null)
       .collectList()
       .block()!!
   }
@@ -482,7 +488,7 @@ class ChatDataFetcherIntegrationTest @Autowired constructor(
   fun `the stream's last event can load its conversation's last used model where the event is delivered`() {
     testUsers.logInAsAdmin()
 
-    val lastUsedModels = chatDataFetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet)
+    val lastUsedModels = chatDataFetcher.sendMessageStream(conversationId = null, message = "Hello", sonnet, documentIds = null)
       .ofType(AiMessageCompleteEvent::class.java)
       .map { complete -> fetchLastUsedModel(complete.conversation)!! }
       .collectList()
