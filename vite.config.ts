@@ -121,6 +121,17 @@ export default defineConfig(({ mode }) => ({
       // Loaded in the browser through the import maps in BlogPage.kt, WikiPage.kt and AiChatPage.kt.
       // The react family is externalized by esmExternalRequirePlugin above
       external: ["sanitize-html", "highlight.js"],
+      // "use no memo" tells React Compiler to skip a file. The compiler never runs on
+      // node_modules, so the directive has nothing to lose by being bundled
+      onLog(level, log, defaultHandler) {
+        const isUseNoMemoDirective =
+          log.code === "MODULE_LEVEL_DIRECTIVE" && log.message.includes('"use no memo"');
+        if (isUseNoMemoDirective) {
+          return;
+        }
+
+        defaultHandler(level, log);
+      },
       output: {
         // Stable names: the Kotlin views reference <entry>.bundle.js and <entry>.css
         entryFileNames: "[name].bundle.js",
