@@ -1,5 +1,6 @@
 package com.caseymcguiredotcom.config
 
+import com.caseymcguiredotcom.auth.RememberMeTokenRepository
 import com.caseymcguiredotcom.auth.AiAgentTokenFilter
 import com.caseymcguiredotcom.auth.SignInFailureHandler
 import com.caseymcguiredotcom.auth.SignInSuccessHandler
@@ -28,9 +29,9 @@ open class SecurityConfiguration(
   private val userDetailsService: UserDetailsServiceImpl,
   private val signInSuccessHandler: SignInSuccessHandler,
   private val signInFailureHandler: SignInFailureHandler,
+  private val rememberMeTokenRepository: RememberMeTokenRepository,
   @Value("\${mcp.token:}") private val mcpToken: String,
 ) {
-
   @Bean
   fun passwordEncoder(): PasswordEncoder {
     return BCryptPasswordEncoder()
@@ -79,6 +80,12 @@ open class SecurityConfiguration(
         authenticationFailureHandler = signInFailureHandler
         // note usernameParameter and password parameter aren't available yet but they will be at some point:
         // https://github.com/spring-projects/spring-security/issues/14474
+      }
+      rememberMe {
+        tokenRepository = rememberMeTokenRepository
+        userDetailsService = this@SecurityConfiguration.userDetailsService
+        alwaysRemember = true
+        tokenValiditySeconds = RememberMeTokenRepository.TOKEN_LIFETIME.toSeconds().toInt()
       }
       logout {
         logoutSuccessUrl = "/"

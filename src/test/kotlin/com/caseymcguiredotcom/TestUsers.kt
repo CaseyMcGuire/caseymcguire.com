@@ -25,10 +25,10 @@ class TestUsers(
     return "user-${UUID.randomUUID()}@example.com"
   }
 
-  fun createUser(role: Role?): User {
+  fun createUser(role: Role?, hashedPassword: String = "hashed-password"): User {
     return entClient.users
       .create(
-        password = "hashed-password",
+        password = hashedPassword,
         email = generateEmail(),
       ) {
         this.role = role
