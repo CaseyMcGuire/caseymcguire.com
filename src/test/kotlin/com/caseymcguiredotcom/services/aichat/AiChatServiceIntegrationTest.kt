@@ -95,7 +95,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
 
     val firstInstruction = chatModel.prompts.single().instructions.first()
     assertThat(firstInstruction.messageType).isEqualTo(MessageType.SYSTEM)
-    assertThat(firstInstruction.text).contains("library", "name the document and the page")
+    assertThat(firstInstruction.text).contains("library", "name the document and cite the page", "[[cite:assetId:pageNumber]]")
     val chat = testChats.findChat(result.conversationId)!!
     assertThat(testChats.fetchMessages(chat).map { it.role }).containsExactly(AiChatMessageRole.USER, AiChatMessageRole.ASSISTANT)
   }
@@ -117,6 +117,7 @@ class AiChatServiceIntegrationTest @Autowired constructor(
       "- \"${testAssets.fetchDisplayNameOf(firstBook)}\" (assetId: ${globalIdCodec.encode(GqlAsset::class, firstBook.id)})",
       "- \"${testAssets.fetchDisplayNameOf(secondBook)}\" (assetId: ${globalIdCodec.encode(GqlAsset::class, secondBook.id)})",
       "Answer from these documents",
+      "such as [[cite:${globalIdCodec.encode(GqlAsset::class, firstBook.id)}:12]]",
     )
   }
 
@@ -137,12 +138,12 @@ class AiChatServiceIntegrationTest @Autowired constructor(
   }
 
   @Test
-  fun `does not mention documents to the model in a chat that has none`() {
+  fun `does not name any document to the model in a chat that has none`() {
     testUsers.logInAsAdmin()
 
     aiChatService.sendMessageAndAwaitReply(conversationId = null, message = "Hello", sonnet)
 
-    assertThat(readInstructions(chatModel.prompts.single())).doesNotContain("assetId:", "Answer from these documents")
+    assertThat(readInstructions(chatModel.prompts.single())).doesNotContain("(assetId:", "Answer from these documents", "such as [[cite:")
   }
 
   private fun readInstructions(prompt: Prompt): String {
